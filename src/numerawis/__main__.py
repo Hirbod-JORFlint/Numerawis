@@ -6,6 +6,8 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from numerawis.server.config import ServerConfig
+
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the Numerawis command-line argument parser.
@@ -82,22 +84,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "serve":
-        # The server implementation is intentionally imported lazily.
-        # This keeps commands such as ``numerawis version`` lightweight and
-        # prevents optional runtime initialization during package inspection.
         from numerawis.server.app import create_server
 
-        server = create_server()
+        config = ServerConfig(
+            transport=args.transport,
+            host=args.host,
+            port=args.port,
+        )
 
-        if args.transport == "stdio":
-            server.run(transport="stdio")
-        else:
-            server.run(
-                transport="streamable-http",
-                host=args.host,
-                port=args.port,
-            )
-
+        server = create_server(config)
+        server.run(transport=config.transport)
         return 0
 
     parser.print_help()
