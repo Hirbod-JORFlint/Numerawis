@@ -8,6 +8,7 @@ environments without a graphical display.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -24,14 +25,8 @@ from numerawis.models.errors import ModelValidationError
 class MatplotlibEngine:
     """Backend adapter for deterministic server-side plotting.
 
-    The engine provides a small, reasoning-oriented plotting interface rather
-    than exposing the complete Matplotlib API to higher-level Numerawis code.
-
-    Notes
-    -----
-    Figures are created using Matplotlib's ``Agg`` backend. This prevents
-    visualization requests from requiring an interactive display and makes
-    the engine suitable for MCP server execution.
+    The engine provides a small reasoning-oriented plotting interface instead
+    of exposing the complete Matplotlib API to higher-level Numerawis code.
     """
 
     name = "matplotlib"
@@ -44,10 +39,6 @@ class MatplotlibEngine:
         "pdf",
         "webp",
     }
-
-    # ------------------------------------------------------------------
-    # Figure lifecycle
-    # ------------------------------------------------------------------
 
     def create_figure(
         self,
@@ -79,16 +70,10 @@ class MatplotlibEngine:
         Returns
         -------
         tuple
-            ``(figure, axes)`` Matplotlib objects.
+            ``(figure, axes)``.
         """
-        self._validate_positive(
-            width,
-            "width",
-        )
-        self._validate_positive(
-            height,
-            "height",
-        )
+        self._validate_positive(width, "width")
+        self._validate_positive(height, "height")
 
         if not isinstance(dpi, int) or dpi <= 0:
             raise ModelValidationError(
@@ -100,38 +85,20 @@ class MatplotlibEngine:
             dpi=dpi,
         )
 
-        if title is not None:
-            axes.set_title(
-                str(title)
-            )
-
-        if x_label is not None:
-            axes.set_xlabel(
-                str(x_label)
-            )
-
-        if y_label is not None:
-            axes.set_ylabel(
-                str(y_label)
-            )
+        self._apply_axes_options(
+            axes,
+            title=title,
+            x_label=x_label,
+            y_label=y_label,
+            grid=False,
+        )
 
         return figure, axes
 
-    def close(
-        self,
-        figure: Any,
-    ) -> None:
+    def close(self, figure: Any) -> None:
         """Close a Matplotlib figure."""
-        if figure is None:
-            return
-
-        plt.close(
-            figure
-        )
-
-    # ------------------------------------------------------------------
-    # Line plots
-    # ------------------------------------------------------------------
+        if figure is not None:
+            plt.close(figure)
 
     def line(
         self,
@@ -146,54 +113,21 @@ class MatplotlibEngine:
         y_label: str | None = None,
         linewidth: float = 1.5,
         marker: str | None = None,
+        linestyle: str = "-",
         grid: bool = False,
     ) -> tuple[Any, Any]:
-        """Create or update a line plot.
-
-        Parameters
-        ----------
-        x:
-            One-dimensional x coordinates.
-        y:
-            One-dimensional y coordinates.
-        figure:
-            Existing Matplotlib figure.
-        axes:
-            Existing Matplotlib axes.
-        label:
-            Optional series label.
-        title:
-            Optional plot title.
-        x_label:
-            Optional x-axis label.
-        y_label:
-            Optional y-axis label.
-        linewidth:
-            Width of the plotted line.
-        marker:
-            Optional marker style.
-        grid:
-            Whether to display grid lines.
-
-        Returns
-        -------
-        tuple
-            ``(figure, axes)``.
-        """
-        x_values, y_values = self._paired_xy(
-            x,
-            y,
-        )
-
-        figure, axes = self._resolve_axes(
-            figure,
-            axes,
-        )
+        """Create or update a line plot."""
+        x_values, y_values = self._paired_xy(x, y)
 
         if linewidth <= 0:
             raise ModelValidationError(
                 "linewidth must be positive."
             )
+
+        figure, axes = self._resolve_axes(
+            figure,
+            axes,
+        )
 
         axes.plot(
             x_values,
@@ -201,6 +135,7 @@ class MatplotlibEngine:
             label=label,
             linewidth=linewidth,
             marker=marker,
+            linestyle=linestyle,
         )
 
         self._apply_axes_options(
@@ -215,7 +150,6 @@ class MatplotlibEngine:
             axes.legend()
 
         figure.tight_layout()
-
         return figure, axes
 
     def lines(
@@ -229,10 +163,10 @@ class MatplotlibEngine:
         y_label: str | None = None,
         grid: bool = False,
     ) -> tuple[Any, Any]:
-        """Plot multiple line series on the same axes.
+        """Plot multiple line series on shared axes.
 
-        Each series mapping must contain ``x`` and ``y``. An optional
-        ``label`` may be supplied.
+        Each series must contain ``x`` and ``y``. Optional keys include
+        ``label``, ``linewidth``, ``marker``, and ``linestyle``.
         """
         if not series:
             raise ModelValidationError(
@@ -243,6 +177,8 @@ class MatplotlibEngine:
             figure,
             axes,
         )
+
+        labels_present = False
 
         for index, item in enumerate(series):
             if not isinstance(item, Mapping):
@@ -260,23 +196,28 @@ class MatplotlibEngine:
                 item["y"],
             )
 
+            linewidth = float(
+                item.get("linewidth", 1.5)
+            )
+
+            if linewidth <= 0:
+                raise ModelValidationError(
+                    f"Series {index} has invalid linewidth."
+                )
+
+            label = item.get("label")
+            labels_present |= label is not None
+
             axes.plot(
                 x_values,
                 y_values,
                 label=(
                     None
-                    if item.get("label") is None
-                    else str(item["label"])
+                    if label is None
+                    else str(label)
                 ),
-                linewidth=float(
-                    item.get(
-                        "linewidth",
-                        1.5,
-                    )
-                ),
-                marker=item.get(
-                    "marker"
-                ),
+                linewidth=linewidth,
+                marker=item.get("marker"),
                 linestyle=item.get(
                     "linestyle",
                     "-",
@@ -291,22 +232,11 @@ class MatplotlibEngine:
             grid=grid,
         )
 
-        labels_present = any(
-            item.get("label") is not None
-            for item in series
-            if isinstance(item, Mapping)
-        )
-
         if labels_present:
             axes.legend()
 
         figure.tight_layout()
-
         return figure, axes
-
-    # ------------------------------------------------------------------
-    # Scatter plots
-    # ------------------------------------------------------------------
 
     def scatter(
         self,
@@ -324,15 +254,7 @@ class MatplotlibEngine:
         grid: bool = False,
     ) -> tuple[Any, Any]:
         """Create or update a scatter plot."""
-        x_values, y_values = self._paired_xy(
-            x,
-            y,
-        )
-
-        figure, axes = self._resolve_axes(
-            figure,
-            axes,
-        )
+        x_values, y_values = self._paired_xy(x, y)
 
         if size <= 0:
             raise ModelValidationError(
@@ -343,6 +265,11 @@ class MatplotlibEngine:
             raise ModelValidationError(
                 "alpha must satisfy 0 < alpha <= 1."
             )
+
+        figure, axes = self._resolve_axes(
+            figure,
+            axes,
+        )
 
         axes.scatter(
             x_values,
@@ -364,12 +291,7 @@ class MatplotlibEngine:
             axes.legend()
 
         figure.tight_layout()
-
         return figure, axes
-
-    # ------------------------------------------------------------------
-    # Histograms
-    # ------------------------------------------------------------------
 
     def histogram(
         self,
@@ -397,7 +319,7 @@ class MatplotlibEngine:
                 )
         else:
             try:
-                bin_edges = np.asarray(
+                edges = np.asarray(
                     bins,
                     dtype=float,
                 )
@@ -406,14 +328,12 @@ class MatplotlibEngine:
                     "bins must be an integer or numeric sequence."
                 ) from exc
 
-            if bin_edges.ndim != 1 or bin_edges.size < 2:
+            if edges.ndim != 1 or edges.size < 2:
                 raise ModelValidationError(
                     "Explicit histogram bins require at least two edges."
                 )
 
-            if not np.all(
-                np.diff(bin_edges) > 0
-            ):
+            if not np.all(np.diff(edges) > 0):
                 raise ModelValidationError(
                     "Histogram bin edges must be strictly increasing."
                 )
@@ -438,12 +358,7 @@ class MatplotlibEngine:
         )
 
         figure.tight_layout()
-
         return figure, axes
-
-    # ------------------------------------------------------------------
-    # Function plots
-    # ------------------------------------------------------------------
 
     def function(
         self,
@@ -458,11 +373,7 @@ class MatplotlibEngine:
         y_label: str | None = "f(x)",
         grid: bool = True,
     ) -> tuple[Any, Any]:
-        """Plot sampled function values.
-
-        This method is semantically equivalent to a line plot but provides
-        a clearer interface for mathematical tools.
-        """
+        """Plot sampled function values."""
         return self.line(
             x,
             y,
@@ -474,10 +385,6 @@ class MatplotlibEngine:
             y_label=y_label,
             grid=grid,
         )
-
-    # ------------------------------------------------------------------
-    # Image-like matrix plots
-    # ------------------------------------------------------------------
 
     def heatmap(
         self,
@@ -523,12 +430,7 @@ class MatplotlibEngine:
         )
 
         figure.tight_layout()
-
         return figure, axes
-
-    # ------------------------------------------------------------------
-    # Figure annotations
-    # ------------------------------------------------------------------
 
     def add_text(
         self,
@@ -542,10 +444,15 @@ class MatplotlibEngine:
         horizontal_alignment: str = "center",
         vertical_alignment: str = "center",
     ) -> tuple[Any, Any]:
-        """Add text annotation to an existing or new figure."""
+        """Add a text annotation to a figure."""
         if not isinstance(text, str):
             raise ModelValidationError(
                 "text must be a string."
+            )
+
+        if coordinates not in {"axes", "data"}:
+            raise ModelValidationError(
+                "coordinates must be either 'axes' or 'data'."
             )
 
         figure, axes = self._resolve_axes(
@@ -553,35 +460,23 @@ class MatplotlibEngine:
             axes,
         )
 
-        if coordinates == "axes":
-            axes.text(
-                x,
-                y,
-                text,
-                transform=axes.transAxes,
-                ha=horizontal_alignment,
-                va=vertical_alignment,
-            )
-        elif coordinates == "data":
-            axes.text(
-                x,
-                y,
-                text,
-                ha=horizontal_alignment,
-                va=vertical_alignment,
-            )
-        else:
-            raise ModelValidationError(
-                "coordinates must be either 'axes' or 'data'."
-            )
+        transform = (
+            axes.transAxes
+            if coordinates == "axes"
+            else None
+        )
+
+        axes.text(
+            x,
+            y,
+            text,
+            transform=transform,
+            ha=horizontal_alignment,
+            va=vertical_alignment,
+        )
 
         figure.tight_layout()
-
         return figure, axes
-
-    # ------------------------------------------------------------------
-    # Serialization
-    # ------------------------------------------------------------------
 
     def save(
         self,
@@ -593,29 +488,7 @@ class MatplotlibEngine:
         transparent: bool = False,
         bbox_inches: str | None = "tight",
     ) -> str:
-        """Save a figure to a filesystem path.
-
-        Parameters
-        ----------
-        figure:
-            Matplotlib figure.
-        path:
-            Destination file.
-        format:
-            Optional output format. If omitted, Matplotlib infers it from
-            the file extension.
-        dpi:
-            Optional output resolution.
-        transparent:
-            Whether to save with a transparent background.
-        bbox_inches:
-            Bounding-box behavior passed to Matplotlib.
-
-        Returns
-        -------
-        str
-            Absolute output path.
-        """
+        """Save a figure and return its absolute filesystem path."""
         if figure is None:
             raise ModelValidationError(
                 "A figure is required."
@@ -635,8 +508,13 @@ class MatplotlibEngine:
         )
 
         if selected_format:
-            self._validate_format(
-                selected_format
+            self._validate_format(selected_format)
+
+        if dpi is not None and (
+            not isinstance(dpi, int) or dpi <= 0
+        ):
+            raise ModelValidationError(
+                "dpi must be a positive integer."
             )
 
         destination.parent.mkdir(
@@ -644,32 +522,25 @@ class MatplotlibEngine:
             exist_ok=True,
         )
 
-        save_kwargs: dict[str, Any] = {
+        kwargs: dict[str, Any] = {
             "transparent": transparent,
         }
 
         if format is not None:
-            save_kwargs["format"] = selected_format
+            kwargs["format"] = selected_format
 
         if dpi is not None:
-            if not isinstance(dpi, int) or dpi <= 0:
-                raise ModelValidationError(
-                    "dpi must be a positive integer."
-                )
-
-            save_kwargs["dpi"] = dpi
+            kwargs["dpi"] = dpi
 
         if bbox_inches is not None:
-            save_kwargs["bbox_inches"] = bbox_inches
+            kwargs["bbox_inches"] = bbox_inches
 
         figure.savefig(
             destination,
-            **save_kwargs,
+            **kwargs,
         )
 
-        return str(
-            destination.resolve()
-        )
+        return str(destination.resolve())
 
     def to_bytes(
         self,
@@ -679,51 +550,38 @@ class MatplotlibEngine:
         dpi: int | None = None,
         transparent: bool = False,
     ) -> bytes:
-        """Serialize a figure to bytes.
-
-        This is useful for MCP responses where returning a filesystem path
-        is undesirable or impossible.
-        """
+        """Serialize a figure to bytes."""
         if figure is None:
             raise ModelValidationError(
                 "A figure is required."
             )
 
-        selected_format = format.lower().lstrip(
-            "."
-        )
+        selected_format = format.lower().lstrip(".")
+        self._validate_format(selected_format)
 
-        self._validate_format(
-            selected_format
-        )
+        if dpi is not None and (
+            not isinstance(dpi, int) or dpi <= 0
+        ):
+            raise ModelValidationError(
+                "dpi must be a positive integer."
+            )
 
-        save_kwargs: dict[str, Any] = {
+        buffer = BytesIO()
+
+        kwargs: dict[str, Any] = {
             "format": selected_format,
             "transparent": transparent,
         }
 
         if dpi is not None:
-            if not isinstance(dpi, int) or dpi <= 0:
-                raise ModelValidationError(
-                    "dpi must be a positive integer."
-                )
-
-            save_kwargs["dpi"] = dpi
-
-        from io import BytesIO
-
-        buffer = BytesIO()
+            kwargs["dpi"] = dpi
 
         figure.savefig(
             buffer,
-            **save_kwargs,
+            **kwargs,
         )
 
         return buffer.getvalue()
-
-    # ------------------------------------------------------------------
-    # Figure inspection
-    # ------------------------------------------------------------------
 
     def metadata(
         self,
@@ -751,15 +609,11 @@ class MatplotlibEngine:
                         float(value)
                         for value in axes.get_ylim()
                     ],
-                    "line_count": len(
-                        axes.lines
-                    ),
+                    "line_count": len(axes.lines),
                     "collection_count": len(
                         axes.collections
                     ),
-                    "image_count": len(
-                        axes.images
-                    ),
+                    "image_count": len(axes.images),
                 }
             )
 
@@ -773,41 +627,34 @@ class MatplotlibEngine:
             "dpi": float(
                 figure.get_dpi()
             ),
-            "axes_count": len(
-                figure.axes
-            ),
+            "axes_count": len(figure.axes),
             "axes": axes_metadata,
         }
 
-    # ------------------------------------------------------------------
-    # Internal helpers
-    # ------------------------------------------------------------------
-
-    @staticmethod
     def _resolve_axes(
+        self,
         figure: Any | None,
         axes: Any | None,
     ) -> tuple[Any, Any]:
-        """Resolve a valid figure/axes pair."""
+        """Resolve a valid figure/axes pair.
+
+        This is intentionally an instance method so creation uses the same
+        engine instance and avoids invoking ``create_figure`` incorrectly
+        through the class.
+        """
         if axes is not None:
             if figure is None:
                 figure = axes.figure
-
             return figure, axes
 
         if figure is not None:
             if not figure.axes:
-                axes = figure.add_subplot(
-                    1,
-                    1,
-                    1,
-                )
+                axes = figure.add_subplot(1, 1, 1)
             else:
                 axes = figure.axes[0]
-
             return figure, axes
 
-        return MatplotlibEngine.create_figure()
+        return self.create_figure()
 
     @staticmethod
     def _paired_xy(
@@ -858,9 +705,7 @@ class MatplotlibEngine:
                 f"{name} cannot be empty."
             )
 
-        if not np.all(
-            np.isfinite(array)
-        ):
+        if not np.all(np.isfinite(array)):
             raise ModelValidationError(
                 f"{name} must contain only finite values."
             )
@@ -894,9 +739,7 @@ class MatplotlibEngine:
                 f"{name} cannot be empty."
             )
 
-        if not np.all(
-            np.isfinite(array)
-        ):
+        if not np.all(np.isfinite(array)):
             raise ModelValidationError(
                 f"{name} must contain only finite values."
             )
@@ -914,30 +757,22 @@ class MatplotlibEngine:
     ) -> None:
         """Apply common axes configuration."""
         if title is not None:
-            axes.set_title(
-                str(title)
-            )
+            axes.set_title(str(title))
 
         if x_label is not None:
-            axes.set_xlabel(
-                str(x_label)
-            )
+            axes.set_xlabel(str(x_label))
 
         if y_label is not None:
-            axes.set_ylabel(
-                str(y_label)
-            )
+            axes.set_ylabel(str(y_label))
 
-        axes.grid(
-            bool(grid)
-        )
+        axes.grid(bool(grid))
 
     @staticmethod
     def _validate_positive(
         value: float,
         name: str,
     ) -> None:
-        """Validate a positive numeric value."""
+        """Validate a positive finite numeric value."""
         try:
             numeric = float(value)
         except (TypeError, ValueError) as exc:
@@ -955,12 +790,10 @@ class MatplotlibEngine:
         cls,
         format: str,
     ) -> None:
-        """Validate a supported output format."""
+        """Validate an output format."""
         if format not in cls._SUPPORTED_FORMATS:
             supported = ", ".join(
-                sorted(
-                    cls._SUPPORTED_FORMATS
-                )
+                sorted(cls._SUPPORTED_FORMATS)
             )
             raise ModelValidationError(
                 f"Unsupported image format '{format}'. "
