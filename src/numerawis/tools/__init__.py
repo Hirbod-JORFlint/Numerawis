@@ -1,11 +1,11 @@
-"""Public mathematical tools exposed by Numerawis.
+"""Public mathematical operations exposed by Numerawis.
 
-The tools package provides reasoning-oriented mathematical operations.
-Low-level numerical and symbolic backends remain behind the public tool
-interfaces.
+The tools package exposes reasoning-oriented operations rather than raw
+third-party library functions.
 
-Imports in this module intentionally expose functions rather than backend
-classes so the MCP registry can register stable callable operations.
+Verification is exposed through ``verify_claim`` as the canonical
+high-level operation. Internal callers may additionally use
+``VerificationTool`` when dependency injection is required.
 """
 
 from __future__ import annotations

@@ -1,18 +1,10 @@
 """MCP application entry point for Numerawis.
 
-This module composes the Numerawis tool registry with the official MCP
-Python SDK v2 ``MCPServer``.
+This module composes the Numerawis mathematical tools with the MCP server.
 
-The application layer is responsible for:
-
-* loading server configuration;
-* constructing the internal tool registry;
-* registering public tools with ``MCPServer``;
-* exposing a stable application object for tests and embedding;
-* starting the selected MCP transport.
-
-Mathematical implementations remain in ``tools/``, ``engines/``, and
-``verification/`` and are intentionally not implemented here.
+The application layer owns protocol-facing registration and transport
+startup. Mathematical implementations remain in ``tools/``, ``engines/``,
+and ``verification/``.
 """
 
 from __future__ import annotations
@@ -36,25 +28,12 @@ from numerawis.tools import (
     divide,
     multiply,
     subtract,
+    verify_claim,
 )
 
 
 class NumerawisServer:
-    """Compose the Numerawis registry with an MCP v2 server.
-
-    Parameters
-    ----------
-    config:
-        Optional server configuration.
-    registry:
-        Optional preconfigured tool registry.
-
-    Notes
-    -----
-    The object is intentionally separate from the module-level ``mcp`` and
-    ``app`` objects. This makes isolated construction straightforward for
-    tests and future embedding applications.
-    """
+    """Compose the Numerawis registry with an MCP v2 server."""
 
     def __init__(
         self,
@@ -95,10 +74,6 @@ class NumerawisServer:
 
         self._register_builtin_tools()
 
-    # ------------------------------------------------------------------
-    # Tool registration
-    # ------------------------------------------------------------------
-
     def register_tool(
         self,
         name: str,
@@ -108,29 +83,7 @@ class NumerawisServer:
         replace: bool = False,
         metadata: dict[str, Any] | None = None,
     ) -> ToolDefinition:
-        """Register a callable in both the Numerawis and MCP registries.
-
-        Parameters
-        ----------
-        name:
-            Public tool name.
-        tool:
-            Callable implementation.
-        description:
-            Optional human-readable description.
-        replace:
-            Replace an existing Numerawis registration.
-
-        Returns
-        -------
-        ToolDefinition
-            Internal Numerawis tool definition.
-
-        Raises
-        ------
-        ToolRegistrationError
-            If MCP registration fails.
-        """
+        """Register a callable in the internal registry and MCP server."""
         definition = self.registry.register(
             name,
             tool,
@@ -218,6 +171,15 @@ class NumerawisServer:
                 divide,
                 "Divide the first number by the second.",
             ),
+            (
+                "verify_claim",
+                verify_claim,
+                (
+                    "Independently verify a mathematical claim "
+                    "using symbolic, numerical, precision, and "
+                    "counterexample methods."
+                ),
+            ),
         )
 
         for name, tool, description in builtin_tools:
@@ -227,28 +189,12 @@ class NumerawisServer:
                 description=description,
             )
 
-    # ------------------------------------------------------------------
-    # Runtime
-    # ------------------------------------------------------------------
-
     def run(
         self,
         *,
         transport: str | None = None,
     ) -> None:
-        """Run the MCP server.
-
-        Parameters
-        ----------
-        transport:
-            Optional transport override. If omitted, the configured
-            transport is used.
-
-        Raises
-        ------
-        ServerInitializationError
-            If the requested transport is unsupported.
-        """
+        """Run the MCP server."""
         selected_transport = (
             transport
             if transport is not None
@@ -281,24 +227,11 @@ class NumerawisServer:
         )
 
     def streamable_http_app(self) -> Any:
-        """Return the MCP Streamable HTTP ASGI application.
-
-        Returns
-        -------
-        Any
-            Starlette-compatible ASGI application.
-
-        Notes
-        -----
-        This method is intended for deployments that already have an ASGI
-        server such as Uvicorn or Hypercorn. The MCP SDK documents
-        ``streamable_http_app()`` as the integration mechanism for an
-        existing ASGI application. :contentReference[oaicite:3]{index=3}
-        """
+        """Return the MCP Streamable HTTP ASGI application."""
         return self.mcp.streamable_http_app()
 
     def list_tools(self) -> list[dict[str, Any]]:
-        """Return the public Numerawis tool definitions."""
+        """Return public Numerawis tool definitions."""
         return self.registry.list_schemas()
 
     def health(self) -> dict[str, Any]:
@@ -314,29 +247,11 @@ class NumerawisServer:
         }
 
 
-# ----------------------------------------------------------------------
-# Application factory
-# ----------------------------------------------------------------------
-
-
 def create_server(
     config: ServerConfig | None = None,
     registry: ToolRegistry | None = None,
 ) -> NumerawisServer:
-    """Create a configured Numerawis server.
-
-    Parameters
-    ----------
-    config:
-        Optional server configuration.
-    registry:
-        Optional preconfigured registry.
-
-    Returns
-    -------
-    NumerawisServer
-        Configured application instance.
-    """
+    """Create a configured Numerawis server."""
     return NumerawisServer(
         config=config,
         registry=registry,
@@ -356,13 +271,8 @@ def get_server() -> NumerawisServer:
     return _default_server
 
 
-# The module-level MCP object is useful to MCP tooling that imports a server
-# module directly. It is constructed once and contains the currently
-# implemented public tools.
 server = get_server()
 mcp = server.mcp
-
-# ASGI application for deployments that use an existing ASGI server.
 app = server.streamable_http_app()
 
 
