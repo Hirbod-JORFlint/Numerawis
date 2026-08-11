@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from numerawis.models.errors import ModelValidationError
+from numerawis.server.errors import ToolRegistrationError
 
 
 class ToolRegistryError(Exception):
