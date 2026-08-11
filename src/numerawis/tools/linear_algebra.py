@@ -1,0 +1,272 @@
+"""High-level linear algebra operations for Numerawis."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from numerawis.engines import SympyEngine
+from numerawis.models.errors import ModelValidationError
+
+
+class LinearAlgebraTool:
+    """Reasoning-oriented interface for exact linear algebra."""
+
+    name = "linear_algebra"
+
+    def __init__(
+        self,
+        *,
+        engine: SympyEngine | None = None,
+    ) -> None:
+        """Initialize the linear algebra tool."""
+        self.engine = engine or SympyEngine()
+
+    def shape(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Return matrix dimensions."""
+        rows, columns = self.engine.matrix_shape(matrix)
+
+        return self._result(
+            result={
+                "rows": rows,
+                "columns": columns,
+            },
+            method="sympy.matrix.shape",
+        )
+
+    def determinant(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute the exact determinant of a square matrix."""
+        result = self.engine.determinant(matrix)
+
+        return self._result(
+            result=str(result),
+            method="sympy.det",
+            verification={"symbolic": True},
+        )
+
+    def inverse(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute the exact inverse of a nonsingular matrix."""
+        result = self.engine.inverse(matrix)
+
+        return self._result(
+            result=self._serialize_matrix(result),
+            method="sympy.inv",
+            verification={"symbolic": True},
+        )
+
+    def solve(
+        self,
+        matrix: list[list[Any]],
+        vector: list[Any],
+    ) -> dict[str, Any]:
+        """Solve the linear system ``A x = b``."""
+        if not vector:
+            raise ModelValidationError(
+                "vector cannot be empty."
+            )
+
+        result = self.engine.solve_linear_system(
+            matrix,
+            vector,
+        )
+
+        return self._result(
+            result=self._serialize_vector(result),
+            method="sympy.linear_solve",
+            verification={
+                "symbolic": True,
+                "equation": "A*x=b",
+            },
+        )
+
+    def eigenvalues(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute exact eigenvalues and algebraic multiplicities."""
+        result = self.engine.eigenvalues(matrix)
+
+        return self._result(
+            result=result,
+            method="sympy.eigenvals",
+            verification={"symbolic": True},
+        )
+
+    def eigenvectors(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute exact eigenvalues and eigenvector bases."""
+        result = self.engine.eigenvectors(matrix)
+
+        return self._result(
+            result=result,
+            method="sympy.eigenvects",
+            verification={"symbolic": True},
+        )
+
+    def rank(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute the exact rank of a matrix."""
+        result = self.engine.rank(matrix)
+
+        return self._result(
+            result=result,
+            method="sympy.rank",
+            verification={"symbolic": True},
+        )
+
+    def trace(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute the trace of a square matrix."""
+        result = self.engine.trace(matrix)
+
+        return self._result(
+            result=str(result),
+            method="sympy.trace",
+            verification={"symbolic": True},
+        )
+
+    def transpose(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Transpose a matrix."""
+        result = self.engine.transpose(matrix)
+
+        return self._result(
+            result=self._serialize_matrix(result),
+            method="sympy.transpose",
+        )
+
+    def multiply(
+        self,
+        left: list[list[Any]],
+        right: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Multiply two compatible matrices."""
+        result = self.engine.matrix_multiply(
+            left,
+            right,
+        )
+
+        return self._result(
+            result=self._serialize_matrix(result),
+            method="sympy.matrix_multiply",
+        )
+
+    def is_symmetric(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Determine whether a matrix is symmetric."""
+        rows, columns = self.engine.matrix_shape(matrix)
+
+        if rows != columns:
+            return self._result(
+                result=False,
+                method="sympy.matrix",
+                warnings=[
+                    "A non-square matrix cannot be symmetric."
+                ],
+            )
+
+        symbolic_matrix = self.engine.matrix(matrix)
+
+        return self._result(
+            result=bool(
+                symbolic_matrix == symbolic_matrix.T
+            ),
+            method="sympy.matrix",
+            verification={"symbolic": True},
+        )
+
+    def is_invertible(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Determine whether a square matrix is invertible."""
+        determinant = self.engine.determinant(matrix)
+
+        return self._result(
+            result=determinant != 0,
+            method="sympy.det",
+            verification={
+                "symbolic": True,
+                "criterion": "det(A) != 0",
+            },
+        )
+
+    def characteristic_polynomial(
+        self,
+        matrix: list[list[Any]],
+        variable: str = "lambda",
+    ) -> dict[str, Any]:
+        """Compute the characteristic polynomial."""
+        rows, columns = self.engine.matrix_shape(matrix)
+
+        if rows != columns:
+            raise ModelValidationError(
+                "Characteristic polynomial requires a square matrix."
+            )
+
+        symbolic_matrix = self.engine.matrix(matrix)
+        polynomial = symbolic_matrix.charpoly(
+            self.engine.coerce_symbol(variable)
+        ).as_expr()
+
+        return self._result(
+            result=str(
+                self.engine.simplify(polynomial)
+            ),
+            method="sympy.charpoly",
+            verification={"symbolic": True},
+        )
+
+    @staticmethod
+    def _serialize_matrix(matrix: Any) -> list[list[str]]:
+        """Serialize a symbolic matrix into nested lists."""
+        return [
+            [str(value) for value in row]
+            for row in matrix.tolist()
+        ]
+
+    @staticmethod
+    def _serialize_vector(vector: Any) -> list[str]:
+        """Serialize a symbolic vector."""
+        return [str(value) for value in list(vector)]
+
+    @staticmethod
+    def _result(
+        *,
+        result: Any,
+        method: str,
+        precision: str = "exact",
+        error_estimate: Any = None,
+        assumptions: list[str] | None = None,
+        warnings: list[str] | None = None,
+        verification: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Construct the standard Numerawis result envelope."""
+        return {
+            "status": "success",
+            "result": result,
+            "method": method,
+            "precision": precision,
+            "error_estimate": error_estimate,
+            "assumptions": assumptions or [],
+            "warnings": warnings or [],
+            "verification": verification or {},
+        }

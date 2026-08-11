@@ -29,24 +29,7 @@ class CalculusTool:
         order: int = 1,
         simplify: bool = True,
     ) -> dict[str, Any]:
-        """Differentiate an expression.
-
-        Parameters
-        ----------
-        expression:
-            Mathematical expression.
-        variable:
-            Differentiation variable.
-        order:
-            Positive derivative order.
-        simplify:
-            Whether to simplify the resulting derivative.
-
-        Returns
-        -------
-        dict[str, Any]
-            Structured derivative result.
-        """
+        """Differentiate an expression."""
         self._validate_expression(expression)
         self._validate_variable(variable)
 
@@ -67,10 +50,7 @@ class CalculusTool:
         return self._result(
             result=str(result),
             method="sympy.diff",
-            precision="exact",
-            verification={
-                "symbolic": True,
-            },
+            verification={"symbolic": True},
         )
 
     def gradient(
@@ -80,23 +60,7 @@ class CalculusTool:
         *,
         simplify: bool = True,
     ) -> dict[str, Any]:
-        """Compute the symbolic gradient of a scalar expression.
-
-        Parameters
-        ----------
-        expression:
-            Scalar expression.
-        variables:
-            Variables defining the gradient.
-        simplify:
-            Whether to simplify each partial derivative.
-
-        Returns
-        -------
-        dict[str, Any]
-            Structured gradient represented as a variable-to-derivative
-            mapping.
-        """
+        """Compute the symbolic gradient of a scalar expression."""
         self._validate_expression(expression)
 
         if not variables:
@@ -132,10 +96,7 @@ class CalculusTool:
         return self._result(
             result=gradient,
             method="sympy.gradient",
-            precision="exact",
-            verification={
-                "symbolic": True,
-            },
+            verification={"symbolic": True},
         )
 
     def hessian(
@@ -145,22 +106,7 @@ class CalculusTool:
         *,
         simplify: bool = True,
     ) -> dict[str, Any]:
-        """Compute the symbolic Hessian matrix.
-
-        Parameters
-        ----------
-        expression:
-            Scalar expression.
-        variables:
-            Variables defining the Hessian.
-        simplify:
-            Whether to simplify each second derivative.
-
-        Returns
-        -------
-        dict[str, Any]
-            Structured Hessian matrix.
-        """
+        """Compute the symbolic Hessian matrix."""
         self._validate_expression(expression)
 
         if not variables:
@@ -207,10 +153,7 @@ class CalculusTool:
                 "matrix": matrix,
             },
             method="sympy.hessian",
-            precision="exact",
-            verification={
-                "symbolic": True,
-            },
+            verification={"symbolic": True},
         )
 
     def integrate(
@@ -222,32 +165,14 @@ class CalculusTool:
         upper: str | int | float | None = None,
         simplify: bool = True,
     ) -> dict[str, Any]:
-        """Compute an indefinite or definite integral.
-
-        Parameters
-        ----------
-        expression:
-            Mathematical expression.
-        variable:
-            Integration variable.
-        lower:
-            Optional lower integration bound.
-        upper:
-            Optional upper integration bound.
-        simplify:
-            Whether to simplify the result.
-
-        Returns
-        -------
-        dict[str, Any]
-            Structured integral result.
-        """
+        """Compute an indefinite or definite integral."""
         self._validate_expression(expression)
         self._validate_variable(variable)
 
         if (lower is None) != (upper is None):
             raise ModelValidationError(
-                "Both lower and upper must be provided for a definite integral."
+                "Both lower and upper must be provided for a "
+                "definite integral."
             )
 
         result = self.engine.integrate(
@@ -269,10 +194,7 @@ class CalculusTool:
         return self._result(
             result=str(result),
             method=method,
-            precision="exact",
-            verification={
-                "symbolic": True,
-            },
+            verification={"symbolic": True},
         )
 
     def limit(
@@ -306,10 +228,7 @@ class CalculusTool:
         return self._result(
             result=str(result),
             method="sympy.limit",
-            precision="exact",
-            verification={
-                "symbolic": True,
-            },
+            verification={"symbolic": True},
         )
 
     def series(
@@ -339,10 +258,7 @@ class CalculusTool:
         return self._result(
             result=str(result),
             method="sympy.series",
-            precision="exact",
-            verification={
-                "symbolic": True,
-            },
+            verification={"symbolic": True},
         )
 
     def taylor_polynomial(
@@ -353,11 +269,7 @@ class CalculusTool:
         point: str | int | float = 0,
         degree: int = 5,
     ) -> dict[str, Any]:
-        """Compute a Taylor polynomial through the requested degree.
-
-        The SymPy series order is ``degree + 1`` because the order parameter
-        counts the truncation order rather than the highest polynomial degree.
-        """
+        """Compute a Taylor polynomial through the requested degree."""
         self._validate_expression(expression)
         self._validate_variable(variable)
 
@@ -373,15 +285,16 @@ class CalculusTool:
             order=degree + 1,
         )
 
-        polynomial = series.removeO()
+        polynomial = self.engine.remove_series_order(series)
 
         return self._result(
             result=str(polynomial),
             method="sympy.series",
-            precision="exact",
             verification={
                 "symbolic": True,
-                "remainder": f"O(({variable} - ({point}))**{degree + 1})",
+                "remainder": (
+                    f"O(({variable} - ({point}))**{degree + 1})"
+                ),
             },
         )
 
@@ -391,22 +304,7 @@ class CalculusTool:
         variables: list[str],
         direction: list[str | int | float],
     ) -> dict[str, Any]:
-        """Compute a symbolic directional derivative.
-
-        Parameters
-        ----------
-        expression:
-            Scalar expression.
-        variables:
-            Coordinate variables.
-        direction:
-            Direction vector with one component per variable.
-
-        Returns
-        -------
-        dict[str, Any]
-            Structured directional derivative.
-        """
+        """Compute a symbolic directional derivative."""
         self._validate_expression(expression)
 
         if not variables:
@@ -419,35 +317,19 @@ class CalculusTool:
                 "variables and direction must have the same length."
             )
 
-        gradient_components: list[Any] = []
-
         for variable in variables:
             self._validate_variable(variable)
-            gradient_components.append(
-                self.engine.differentiate(
-                    expression,
-                    variable,
-                )
-            )
 
-        derivative = sum(
-            component * self.engine._coerce_value(value)
-            for component, value in zip(
-                gradient_components,
-                direction,
-                strict=True,
-            )
+        derivative = self.engine.directional_derivative(
+            expression,
+            variables,
+            direction,
         )
-
-        derivative = self.engine.simplify(derivative)
 
         return self._result(
             result=str(derivative),
             method="sympy.directional_derivative",
-            precision="exact",
-            verification={
-                "symbolic": True,
-            },
+            verification={"symbolic": True},
         )
 
     def stationary_points(
@@ -455,10 +337,7 @@ class CalculusTool:
         expression: str,
         variable: str,
     ) -> dict[str, Any]:
-        """Find symbolic stationary points of a one-variable function.
-
-        Stationary points satisfy ``f'(x) = 0``.
-        """
+        """Find symbolic stationary points of a one-variable function."""
         self._validate_expression(expression)
         self._validate_variable(variable)
 
@@ -480,10 +359,7 @@ class CalculusTool:
                 "stationary_points": self._serialize(solutions),
             },
             method="sympy.diff+solve",
-            precision="exact",
-            verification={
-                "symbolic": True,
-            },
+            verification={"symbolic": True},
         )
 
     @staticmethod
@@ -514,7 +390,7 @@ class CalculusTool:
 
     @staticmethod
     def _serialize(value: Any) -> Any:
-        """Convert SymPy structures into JSON-friendly structures."""
+        """Convert symbolic structures into JSON-friendly structures."""
         if value is None or isinstance(
             value,
             (str, int, float, bool),
