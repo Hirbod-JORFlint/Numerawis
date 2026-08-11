@@ -12,6 +12,7 @@ from scipy import stats
 
 ArrayLike = Sequence[float] | np.ndarray
 Objective = Callable[[np.ndarray], float]
+ODEFunction = Callable[[float, np.ndarray], np.ndarray]
 
 
 class ScipyEngine:
@@ -37,30 +38,7 @@ class ScipyEngine:
         constraints: Sequence[dict[str, Any]] = (),
         options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Minimize a scalar objective.
-
-        Parameters
-        ----------
-        objective:
-            Callable accepting a one-dimensional NumPy array and returning
-            a scalar objective value.
-        x0:
-            Initial parameter vector.
-        method:
-            SciPy optimization method. If omitted, SciPy selects a suitable
-            default.
-        bounds:
-            Optional lower and upper bounds for each variable.
-        constraints:
-            Optional SciPy constraint dictionaries.
-        options:
-            Optional optimizer-specific options.
-
-        Returns
-        -------
-        dict[str, Any]
-            Normalized optimization result.
-        """
+        """Minimize a scalar objective."""
         initial = self._vector(x0)
 
         result = optimize.minimize(
@@ -83,26 +61,7 @@ class ScipyEngine:
         method: str | None = None,
         options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Minimize a scalar one-dimensional objective.
-
-        Parameters
-        ----------
-        objective:
-            Callable accepting one scalar argument.
-        bounds:
-            Bounds for bounded minimization.
-        bracket:
-            Initial bracketing interval for suitable methods.
-        method:
-            SciPy scalar minimization method.
-        options:
-            Optional method-specific options.
-
-        Returns
-        -------
-        dict[str, Any]
-            Normalized optimization result.
-        """
+        """Minimize a scalar one-dimensional objective."""
         if method == "bounded" and bounds is None:
             raise ValueError(
                 "bounds are required for method='bounded'."
@@ -121,9 +80,7 @@ class ScipyEngine:
             "message": str(result.message),
             "x": float(result.x),
             "fun": float(result.fun),
-            "n_iterations": int(
-                getattr(result, "nit", 0)
-            ),
+            "n_iterations": int(getattr(result, "nit", 0)),
             "n_function_evaluations": int(
                 getattr(result, "nfev", 0)
             ),
@@ -142,34 +99,7 @@ class ScipyEngine:
         workers: int = 1,
         updating: str = "immediate",
     ) -> dict[str, Any]:
-        """Perform global optimization using differential evolution.
-
-        Parameters
-        ----------
-        objective:
-            Callable accepting a one-dimensional NumPy array.
-        bounds:
-            Finite lower and upper bounds for every variable.
-        seed:
-            Optional deterministic random seed.
-        max_iterations:
-            Maximum number of generations.
-        population_size:
-            Population multiplier.
-        tolerance:
-            Relative convergence tolerance.
-        polish:
-            Whether to perform local polishing after evolution.
-        workers:
-            Number of worker processes.
-        updating:
-            Population update strategy.
-
-        Returns
-        -------
-        dict[str, Any]
-            Normalized optimization result.
-        """
+        """Perform global optimization using differential evolution."""
         if max_iterations < 1:
             raise ValueError(
                 "max_iterations must be at least 1."
@@ -204,28 +134,7 @@ class ScipyEngine:
         loss: str = "linear",
         max_nfev: int | None = None,
     ) -> dict[str, Any]:
-        """Solve a nonlinear least-squares problem.
-
-        Parameters
-        ----------
-        residual:
-            Callable returning a residual vector.
-        x0:
-            Initial parameter vector.
-        bounds:
-            Optional lower and upper bounds.
-        method:
-            Least-squares algorithm.
-        loss:
-            Robust loss function.
-        max_nfev:
-            Maximum number of function evaluations.
-
-        Returns
-        -------
-        dict[str, Any]
-            Normalized least-squares result.
-        """
+        """Solve a nonlinear least-squares problem."""
         initial = self._vector(x0)
 
         normalized_bounds = (
@@ -397,6 +306,188 @@ class ScipyEngine:
         }
 
     # ------------------------------------------------------------------
+    # Differential equations
+    # ------------------------------------------------------------------
+
+    def solve_ivp(
+        self,
+        function: ODEFunction,
+        t_span: tuple[float, float],
+        y0: ArrayLike,
+        *,
+        method: str = "RK45",
+        t_eval: ArrayLike | None = None,
+        rtol: float = 1e-6,
+        atol: float | Sequence[float] = 1e-9,
+        max_step: float = np.inf,
+        first_step: float | None = None,
+        dense_output: bool = False,
+        events: Sequence[Callable[..., float]] | None = None,
+    ) -> dict[str, Any]:
+        """Numerically solve an initial-value ordinary differential equation.
+
+        The problem is
+
+        $$y'(t) = f(t, y(t)), \qquad y(t_0) = y_0.$$
+
+        Parameters
+        ----------
+        function:
+            Right-hand side of the ODE.
+        t_span:
+            Tuple ``(t_start, t_end)``.
+        y0:
+            Initial state vector.
+        method:
+            SciPy integration method.
+        t_eval:
+            Optional requested output times.
+        rtol:
+            Relative tolerance.
+        atol:
+            Absolute tolerance.
+        max_step:
+            Maximum integration step.
+        first_step:
+            Optional initial step size.
+        dense_output:
+            Whether to construct a continuous interpolant.
+        events:
+            Optional terminal/event functions.
+
+        Returns
+        -------
+        dict[str, Any]
+            Normalized numerical integration result.
+        """
+        start, end = map(float, t_span)
+
+        if not np.isfinite(start) or not np.isfinite(end):
+            raise ValueError(
+                "ODE time bounds must be finite."
+            )
+
+        if start == end:
+            raise ValueError(
+                "ODE time bounds must be distinct."
+            )
+
+        initial = self._vector(y0)
+
+        if rtol <= 0 or not np.isfinite(rtol):
+            raise ValueError(
+                "rtol must be finite and positive."
+            )
+
+        if isinstance(atol, Sequence) and not isinstance(
+            atol,
+            (str, bytes),
+        ):
+            atol_value: float | np.ndarray = self._vector(atol)
+
+            if atol_value.shape != initial.shape:
+                raise ValueError(
+                    "Vector atol must match the state dimension."
+                )
+
+            if np.any(atol_value <= 0):
+                raise ValueError(
+                    "All absolute tolerances must be positive."
+                )
+        else:
+            atol_value = float(atol)
+
+            if atol_value <= 0 or not np.isfinite(atol_value):
+                raise ValueError(
+                    "atol must be finite and positive."
+                )
+
+        if max_step <= 0:
+            raise ValueError(
+                "max_step must be positive."
+            )
+
+        if first_step is not None and first_step <= 0:
+            raise ValueError(
+                "first_step must be positive when supplied."
+            )
+
+        normalized_t_eval = None
+
+        if t_eval is not None:
+            normalized_t_eval = self._vector(t_eval)
+
+            lower = min(start, end)
+            upper = max(start, end)
+
+            if np.any(
+                (normalized_t_eval < lower)
+                | (normalized_t_eval > upper)
+            ):
+                raise ValueError(
+                    "t_eval values must lie inside t_span."
+                )
+
+            if start < end:
+                if np.any(np.diff(normalized_t_eval) < 0):
+                    raise ValueError(
+                        "t_eval must be sorted for forward integration."
+                    )
+            else:
+                if np.any(np.diff(normalized_t_eval) > 0):
+                    raise ValueError(
+                        "t_eval must be sorted in descending order for "
+                        "backward integration."
+                    )
+
+        result = integrate.solve_ivp(
+            function,
+            (start, end),
+            initial,
+            method=method,
+            t_eval=normalized_t_eval,
+            rtol=rtol,
+            atol=atol_value,
+            max_step=max_step,
+            first_step=first_step,
+            dense_output=dense_output,
+            events=events,
+        )
+
+        event_times: list[list[float]] = []
+
+        if result.t_events is not None:
+            event_times = [
+                np.asarray(values, dtype=float).tolist()
+                for values in result.t_events
+            ]
+
+        return {
+            "success": bool(result.success),
+            "status": int(result.status),
+            "message": str(result.message),
+            "t": np.asarray(result.t, dtype=float).tolist(),
+            "y": np.asarray(result.y, dtype=float).tolist(),
+            "n_function_evaluations": int(result.nfev),
+            "n_jacobian_evaluations": (
+                int(result.njev)
+                if result.njev is not None
+                else None
+            ),
+            "n_lu_decompositions": (
+                int(result.nlu)
+                if result.nlu is not None
+                else None
+            ),
+            "event_times": event_times,
+            "dense_output": (
+                result.sol
+                if dense_output
+                else None
+            ),
+        }
+
+    # ------------------------------------------------------------------
     # Numerical integration
     # ------------------------------------------------------------------
 
@@ -468,7 +559,10 @@ class ScipyEngine:
             self._vector(values)
         )
 
-        return np.asarray(result, dtype=float).tolist()
+        return np.asarray(
+            result,
+            dtype=float,
+        ).tolist()
 
     def distribution_cdf(
         self,
@@ -486,7 +580,10 @@ class ScipyEngine:
             self._vector(values)
         )
 
-        return np.asarray(result, dtype=float).tolist()
+        return np.asarray(
+            result,
+            dtype=float,
+        ).tolist()
 
     def distribution_ppf(
         self,
@@ -504,7 +601,10 @@ class ScipyEngine:
             self._vector(probabilities)
         )
 
-        return np.asarray(result, dtype=float).tolist()
+        return np.asarray(
+            result,
+            dtype=float,
+        ).tolist()
 
     def distribution_stats(
         self,
@@ -592,7 +692,10 @@ class ScipyEngine:
             "success": bool(result.success),
             "message": str(result.message),
             "x": (
-                np.asarray(x, dtype=float).tolist()
+                np.asarray(
+                    x,
+                    dtype=float,
+                ).tolist()
                 if x is not None
                 else None
             ),
@@ -642,7 +745,6 @@ class ScipyEngine:
             "t": stats.t,
             "chi_square": stats.chi2,
             "chi2": stats.chi2,
-            "poisson": stats.poisson,
         }
 
         if normalized_name not in allowed:
@@ -652,10 +754,7 @@ class ScipyEngine:
 
         distribution = allowed[normalized_name]
 
-        if normalized_name in {
-            "normal",
-            "norm",
-        }:
+        if normalized_name in {"normal", "norm"}:
             loc = parameters.get("loc", 0.0)
             scale = parameters.get("scale", 1.0)
 
@@ -669,9 +768,7 @@ class ScipyEngine:
                 scale=scale,
             )
 
-        if normalized_name in {
-            "uniform",
-        }:
+        if normalized_name == "uniform":
             loc = parameters.get("loc", 0.0)
             scale = parameters.get("scale", 1.0)
 
@@ -685,10 +782,7 @@ class ScipyEngine:
                 scale=scale,
             )
 
-        if normalized_name in {
-            "exponential",
-            "expon",
-        }:
+        if normalized_name in {"exponential", "expon"}:
             scale = parameters.get("scale", 1.0)
 
             if scale <= 0:
