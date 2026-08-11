@@ -1,27 +1,40 @@
-"""Expression parsing and normalization utilities for Numerawis."""
+"""Parsing utilities for mathematical expressions.
+
+The :mod:`numerawis.parsing` package converts textual mathematical input into
+structured, backend-independent representations.
+
+Parsing is intentionally kept below the engine layer:
+
+    text
+      │
+      ▼
+  parsing
+      │
+      ▼
+  models
+      │
+      ▼
+  engines
+
+The package initializer does not import computational engines. This prevents
+circular dependencies and keeps parsing usable independently of optional
+backend packages.
+"""
 
 from __future__ import annotations
 
+from numerawis.parsing import expressions
+from numerawis.parsing import latex
+from numerawis.parsing import normalization
 from numerawis.parsing.expressions import (
     ParsedExpression,
     parse_expression,
-    parse_equation,
-)
-from numerawis.parsing.latex import (
-    latex_to_expression,
-    latex_to_equation,
-)
-from numerawis.parsing.normalization import (
-    normalize_expression,
-    normalize_equation,
 )
 
 __all__ = [
     "ParsedExpression",
-    "latex_to_equation",
-    "latex_to_expression",
-    "normalize_equation",
-    "normalize_expression",
-    "parse_equation",
+    "expressions",
+    "latex",
+    "normalization",
     "parse_expression",
 ]

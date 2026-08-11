@@ -13,9 +13,8 @@ from typing import Any
 
 import sympy as sp
 
-from numerawis.models.errors import ModelValidationError
-from numerawis.models.expressions import ParsedExpression
-from numerawis.parsing.expressions import parse_expression
+from numerawis.models.errors import ValidationError
+from numerawis.parsing.expressions import ParsedExpression, parse_expression
 
 
 class SympyEngine:
@@ -27,10 +26,7 @@ class SympyEngine:
 
     name = "sympy"
 
-    def parse(
-        self,
-        expression: str,
-    ) -> ParsedExpression:
+    def parse(self, expression: str) -> ParsedExpression:
         """Parse an expression using the Numerawis parser.
 
         Parameters
@@ -43,82 +39,59 @@ class SympyEngine:
         ParsedExpression
             Parsed symbolic expression.
         """
-        return parse_expression(
-            expression
-        )
+        return parse_expression(expression)
 
-    def simplify(
-        self,
-        expression: str | ParsedExpression | sp.Basic,
-    ) -> sp.Basic:
+    def simplify(self, expression: str | sp.Basic) -> sp.Basic:
         """Simplify a symbolic expression.
 
         Parameters
         ----------
         expression:
-            Textual, canonical, or SymPy expression.
+            Textual or symbolic expression.
 
         Returns
         -------
         sympy.Basic
-            Simplified symbolic expression.
+            Simplified expression.
         """
-        symbolic = self._coerce_expression(
-            expression
-        )
-        return sp.simplify(
-            symbolic
-        )
+        symbolic = self._coerce_expression(expression)
+        return sp.simplify(symbolic)
 
-    def expand(
-        self,
-        expression: str | ParsedExpression | sp.Basic,
-    ) -> sp.Basic:
+    def expand(self, expression: str | sp.Basic) -> sp.Basic:
         """Expand a symbolic expression.
 
         Parameters
         ----------
         expression:
-            Textual, canonical, or SymPy expression.
+            Textual or symbolic expression.
 
         Returns
         -------
         sympy.Basic
             Expanded expression.
         """
-        symbolic = self._coerce_expression(
-            expression
-        )
-        return sp.expand(
-            symbolic
-        )
+        symbolic = self._coerce_expression(expression)
+        return sp.expand(symbolic)
 
-    def factor(
-        self,
-        expression: str | ParsedExpression | sp.Basic,
-    ) -> sp.Basic:
+    def factor(self, expression: str | sp.Basic) -> sp.Basic:
         """Factor a symbolic expression.
 
         Parameters
         ----------
         expression:
-            Textual, canonical, or SymPy expression.
+            Textual or symbolic expression.
 
         Returns
         -------
         sympy.Basic
             Factored expression.
         """
-        symbolic = self._coerce_expression(
-            expression
-        )
-        return sp.factor(
-            symbolic
-        )
+        symbolic = self._coerce_expression(expression)
+        return sp.factor(symbolic)
 
     def differentiate(
         self,
-        expression: str | ParsedExpression | sp.Basic,
+        expression: str | sp.Basic,
         variable: str | sp.Symbol,
         *,
         order: int = 1,
@@ -141,20 +114,18 @@ class SympyEngine:
 
         Raises
         ------
-        ModelValidationError
+        ValidationError
             If ``order`` is not positive.
         """
         if order < 1:
-            raise ModelValidationError(
-                "Derivative order must be at least 1."
+            raise ValidationError(
+                "Derivative order must be at least 1.",
+                operation="differentiate",
+                parameter="order",
             )
 
-        symbolic = self._coerce_expression(
-            expression
-        )
-        symbol = self._coerce_symbol(
-            variable
-        )
+        symbolic = self._coerce_expression(expression)
+        symbol = self._coerce_symbol(variable)
 
         return sp.diff(
             symbolic,
@@ -164,7 +135,7 @@ class SympyEngine:
 
     def integrate(
         self,
-        expression: str | ParsedExpression | sp.Basic,
+        expression: str | sp.Basic,
         variable: str | sp.Symbol,
         *,
         lower: Any | None = None,
@@ -187,19 +158,19 @@ class SympyEngine:
         -------
         sympy.Basic
             Symbolic indefinite or definite integral.
-        """
-        symbolic = self._coerce_expression(
-            expression
-        )
-        symbol = self._coerce_symbol(
-            variable
-        )
 
-        if (lower is None) != (
-            upper is None
-        ):
-            raise ModelValidationError(
-                "Both lower and upper bounds must be supplied together."
+        Raises
+        ------
+        ValidationError
+            If exactly one integration bound is supplied.
+        """
+        symbolic = self._coerce_expression(expression)
+        symbol = self._coerce_symbol(variable)
+
+        if (lower is None) != (upper is None):
+            raise ValidationError(
+                "Both lower and upper bounds must be supplied together.",
+                operation="integrate",
             )
 
         if lower is None:
@@ -212,22 +183,15 @@ class SympyEngine:
             symbolic,
             (
                 symbol,
-                self.coerce_value(
-                    lower
-                ),
-                self.coerce_value(
-                    upper
-                ),
+                self._coerce_value(lower),
+                self._coerce_value(upper),
             ),
         )
 
     def substitute(
         self,
-        expression: str | ParsedExpression | sp.Basic,
-        substitutions: Mapping[
-            str | sp.Symbol,
-            Any,
-        ],
+        expression: str | sp.Basic,
+        substitutions: Mapping[str | sp.Symbol, Any],
     ) -> sp.Basic:
         """Substitute values or expressions into a symbolic expression.
 
@@ -236,31 +200,20 @@ class SympyEngine:
         expression:
             Expression being evaluated.
         substitutions:
-            Symbol-to-value or symbol-to-expression mappings.
+            Symbol-to-value substitutions.
 
         Returns
         -------
         sympy.Basic
             Substituted expression.
         """
-        symbolic = self._coerce_expression(
-            expression
-        )
+        symbolic = self._coerce_expression(expression)
 
-        normalized: dict[
-            sp.Symbol,
-            Any,
-        ] = {}
+        normalized: dict[sp.Symbol, Any] = {}
 
         for key, value in substitutions.items():
-            symbol = self._coerce_symbol(
-                key
-            )
-            normalized[
-                symbol
-            ] = self.coerce_value(
-                value
-            )
+            symbol = self._coerce_symbol(key)
+            normalized[symbol] = self._coerce_value(value)
 
         return symbolic.subs(
             normalized
@@ -268,49 +221,48 @@ class SympyEngine:
 
     def solve(
         self,
-        expression: str | ParsedExpression | sp.Basic,
-        variables: str
-        | sp.Symbol
-        | Sequence[str | sp.Symbol],
+        expression: str | sp.Basic,
+        variables: str | Sequence[str | sp.Symbol],
     ) -> Any:
-        """Solve an equation or symbolic constraint.
+        """Solve an equation or expression for specified variables.
 
         Parameters
         ----------
         expression:
             Equation or expression interpreted by SymPy.
         variables:
-            One or more solving variables.
+            One or more variables.
 
         Returns
         -------
         Any
             SymPy solution representation.
+
+        Raises
+        ------
+        ValidationError
+            If no solving variables are supplied.
         """
-        symbolic = self._coerce_expression(
-            expression
-        )
+        symbolic = self._coerce_expression(expression)
 
         if isinstance(
             variables,
             (str, sp.Symbol),
         ):
             normalized_variables = [
-                self._coerce_symbol(
-                    variables
-                )
+                self._coerce_symbol(variables)
             ]
         else:
             normalized_variables = [
-                self._coerce_symbol(
-                    variable
-                )
+                self._coerce_symbol(variable)
                 for variable in variables
             ]
 
         if not normalized_variables:
-            raise ModelValidationError(
-                "At least one solving variable is required."
+            raise ValidationError(
+                "At least one solving variable is required.",
+                operation="solve",
+                parameter="variables",
             )
 
         return sp.solve(
@@ -321,7 +273,7 @@ class SympyEngine:
 
     def limit(
         self,
-        expression: str | ParsedExpression | sp.Basic,
+        expression: str | sp.Basic,
         variable: str | sp.Symbol,
         point: Any,
         *,
@@ -338,33 +290,27 @@ class SympyEngine:
         point:
             Point at which the limit is evaluated.
         direction:
-            Direction accepted by SymPy, such as ``"+"``, ``"-"``, or
-            ``"+-"``.
+            Direction accepted by SymPy, such as ``"+"``, ``"-"``,
+            or ``"+-"``.
 
         Returns
         -------
         sympy.Basic
             Symbolic limit.
         """
-        symbolic = self._coerce_expression(
-            expression
-        )
-        symbol = self._coerce_symbol(
-            variable
-        )
+        symbolic = self._coerce_expression(expression)
+        symbol = self._coerce_symbol(variable)
 
         return sp.limit(
             symbolic,
             symbol,
-            self.coerce_value(
-                point
-            ),
+            self._coerce_value(point),
             dir=direction,
         )
 
     def series(
         self,
-        expression: str | ParsedExpression | sp.Basic,
+        expression: str | sp.Basic,
         variable: str | sp.Symbol,
         point: Any = 0,
         *,
@@ -390,141 +336,31 @@ class SympyEngine:
 
         Raises
         ------
-        ModelValidationError
+        ValidationError
             If ``order`` is not positive.
         """
         if order < 1:
-            raise ModelValidationError(
-                "Series order must be at least 1."
+            raise ValidationError(
+                "Series order must be at least 1.",
+                operation="series",
+                parameter="order",
             )
 
-        symbolic = self._coerce_expression(
-            expression
-        )
-        symbol = self._coerce_symbol(
-            variable
-        )
+        symbolic = self._coerce_expression(expression)
+        symbol = self._coerce_symbol(variable)
 
         return sp.series(
             symbolic,
             symbol,
-            self.coerce_value(
-                point
-            ),
+            self._coerce_value(point),
             order,
         )
 
-    def coerce_expression(
-        self,
-        expression: str | ParsedExpression | sp.Basic,
-    ) -> sp.Basic:
-        """Convert supported input into a SymPy expression.
-
-        Parameters
-        ----------
-        expression:
-            Textual, canonical, or SymPy expression.
-
-        Returns
-        -------
-        sympy.Basic
-            SymPy expression.
-        """
-        return self._coerce_expression(
-            expression
-        )
-
-    def coerce_symbol(
-        self,
-        variable: str | sp.Symbol,
-    ) -> sp.Symbol:
-        """Convert supported input into a SymPy symbol.
-
-        Parameters
-        ----------
-        variable:
-            Symbol name or SymPy symbol.
-
-        Returns
-        -------
-        sympy.Symbol
-            SymPy symbol.
-        """
-        return self._coerce_symbol(
-            variable
-        )
-
-    def coerce_value(
-        self,
-        value: Any,
-    ) -> Any:
-        """Convert a common external value into a SymPy-compatible value.
-
-        Parameters
-        ----------
-        value:
-            SymPy object, textual mathematical value, or native numeric
-            value.
-
-        Returns
-        -------
-        Any
-            SymPy-compatible representation.
-
-        Raises
-        ------
-        ModelValidationError
-            If a textual value cannot be interpreted symbolically.
-        """
-        if isinstance(
-            value,
-            sp.Basic,
-        ):
-            return value
-
-        if isinstance(
-            value,
-            ParsedExpression,
-        ):
-            return value.symbolic
-
-        if isinstance(
-            value,
-            str,
-        ):
-            try:
-                return parse_expression(
-                    value
-                ).symbolic
-            except ModelValidationError:
-                try:
-                    return sp.sympify(
-                        value
-                    )
-                except (
-                    sp.SympifyError,
-                    TypeError,
-                    ValueError,
-                ) as exc:
-                    raise ModelValidationError(
-                        f"Unable to interpret symbolic value {value!r}."
-                    ) from exc
-
-        return value
-
     @staticmethod
     def _coerce_expression(
-        expression: str
-        | ParsedExpression
-        | sp.Basic,
+        expression: str | sp.Basic,
     ) -> sp.Basic:
-        """Internal expression coercion implementation."""
-        if isinstance(
-            expression,
-            ParsedExpression,
-        ):
-            return expression.symbolic
-
+        """Convert supported input into a SymPy expression."""
         if isinstance(
             expression,
             sp.Basic,
@@ -535,9 +371,10 @@ class SympyEngine:
             expression,
             str,
         ):
-            raise ModelValidationError(
-                "Expression must be a string, ParsedExpression, "
-                "or SymPy expression."
+            raise ValidationError(
+                "Expression must be a string or SymPy expression.",
+                operation="symbolic_expression",
+                parameter="expression",
             )
 
         return parse_expression(
@@ -548,33 +385,58 @@ class SympyEngine:
     def _coerce_symbol(
         variable: str | sp.Symbol,
     ) -> sp.Symbol:
-        """Internal symbol coercion implementation."""
+        """Convert supported input into a SymPy symbol."""
         if isinstance(
             variable,
             sp.Symbol,
         ):
             return variable
 
-        if not isinstance(
-            variable,
-            str,
-        ) or not variable.strip():
-            raise ModelValidationError(
-                "Variable must be a non-empty string or SymPy symbol."
+        if (
+            not isinstance(variable, str)
+            or not variable.strip()
+        ):
+            raise ValidationError(
+                "Variable must be a non-empty string or SymPy symbol.",
+                operation="symbolic_expression",
+                parameter="variable",
             )
 
         return sp.Symbol(
             variable.strip()
         )
 
+    @staticmethod
     def _coerce_value(
-        self,
         value: Any,
     ) -> Any:
-        """Backward-compatible private alias for ``coerce_value``."""
-        return self.coerce_value(
-            value
-        )
+        """Convert common textual values to SymPy values."""
+        if isinstance(
+            value,
+            sp.Basic,
+        ):
+            return value
+
+        if isinstance(
+            value,
+            str,
+        ):
+            try:
+                return sp.sympify(
+                    value
+                )
+            except (
+                sp.SympifyError,
+                TypeError,
+            ) as exc:
+                raise ValidationError(
+                    f"Unable to interpret symbolic value {value!r}.",
+                    operation="symbolic_value",
+                    parameter="value",
+                    cause=str(exc),
+                ) from exc
+
+        return value
 
 
 __all__ = [
