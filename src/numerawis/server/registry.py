@@ -1,143 +1,317 @@
-"""Registration and discovery of Numerawis MCP tools."""
+"""Tool registry for the Numerawis MCP server.
+
+The registry provides the server layer with a stable abstraction for
+discovering and invoking public Numerawis tools.
+
+Tools are registered as callable objects with metadata. The registry does
+not know about individual mathematical engines and does not implement
+transport-specific MCP behavior. This separation allows the same registry
+to be used by the MCP server, tests, local callers, and future interfaces.
+
+A registered tool may optionally expose a ``schema()`` method. When present,
+that schema is used for MCP-facing metadata. Otherwise, the registry derives
+a conservative schema from the callable signature.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+import inspect
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
-from numerawis.server.errors import (
-    ToolNotFoundError,
-    ToolRegistrationError,
-)
-
-ToolCallable = Callable[..., Any]
+from numerawis.models.errors import ModelValidationError
 
 
-@dataclass(frozen=True, slots=True)
-class RegisteredTool:
-    """Metadata describing a registered mathematical tool.
+class ToolRegistryError(Exception):
+    """Base exception for tool-registry failures."""
+
+
+class ToolAlreadyRegisteredError(ToolRegistryError):
+    """Raised when a tool name is registered more than once."""
+
+
+class ToolNotFoundError(ToolRegistryError):
+    """Raised when a requested tool does not exist."""
+
+
+@dataclass(frozen=True)
+class ToolDefinition:
+    """Immutable metadata describing a registered tool.
 
     Parameters
     ----------
     name:
-        Public MCP tool name.
-    function:
-        Callable implementing the tool.
+        Unique public tool name.
+    callable:
+        Callable implementation.
     description:
-        Human-readable description presented to MCP clients.
+        Human-readable tool description.
+    schema:
+        Input schema exposed to MCP clients.
+    metadata:
+        Additional registry metadata.
     """
 
     name: str
-    function: ToolCallable
+    callable: Callable[..., Any]
     description: str
+    schema: dict[str, Any]
+    metadata: dict[str, Any] = field(
+        default_factory=dict
+    )
+
+    def invoke(
+        self,
+        *args: Any,
+        **kwargs: Any,
+    ) -> Any:
+        """Invoke the underlying tool callable."""
+        return self.callable(
+            *args,
+            **kwargs,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert the definition to a serializable representation."""
+        return {
+            "name": self.name,
+            "description": self.description,
+            "input_schema": dict(
+                self.schema
+            ),
+            "metadata": dict(
+                self.metadata
+            ),
+        }
 
 
 class ToolRegistry:
-    """Central registry for high-level Numerawis tools.
+    """Registry of public Numerawis mathematical tools.
 
-    The registry deliberately stores callables rather than depending on
-    individual mathematical implementations. This keeps the MCP server
-    boundary independent from SymPy, NumPy, SciPy, Z3, and other engines.
+    The registry owns tool discovery and invocation but intentionally does not
+    own the lifecycle of the underlying mathematical engines.
+
+    Examples
+    --------
+    A simple callable can be registered directly::
+
+        registry = ToolRegistry()
+        registry.register(
+            "add",
+            lambda a, b: a + b,
+            description="Add two numbers.",
+        )
+
+        result = registry.invoke(
+            "add",
+            a=2,
+            b=3,
+        )
+
+    A richer tool object can expose ``name``, ``description``, and
+    ``schema()`` attributes::
+
+        tool = VerificationTool()
+        registry.register_object(tool)
     """
 
     def __init__(self) -> None:
         """Initialize an empty tool registry."""
-        self._tools: dict[str, RegisteredTool] = {}
+        self._tools: dict[str, ToolDefinition] = {}
+
+    # ------------------------------------------------------------------
+    # Registration
+    # ------------------------------------------------------------------
 
     def register(
         self,
         name: str,
-        function: ToolCallable,
+        tool: Callable[..., Any],
         *,
-        description: str = "",
+        description: str | None = None,
+        schema: Mapping[str, Any] | None = None,
+        metadata: Mapping[str, Any] | None = None,
         replace: bool = False,
-    ) -> RegisteredTool:
-        """Register a callable as a Numerawis tool.
+    ) -> ToolDefinition:
+        """Register a callable tool.
 
         Parameters
         ----------
         name:
-            Public tool name.
-        function:
-            Callable implementing the tool.
+            Unique public name.
+        tool:
+            Callable implementation.
         description:
-            Human-readable tool description.
+            Optional human-readable description.
+        schema:
+            Optional explicit input schema.
+        metadata:
+            Optional additional metadata.
         replace:
-            Whether an existing registration may be replaced.
+            Replace an existing definition with the same name.
 
         Returns
         -------
-        RegisteredTool
-            The resulting registration.
+        ToolDefinition
+            The registered definition.
 
         Raises
         ------
-        ToolRegistrationError
-            If the name or callable is invalid, or if the name is already
-            registered and ``replace`` is false.
+        ModelValidationError
+            If the registration arguments are invalid.
+        ToolAlreadyRegisteredError
+            If the name already exists and ``replace`` is false.
         """
-        normalized_name = name.strip()
-
-        if not normalized_name:
-            raise ToolRegistrationError("Tool name cannot be empty.")
-
-        if not normalized_name.replace("_", "").isalnum():
-            raise ToolRegistrationError(
-                f"Invalid tool name: {name!r}. "
-                "Tool names may contain letters, numbers, and underscores."
-            )
-
-        if not callable(function):
-            raise ToolRegistrationError(
-                f"Tool {normalized_name!r} must be callable."
-            )
-
-        if normalized_name in self._tools and not replace:
-            raise ToolRegistrationError(
-                f"Tool {normalized_name!r} is already registered."
-            )
-
-        tool = RegisteredTool(
-            name=normalized_name,
-            function=function,
-            description=description.strip(),
+        normalized_name = self._normalize_name(
+            name
         )
 
-        self._tools[normalized_name] = tool
-        return tool
+        if not callable(
+            tool
+        ):
+            raise ModelValidationError(
+                f"Tool '{normalized_name}' must be callable."
+            )
 
-    def register_many(
+        if (
+            normalized_name in self._tools
+            and not replace
+        ):
+            raise ToolAlreadyRegisteredError(
+                f"Tool '{normalized_name}' is already registered."
+            )
+
+        resolved_description = (
+            description
+            if description is not None
+            else getattr(
+                tool,
+                "description",
+                "",
+            )
+        )
+
+        if not isinstance(
+            resolved_description,
+            str,
+        ):
+            raise ModelValidationError(
+                f"Description for '{normalized_name}' "
+                "must be a string."
+            )
+
+        resolved_schema = (
+            dict(
+                schema
+            )
+            if schema is not None
+            else self._resolve_schema(
+                tool
+            )
+        )
+
+        definition = ToolDefinition(
+            name=normalized_name,
+            callable=tool,
+            description=resolved_description,
+            schema=resolved_schema,
+            metadata=dict(
+                metadata
+                if metadata is not None
+                else {}
+            ),
+        )
+
+        self._tools[
+            normalized_name
+        ] = definition
+
+        return definition
+
+    def register_object(
         self,
-        tools: Iterable[RegisteredTool],
+        tool: Any,
         *,
+        name: str | None = None,
         replace: bool = False,
-    ) -> None:
-        """Register multiple tools.
+        metadata: Mapping[str, Any] | None = None,
+    ) -> ToolDefinition:
+        """Register a tool object exposing its own metadata.
 
         Parameters
         ----------
-        tools:
-            Iterable of tool registrations.
+        tool:
+            Callable object or object with a callable ``execute``/``verify``
+            method.
+        name:
+            Optional explicit public name.
         replace:
-            Whether existing registrations may be replaced.
+            Replace an existing registration.
+        metadata:
+            Additional registry metadata.
 
-        Raises
-        ------
-        ToolRegistrationError
-            If any registration is invalid or conflicts with an existing
-            registration.
+        Returns
+        -------
+        ToolDefinition
+            The registered definition.
         """
-        for tool in tools:
-            self.register(
-                tool.name,
-                tool.function,
-                description=tool.description,
-                replace=replace,
+        if callable(
+            tool
+        ):
+            callable_tool = tool
+        else:
+            callable_tool = self._resolve_object_callable(
+                tool
             )
 
-    def get(self, name: str) -> RegisteredTool:
-        """Return a registered tool.
+        resolved_name = (
+            name
+            if name is not None
+            else getattr(
+                tool,
+                "name",
+                None,
+            )
+        )
+
+        if not isinstance(
+            resolved_name,
+            str,
+        ) or not resolved_name.strip():
+            raise ModelValidationError(
+                "A tool object must provide a non-empty "
+                "'name' attribute or an explicit name."
+            )
+
+        return self.register(
+            resolved_name,
+            callable_tool,
+            description=getattr(
+                tool,
+                "description",
+                None,
+            ),
+            schema=(
+                tool.schema()
+                if callable(
+                    getattr(
+                        tool,
+                        "schema",
+                        None,
+                    )
+                )
+                else None
+            ),
+            metadata=metadata,
+            replace=replace,
+        )
+
+    def unregister(
+        self,
+        name: str,
+    ) -> ToolDefinition:
+        """Remove and return a registered tool.
 
         Parameters
         ----------
@@ -146,56 +320,431 @@ class ToolRegistry:
 
         Returns
         -------
-        RegisteredTool
-            Registered tool metadata.
+        ToolDefinition
+            Removed definition.
 
         Raises
         ------
         ToolNotFoundError
-            If no tool has the requested name.
+            If the tool is not registered.
         """
+        normalized_name = self._normalize_name(
+            name
+        )
+
         try:
-            return self._tools[name]
+            return self._tools.pop(
+                normalized_name
+            )
         except KeyError as exc:
             raise ToolNotFoundError(
-                f"Numerawis tool {name!r} is not registered."
+                f"Tool '{normalized_name}' is not registered."
             ) from exc
 
-    def contains(self, name: str) -> bool:
-        """Check whether a tool is registered.
+    # ------------------------------------------------------------------
+    # Discovery
+    # ------------------------------------------------------------------
+
+    def get(
+        self,
+        name: str,
+    ) -> ToolDefinition:
+        """Return a registered tool definition.
 
         Parameters
         ----------
         name:
             Public tool name.
 
-        Returns
-        -------
-        bool
-            True when the tool exists.
+        Raises
+        ------
+        ToolNotFoundError
+            If the tool does not exist.
         """
-        return name in self._tools
+        normalized_name = self._normalize_name(
+            name
+        )
 
-    def names(self) -> tuple[str, ...]:
-        """Return registered tool names in deterministic order.
+        try:
+            return self._tools[
+                normalized_name
+            ]
+        except KeyError as exc:
+            raise ToolNotFoundError(
+                f"Tool '{normalized_name}' is not registered."
+            ) from exc
 
-        Returns
-        -------
-        tuple[str, ...]
-            Alphabetically sorted tool names.
-        """
-        return tuple(sorted(self._tools))
+    def get_callable(
+        self,
+        name: str,
+    ) -> Callable[..., Any]:
+        """Return the callable implementation for a tool."""
+        return self.get(
+            name
+        ).callable
 
-    def values(self) -> tuple[RegisteredTool, ...]:
-        """Return registered tools in deterministic order.
+    def contains(
+        self,
+        name: str,
+    ) -> bool:
+        """Return whether a tool is registered."""
+        normalized_name = self._normalize_name(
+            name
+        )
 
-        Returns
-        -------
-        tuple[RegisteredTool, ...]
-            Alphabetically ordered registrations.
-        """
-        return tuple(self._tools[name] for name in self.names())
+        return normalized_name in self._tools
 
-    def __len__(self) -> int:
+    def list_names(self) -> list[str]:
+        """Return registered tool names in registration order."""
+        return list(
+            self._tools
+        )
+
+    def list_tools(self) -> list[ToolDefinition]:
+        """Return registered tool definitions in registration order."""
+        return list(
+            self._tools.values()
+        )
+
+    def list_schemas(self) -> list[dict[str, Any]]:
+        """Return MCP-facing schemas for all registered tools."""
+        return [
+            definition.to_dict()
+            for definition in self._tools.values()
+        ]
+
+    def __contains__(
+        self,
+        name: str,
+    ) -> bool:
+        """Support ``name in registry`` syntax."""
+        return self.contains(
+            name
+        )
+
+    def __len__(
+        self,
+    ) -> int:
         """Return the number of registered tools."""
-        return len(self._tools)
+        return len(
+            self._tools
+        )
+
+    # ------------------------------------------------------------------
+    # Invocation
+    # ------------------------------------------------------------------
+
+    def invoke(
+        self,
+        name: str,
+        *args: Any,
+        **kwargs: Any,
+    ) -> Any:
+        """Invoke a registered tool by name.
+
+        Parameters
+        ----------
+        name:
+            Public tool name.
+        *args:
+            Positional arguments forwarded to the tool.
+        **kwargs:
+            Keyword arguments forwarded to the tool.
+
+        Returns
+        -------
+        Any
+            Tool result.
+        """
+        definition = self.get(
+            name
+        )
+
+        try:
+            return definition.invoke(
+                *args,
+                **kwargs,
+            )
+        except TypeError as exc:
+            raise ModelValidationError(
+                f"Invalid arguments for tool '{definition.name}': "
+                f"{exc}"
+            ) from exc
+
+    # ------------------------------------------------------------------
+    # Validation and diagnostics
+    # ------------------------------------------------------------------
+
+    def validate(
+        self,
+    ) -> list[str]:
+        """Validate all registered definitions.
+
+        Returns
+        -------
+        list[str]
+            Validation errors. An empty list indicates a valid registry.
+        """
+        errors: list[str] = []
+
+        for name, definition in self._tools.items():
+            if not name:
+                errors.append(
+                    "A registered tool has an empty name."
+                )
+
+            if not callable(
+                definition.callable
+            ):
+                errors.append(
+                    f"Tool '{name}' is not callable."
+                )
+
+            if not isinstance(
+                definition.description,
+                str,
+            ):
+                errors.append(
+                    f"Tool '{name}' has an invalid description."
+                )
+
+            if not isinstance(
+                definition.schema,
+                dict,
+            ):
+                errors.append(
+                    f"Tool '{name}' has an invalid schema."
+                )
+
+        return errors
+
+    def clear(self) -> None:
+        """Remove all registered tools."""
+        self._tools.clear()
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _normalize_name(
+        name: str,
+    ) -> str:
+        """Validate and normalize a public tool name."""
+        if not isinstance(
+            name,
+            str,
+        ):
+            raise ModelValidationError(
+                "Tool name must be a string."
+            )
+
+        normalized = name.strip()
+
+        if not normalized:
+            raise ModelValidationError(
+                "Tool name must not be empty."
+            )
+
+        if any(
+            character.isspace()
+            for character in normalized
+        ):
+            raise ModelValidationError(
+                "Tool names must not contain whitespace."
+            )
+
+        return normalized
+
+    @staticmethod
+    def _resolve_object_callable(
+        tool: Any,
+    ) -> Callable[..., Any]:
+        """Resolve the public callable of a tool object."""
+        for attribute in (
+            "execute",
+            "verify",
+            "run",
+        ):
+            candidate = getattr(
+                tool,
+                attribute,
+                None,
+            )
+
+            if callable(
+                candidate
+            ):
+                return candidate
+
+        raise ModelValidationError(
+            "Tool object must be callable or expose a callable "
+            "'execute', 'verify', or 'run' method."
+        )
+
+    @staticmethod
+    def _resolve_schema(
+        tool: Callable[..., Any],
+    ) -> dict[str, Any]:
+        """Resolve a tool input schema."""
+        explicit_schema = getattr(
+            tool,
+            "schema",
+            None,
+        )
+
+        if callable(
+            explicit_schema
+        ):
+            resolved = explicit_schema()
+
+            if not isinstance(
+                resolved,
+                Mapping,
+            ):
+                raise ModelValidationError(
+                    "Tool schema() must return a mapping."
+                )
+
+            return dict(
+                resolved
+            )
+
+        return _schema_from_signature(
+            tool
+        )
+
+
+def _schema_from_signature(
+    tool: Callable[..., Any],
+) -> dict[str, Any]:
+    """Build a conservative JSON-style schema from a callable signature."""
+    try:
+        signature = inspect.signature(
+            tool
+        )
+    except (
+        TypeError,
+        ValueError,
+    ):
+        return {
+            "type": "object",
+            "properties": {},
+        }
+
+    properties: dict[str, Any] = {}
+    required: list[str] = []
+
+    for parameter in signature.parameters.values():
+        if parameter.name in {
+            "self",
+            "cls",
+        }:
+            continue
+
+        if parameter.kind in {
+            inspect.Parameter.VAR_POSITIONAL,
+            inspect.Parameter.VAR_KEYWORD,
+        }:
+            continue
+
+        annotation = parameter.annotation
+
+        properties[
+            parameter.name
+        ] = {
+            "type": _annotation_to_json_type(
+                annotation
+            )
+        }
+
+        if (
+            parameter.default
+            is inspect.Parameter.empty
+        ):
+            required.append(
+                parameter.name
+            )
+
+    schema: dict[str, Any] = {
+        "type": "object",
+        "properties": properties,
+    }
+
+    if required:
+        schema[
+            "required"
+        ] = required
+
+    return schema
+
+
+def _annotation_to_json_type(
+    annotation: Any,
+) -> str:
+    """Map common Python annotations to JSON schema types."""
+    if annotation is inspect.Parameter.empty:
+        return "object"
+
+    if annotation in {
+        str,
+    }:
+        return "string"
+
+    if annotation in {
+        int,
+    }:
+        return "integer"
+
+    if annotation in {
+        float,
+    }:
+        return "number"
+
+    if annotation in {
+        bool,
+    }:
+        return "boolean"
+
+    if annotation in {
+        list,
+        tuple,
+        set,
+    }:
+        return "array"
+
+    if annotation in {
+        dict,
+        Mapping,
+    }:
+        return "object"
+
+    origin = getattr(
+        annotation,
+        "__origin__",
+        None,
+    )
+
+    if origin in {
+        list,
+        tuple,
+        set,
+    }:
+        return "array"
+
+    if origin in {
+        dict,
+        Mapping,
+    }:
+        return "object"
+
+    return "object"
+
+
+__all__ = [
+    "ToolAlreadyRegisteredError",
+    "ToolDefinition",
+    "ToolNotFoundError",
+    "ToolRegistry",
+    "ToolRegistryError",
+]

@@ -1,17 +1,33 @@
-"""High-level mathematical operations exposed by Numerawis.
+"""Public mathematical tools exposed by Numerawis.
 
-The modules in this package provide reasoning-oriented interfaces over the
-lower-level numerical and symbolic engines.
+The tools package provides reasoning-oriented mathematical operations.
+Low-level numerical and symbolic backends remain behind the public tool
+interfaces.
+
+Imports in this module intentionally expose functions rather than backend
+classes so the MCP registry can register stable callable operations.
 """
 
 from __future__ import annotations
 
-from numerawis.tools.arithmetic import ArithmeticTool
-from numerawis.tools.equations import EquationTool
-from numerawis.tools.symbolic import SymbolicTool
+from numerawis.tools.arithmetic import (
+    add,
+    divide,
+    multiply,
+    subtract,
+)
+from numerawis.tools.verification import (
+    VerificationTool,
+    get_verification_tool,
+    verify_claim,
+)
 
 __all__ = [
-    "ArithmeticTool",
-    "EquationTool",
-    "SymbolicTool",
+    "VerificationTool",
+    "add",
+    "divide",
+    "get_verification_tool",
+    "multiply",
+    "subtract",
+    "verify_claim",
 ]
