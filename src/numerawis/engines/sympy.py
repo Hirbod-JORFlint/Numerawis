@@ -12,54 +12,23 @@ from numerawis.parsing.expressions import ParsedExpression, parse_expression
 
 
 class SympyEngine:
-    """Backend adapter for SymPy symbolic computation.
-
-    The engine exposes mathematical operations rather than exposing the
-    SymPy module directly to higher application layers.
-    """
+    """Backend adapter for SymPy symbolic computation."""
 
     name = "sympy"
 
     def parse(self, expression: str) -> ParsedExpression:
-        """Parse an expression using the Numerawis parser.
-
-        Parameters
-        ----------
-        expression:
-            Mathematical expression represented as text.
-
-        Returns
-        -------
-        ParsedExpression
-            Parsed symbolic expression.
-        """
+        """Parse an expression using the Numerawis parser."""
         return parse_expression(expression)
 
     def coerce_value(self, value: Any) -> Any:
-        """Convert a common Python or textual value to a SymPy value.
-
-        Parameters
-        ----------
-        value:
-            Numeric, symbolic, or textual value.
-
-        Returns
-        -------
-        Any
-            SymPy-compatible value.
-
-        Raises
-        ------
-        ModelValidationError
-            If a textual value cannot be interpreted by SymPy.
-        """
+        """Convert a Python or textual value into a SymPy value."""
         return self._coerce_value(value)
 
     def coerce_symbol(
         self,
         variable: str | sp.Symbol,
     ) -> sp.Symbol:
-        """Convert a variable representation to a SymPy symbol."""
+        """Convert a variable representation into a SymPy symbol."""
         return self._coerce_symbol(variable)
 
     def simplify(self, expression: str | sp.Basic) -> sp.Basic:
@@ -137,13 +106,13 @@ class SympyEngine:
         upper: Any | None = None,
     ) -> sp.Basic:
         """Integrate an expression."""
-        symbolic = self._coerce_expression(expression)
-        symbol = self._coerce_symbol(variable)
-
         if (lower is None) != (upper is None):
             raise ModelValidationError(
                 "Both lower and upper bounds must be supplied together."
             )
+
+        symbolic = self._coerce_expression(expression)
+        symbol = self._coerce_symbol(variable)
 
         if lower is None:
             return sp.integrate(symbolic, symbol)
@@ -203,7 +172,7 @@ class SympyEngine:
         self,
         series: sp.Basic,
     ) -> sp.Basic:
-        """Remove the big-O remainder from a SymPy series."""
+        """Remove the big-O remainder from a series."""
         if not isinstance(series, sp.Basic):
             raise ModelValidationError(
                 "series must be a SymPy expression."
@@ -218,14 +187,14 @@ class SympyEngine:
         direction: Sequence[Any],
     ) -> sp.Basic:
         """Compute a directional derivative."""
-        if len(variables) != len(direction):
-            raise ModelValidationError(
-                "variables and direction must have the same length."
-            )
-
         if not variables:
             raise ModelValidationError(
                 "At least one variable is required."
+            )
+
+        if len(variables) != len(direction):
+            raise ModelValidationError(
+                "variables and direction must have the same length."
             )
 
         symbolic = self._coerce_expression(expression)
@@ -251,7 +220,7 @@ class SympyEngine:
         expression: str | sp.Basic,
         substitutions: Mapping[str | sp.Symbol, Any],
     ) -> sp.Basic:
-        """Substitute values or expressions."""
+        """Substitute values into a symbolic expression."""
         if not substitutions:
             raise ModelValidationError(
                 "At least one substitution is required."
@@ -289,7 +258,7 @@ class SympyEngine:
         self,
         expression: str | sp.Basic,
     ) -> set[sp.Symbol]:
-        """Return free symbols."""
+        """Return free symbols in an expression."""
         return set(
             self._coerce_expression(expression).free_symbols
         )
@@ -338,7 +307,7 @@ class SympyEngine:
         *,
         variable: str | sp.Symbol | None = None,
     ) -> Any:
-        """Solve a single equation."""
+        """Solve an equation for one or more variables."""
         symbolic = self._coerce_equation(equation)
 
         if variable is None:
@@ -412,7 +381,7 @@ class SympyEngine:
         *,
         variable: str | sp.Symbol | None = None,
     ) -> Any:
-        """Solve a single-variable symbolic inequality."""
+        """Solve a single-variable inequality."""
         relation = self._coerce_relation(inequality)
 
         if variable is None:
@@ -484,8 +453,7 @@ class SympyEngine:
             ArithmeticError,
         ) as exc:
             raise ModelValidationError(
-                "Numerical root solving failed for the supplied "
-                "initial guess."
+                "Numerical root solving failed."
             ) from exc
 
     def check_solution(
@@ -493,7 +461,7 @@ class SympyEngine:
         equation: str | sp.Basic,
         variable: str | sp.Symbol,
         candidate: Any,
-    ) -> bool:
+    ) -> bool | None:
         """Check whether a candidate satisfies an equation."""
         symbolic = self._coerce_equation(equation)
         symbol = self._coerce_symbol(variable)
@@ -509,19 +477,41 @@ class SympyEngine:
         if residual.is_zero is False:
             return False
 
-        return bool(
-            sp.simplify(residual) == 0
+        return None
+
+    def binomial_pmf(
+        self,
+        n: int,
+        variable: str | sp.Symbol,
+        probability: Any,
+    ) -> sp.Basic:
+        """Construct a symbolic binomial probability mass function.
+
+        $$P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}.$$
+        """
+        if n < 0:
+            raise ModelValidationError(
+                "n must be non-negative."
+            )
+
+        symbol = self._coerce_symbol(variable)
+        p = self._coerce_value(probability)
+
+        return sp.binomial(n, symbol) * (
+            p**symbol
+        ) * (
+            (1 - p)**(n - symbol)
         )
 
     # ------------------------------------------------------------------
-    # Linear algebra
+    # Matrix operations
     # ------------------------------------------------------------------
 
     def matrix(
         self,
         values: Sequence[Sequence[Any]],
     ) -> sp.MatrixBase:
-        """Construct a SymPy matrix from nested row data."""
+        """Construct a SymPy matrix."""
         if not values:
             raise ModelValidationError(
                 "Matrix data cannot be empty."
@@ -576,7 +566,7 @@ class SympyEngine:
         self,
         matrix: Sequence[Sequence[Any]] | sp.MatrixBase,
     ) -> sp.MatrixBase:
-        """Compute an exact symbolic matrix inverse."""
+        """Compute an exact matrix inverse."""
         symbolic = self._coerce_matrix(matrix)
 
         if symbolic.rows != symbolic.cols:
@@ -588,7 +578,6 @@ class SympyEngine:
             return symbolic.inv()
         except (
             ValueError,
-            sp.NonSquareMatrixError,
             sp.NonInvertibleMatrixError,
         ) as exc:
             raise ModelValidationError(
@@ -617,10 +606,7 @@ class SympyEngine:
 
         try:
             return coefficient_matrix.inv() * right_hand_side
-        except (
-            ValueError,
-            sp.NonInvertibleMatrixError,
-        ) as exc:
+        except sp.NonInvertibleMatrixError as exc:
             raise ModelValidationError(
                 "Linear system does not have a unique solution."
             ) from exc
@@ -629,7 +615,7 @@ class SympyEngine:
         self,
         matrix: Sequence[Sequence[Any]] | sp.MatrixBase,
     ) -> dict[str, int]:
-        """Compute exact eigenvalues and algebraic multiplicities."""
+        """Compute eigenvalues and algebraic multiplicities."""
         symbolic = self._coerce_matrix(matrix)
 
         if symbolic.rows != symbolic.cols:
@@ -639,14 +625,15 @@ class SympyEngine:
 
         return {
             str(value): int(multiplicity)
-            for value, multiplicity in symbolic.eigenvals().items()
+            for value, multiplicity
+            in symbolic.eigenvals().items()
         }
 
     def eigenvectors(
         self,
         matrix: Sequence[Sequence[Any]] | sp.MatrixBase,
     ) -> list[dict[str, Any]]:
-        """Compute exact eigenvalues and eigenvector bases."""
+        """Compute eigenvalues and eigenvector bases."""
         symbolic = self._coerce_matrix(matrix)
 
         if symbolic.rows != symbolic.cols:
@@ -654,37 +641,36 @@ class SympyEngine:
                 "Eigenvectors require a square matrix."
             )
 
-        result: list[dict[str, Any]] = []
-
-        for eigenvalue, multiplicity, vectors in (
-            symbolic.eigenvects()
-        ):
-            result.append(
-                {
-                    "eigenvalue": str(eigenvalue),
-                    "algebraic_multiplicity": int(multiplicity),
-                    "geometric_multiplicity": len(vectors),
-                    "basis": [
-                        [str(component) for component in vector]
-                        for vector in vectors
-                    ],
-                }
-            )
-
-        return result
+        return [
+            {
+                "eigenvalue": str(eigenvalue),
+                "algebraic_multiplicity": int(
+                    multiplicity
+                ),
+                "geometric_multiplicity": len(vectors),
+                "basis": [
+                    [str(component) for component in vector]
+                    for vector in vectors
+                ],
+            }
+            for eigenvalue, multiplicity, vectors
+            in symbolic.eigenvects()
+        ]
 
     def rank(
         self,
         matrix: Sequence[Sequence[Any]] | sp.MatrixBase,
     ) -> int:
-        """Compute exact matrix rank."""
-        return int(self._coerce_matrix(matrix).rank())
+        """Compute matrix rank."""
+        return int(
+            self._coerce_matrix(matrix).rank()
+        )
 
     def trace(
         self,
         matrix: Sequence[Sequence[Any]] | sp.MatrixBase,
     ) -> sp.Basic:
-        """Compute the trace of a square matrix."""
+        """Compute matrix trace."""
         symbolic = self._coerce_matrix(matrix)
 
         if symbolic.rows != symbolic.cols:
@@ -712,22 +698,26 @@ class SympyEngine:
 
         if left_matrix.cols != right_matrix.rows:
             raise ModelValidationError(
-                "Matrix dimensions are incompatible for multiplication."
+                "Matrix dimensions are incompatible."
             )
 
         return left_matrix * right_matrix
+
+    # ------------------------------------------------------------------
+    # Internal coercion
+    # ------------------------------------------------------------------
 
     def _coerce_matrix(
         self,
         matrix: Sequence[Sequence[Any]] | sp.MatrixBase,
     ) -> sp.MatrixBase:
-        """Convert supported matrix representations."""
+        """Convert a supported matrix representation."""
         if isinstance(matrix, sp.MatrixBase):
             return matrix
 
         if isinstance(matrix, (str, bytes)):
             raise ModelValidationError(
-                "Matrix must be nested numeric or symbolic sequences."
+                "Matrix must be a nested sequence."
             )
 
         try:
@@ -743,7 +733,7 @@ class SympyEngine:
         self,
         vector: Sequence[Any] | sp.MatrixBase,
     ) -> sp.MatrixBase:
-        """Convert vector data into a column matrix."""
+        """Convert a vector into a column matrix."""
         if isinstance(vector, sp.MatrixBase):
             if vector.cols == 1:
                 return vector
@@ -773,7 +763,7 @@ class SympyEngine:
     def _coerce_expression(
         expression: str | sp.Basic,
     ) -> sp.Basic:
-        """Convert supported input into a SymPy expression."""
+        """Convert input into a SymPy expression."""
         if isinstance(expression, sp.Basic):
             return expression
 
@@ -803,9 +793,6 @@ class SympyEngine:
             return sp.expand(
                 equation.lhs - equation.rhs
             )
-
-        if isinstance(equation, sp.Relational):
-            return equation
 
         if not isinstance(equation, str):
             return cls._coerce_expression(equation)
@@ -856,7 +843,7 @@ class SympyEngine:
 
         if not isinstance(symbolic, sp.Relational):
             raise ModelValidationError(
-                "Input must contain a valid symbolic inequality."
+                "Input must be a valid symbolic inequality."
             )
 
         return symbolic
@@ -865,7 +852,7 @@ class SympyEngine:
     def _coerce_symbol(
         variable: str | sp.Symbol,
     ) -> sp.Symbol:
-        """Convert supported input into a SymPy symbol."""
+        """Convert input into a SymPy symbol."""
         if isinstance(variable, sp.Symbol):
             return variable
 

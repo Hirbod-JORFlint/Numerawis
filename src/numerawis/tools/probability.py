@@ -28,7 +28,10 @@ class ProbabilityTool:
         k: int,
         p: str | int | float,
     ) -> dict[str, Any]:
-        """Compute ``P(X=k)`` for a binomial random variable."""
+        """Compute ``P(X=k)`` for a binomial random variable.
+
+        $$P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}.$$
+        """
         self._validate_nonnegative_integer(n, "n")
         self._validate_nonnegative_integer(k, "k")
 
@@ -38,18 +41,18 @@ class ProbabilityTool:
             )
 
         probability = self.engine.coerce_value(p)
-
         self._validate_probability(probability)
 
-        # $$P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}.$$
         result = (
             self.engine.coerce_value(comb(n, k))
             * probability**k
-            * (1 - probability) ** (n - k)
+            * (1 - probability)**(n - k)
         )
 
         return self._result(
-            result=str(self.engine.simplify(result)),
+            result=str(
+                self.engine.simplify(result)
+            ),
             method="binomial.pmf",
             verification={
                 "symbolic": True,
@@ -70,33 +73,20 @@ class ProbabilityTool:
         probability = self.engine.coerce_value(p)
         self._validate_probability(probability)
 
-        x = self.engine.coerce_symbol(variable)
+        self.engine.coerce_symbol(variable)
 
-        # $$P(X=x)=\binom{n}{x}p^x(1-p)^{n-x}.$$
-        pmf = (
-            self.engine.coerce_value(
-                factorial(n)
-            )
-            / (
-                self.engine.coerce_value(factorial(n))
-                / self.engine.coerce_value(factorial(n))
-            )
-            * probability**x
-            * (1 - probability) ** (n - x)
-        )
-
-        # Keep the symbolic combinatorial term explicit. SymPy's gamma
-        # representation is avoided because the support is discrete.
-        pmf = sp_binomial(
+        pmf = self.engine.binomial_pmf(
             n,
-            x,
+            variable,
             probability,
         )
 
         return self._result(
             result={
-                "variable": str(x),
-                "pmf": str(self.engine.simplify(pmf)),
+                "variable": variable,
+                "pmf": str(
+                    self.engine.simplify(pmf)
+                ),
                 "support": {
                     "minimum": 0,
                     "maximum": n,
@@ -115,15 +105,18 @@ class ProbabilityTool:
         n: int,
         p: str | int | float,
     ) -> dict[str, Any]:
-        """Compute the mean of a binomial random variable."""
+        """Compute the mean of a binomial random variable.
+
+        $$E[X]=np.$$
+        """
         self._validate_nonnegative_integer(n, "n")
 
         probability = self.engine.coerce_value(p)
         self._validate_probability(probability)
 
-        # $$E[X]=np.$$
         result = self.engine.simplify(
-            self.engine.coerce_value(n) * probability
+            self.engine.coerce_value(n)
+            * probability
         )
 
         return self._result(
@@ -137,13 +130,15 @@ class ProbabilityTool:
         n: int,
         p: str | int | float,
     ) -> dict[str, Any]:
-        """Compute the variance of a binomial random variable."""
+        """Compute binomial variance.
+
+        $$\operatorname{Var}(X)=np(1-p).$$
+        """
         self._validate_nonnegative_integer(n, "n")
 
         probability = self.engine.coerce_value(p)
         self._validate_probability(probability)
 
-        # $$\operatorname{Var}(X)=np(1-p).$$
         result = self.engine.simplify(
             self.engine.coerce_value(n)
             * probability
@@ -161,7 +156,7 @@ class ProbabilityTool:
         values: list[Any],
         probabilities: list[Any],
     ) -> dict[str, Any]:
-        """Compute the expectation of a discrete random variable."""
+        """Compute the expectation of a discrete variable."""
         self._validate_distribution_inputs(
             values,
             probabilities,
@@ -190,7 +185,9 @@ class ProbabilityTool:
         )
 
         return self._result(
-            result=str(self.engine.simplify(result)),
+            result=str(
+                self.engine.simplify(result)
+            ),
             method="discrete.expectation",
             verification={"symbolic": True},
         )
@@ -200,7 +197,7 @@ class ProbabilityTool:
         values: list[Any],
         probabilities: list[Any],
     ) -> dict[str, Any]:
-        """Compute the variance of a discrete random variable."""
+        """Compute the variance of a discrete variable."""
         self._validate_distribution_inputs(
             values,
             probabilities,
@@ -238,12 +235,11 @@ class ProbabilityTool:
         )
 
         return self._result(
-            result=str(self.engine.simplify(result)),
+            result=str(
+                self.engine.simplify(result)
+            ),
             method="discrete.variance",
-            verification={
-                "symbolic": True,
-                "formula": "E[(X-E[X])^2]",
-            },
+            verification={"symbolic": True},
         )
 
     def covariance(
@@ -252,7 +248,11 @@ class ProbabilityTool:
         y_values: list[Any],
         probabilities: list[Any],
     ) -> dict[str, Any]:
-        """Compute covariance of two discrete random variables."""
+        """Compute covariance of two discrete random variables.
+
+        $$\operatorname{Cov}(X,Y)
+        =E[(X-E[X])(Y-E[Y])].$$
+        """
         self._validate_matching_lengths(
             x_values,
             y_values,
@@ -300,8 +300,6 @@ class ProbabilityTool:
             )
         )
 
-        # $$\operatorname{Cov}(X,Y)
-        # =E[(X-E[X])(Y-E[Y])].$$
         result = sum(
             (x_value - mean_x)
             * (y_value - mean_y)
@@ -315,7 +313,9 @@ class ProbabilityTool:
         )
 
         return self._result(
-            result=str(self.engine.simplify(result)),
+            result=str(
+                self.engine.simplify(result)
+            ),
             method="discrete.covariance",
             verification={"symbolic": True},
         )
@@ -325,7 +325,10 @@ class ProbabilityTool:
         intersection: str | int | float,
         conditioning_event: str | int | float,
     ) -> dict[str, Any]:
-        """Compute ``P(A|B) = P(A∩B)/P(B)`` symbolically."""
+        """Compute conditional probability.
+
+        $$P(A\mid B)=\frac{P(A\cap B)}{P(B)}.$$
+        """
         intersection_value = self.engine.coerce_value(
             intersection
         )
@@ -338,7 +341,6 @@ class ProbabilityTool:
                 "The conditioning event must have nonzero probability."
             )
 
-        # $$P(A\mid B)=\frac{P(A\cap B)}{P(B)}.$$
         result = self.engine.simplify(
             intersection_value / conditioning_value
         )
@@ -393,7 +395,7 @@ class ProbabilityTool:
         n: int,
         k: int,
     ) -> dict[str, Any]:
-        """Compute the binomial coefficient ``n choose k``."""
+        """Compute the binomial coefficient."""
         self._validate_nonnegative_integer(n, "n")
         self._validate_nonnegative_integer(k, "k")
 
@@ -422,10 +424,8 @@ class ProbabilityTool:
                 "k cannot exceed n."
             )
 
-        result = factorial(n) // factorial(n - k)
-
         return self._result(
-            result=result,
+            result=factorial(n) // factorial(n - k),
             method="permutations",
             verification={"exact": True},
         )
@@ -434,7 +434,7 @@ class ProbabilityTool:
         self,
         probabilities: list[Any],
     ) -> dict[str, Any]:
-        """Check whether a finite probability mass sums to one."""
+        """Check whether probabilities form a valid mass function."""
         if not probabilities:
             raise ModelValidationError(
                 "probabilities cannot be empty."
@@ -467,7 +467,7 @@ class ProbabilityTool:
         values: list[Any],
         probabilities: list[Any],
     ) -> None:
-        """Validate the inputs to a discrete distribution."""
+        """Validate discrete-distribution inputs."""
         if not values:
             raise ModelValidationError(
                 "values cannot be empty."
@@ -499,7 +499,7 @@ class ProbabilityTool:
         self,
         probability: Any,
     ) -> None:
-        """Validate that a probability is symbolically admissible."""
+        """Validate a probability value."""
         value = self.engine.simplify(probability)
 
         if value.is_real is False:
@@ -507,17 +507,14 @@ class ProbabilityTool:
                 "Probability must be real."
             )
 
-        lower = self.engine.simplify(value >= 0)
-        upper = self.engine.simplify(value <= 1)
-
-        if lower is False or upper is False:
+        if self.engine.simplify(value >= 0) is False:
             raise ModelValidationError(
-                "Probability must satisfy 0 <= p <= 1."
+                "Probability must satisfy p >= 0."
             )
 
-        if lower is not True or upper is not True:
+        if self.engine.simplify(value <= 1) is False:
             raise ModelValidationError(
-                "Probability bounds must be provable symbolically."
+                "Probability must satisfy p <= 1."
             )
 
     @staticmethod
@@ -541,7 +538,7 @@ class ProbabilityTool:
         first: list[Any],
         second: list[Any],
     ) -> None:
-        """Validate that two sequences have equal lengths."""
+        """Validate equal sequence lengths."""
         if len(first) != len(second):
             raise ModelValidationError(
                 "Input sequences must have the same length."
@@ -569,23 +566,3 @@ class ProbabilityTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
-
-
-def sp_binomial(
-    n: int,
-    symbol: Any,
-    probability: Any,
-) -> Any:
-    """Construct a symbolic binomial PMF.
-
-    This helper deliberately uses the engine-independent symbolic
-    representation returned by SymPy through the supplied probability
-    expression.
-    """
-    import sympy as sp
-
-    return (
-        sp.binomial(n, symbol)
-        * probability**symbol
-        * (1 - probability) ** (n - symbol)
-    )
