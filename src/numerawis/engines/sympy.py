@@ -1,9 +1,11 @@
 """SymPy backend adapter for symbolic mathematical computation.
 
-The engine provides a stable Numerawis-facing interface over SymPy. Higher
-layers should use this adapter for symbolic operations rather than importing
-and manipulating SymPy directly whenever a corresponding engine operation
-exists.
+The SymPy adapter provides symbolic operations behind a backend-oriented
+interface. Higher-level Numerawis tools should depend on this adapter rather
+than importing SymPy directly.
+
+This module depends on the parsing and model layers but never on the
+higher-level tools or verification layers.
 """
 
 from __future__ import annotations
@@ -14,7 +16,10 @@ from typing import Any
 import sympy as sp
 
 from numerawis.models.errors import ValidationError
-from numerawis.parsing.expressions import ParsedExpression, parse_expression
+from numerawis.parsing.expressions import (
+    ParsedExpression,
+    parse_expression,
+)
 
 
 class SympyEngine:
@@ -22,12 +27,20 @@ class SympyEngine:
 
     The engine exposes mathematical operations rather than exposing the
     SymPy module directly to higher application layers.
+
+    Attributes
+    ----------
+    name:
+        Stable backend identifier.
     """
 
     name = "sympy"
 
-    def parse(self, expression: str) -> ParsedExpression:
-        """Parse an expression using the Numerawis parser.
+    def parse(
+        self,
+        expression: str,
+    ) -> ParsedExpression:
+        """Parse a mathematical expression.
 
         Parameters
         ----------
@@ -39,9 +52,14 @@ class SympyEngine:
         ParsedExpression
             Parsed symbolic expression.
         """
-        return parse_expression(expression)
+        return parse_expression(
+            expression
+        )
 
-    def simplify(self, expression: str | sp.Basic) -> sp.Basic:
+    def simplify(
+        self,
+        expression: str | sp.Basic,
+    ) -> sp.Basic:
         """Simplify a symbolic expression.
 
         Parameters
@@ -52,12 +70,20 @@ class SympyEngine:
         Returns
         -------
         sympy.Basic
-            Simplified expression.
+            Simplified symbolic expression.
         """
-        symbolic = self._coerce_expression(expression)
-        return sp.simplify(symbolic)
+        symbolic = self._coerce_expression(
+            expression
+        )
 
-    def expand(self, expression: str | sp.Basic) -> sp.Basic:
+        return sp.simplify(
+            symbolic
+        )
+
+    def expand(
+        self,
+        expression: str | sp.Basic,
+    ) -> sp.Basic:
         """Expand a symbolic expression.
 
         Parameters
@@ -68,12 +94,20 @@ class SympyEngine:
         Returns
         -------
         sympy.Basic
-            Expanded expression.
+            Expanded symbolic expression.
         """
-        symbolic = self._coerce_expression(expression)
-        return sp.expand(symbolic)
+        symbolic = self._coerce_expression(
+            expression
+        )
 
-    def factor(self, expression: str | sp.Basic) -> sp.Basic:
+        return sp.expand(
+            symbolic
+        )
+
+    def factor(
+        self,
+        expression: str | sp.Basic,
+    ) -> sp.Basic:
         """Factor a symbolic expression.
 
         Parameters
@@ -84,10 +118,15 @@ class SympyEngine:
         Returns
         -------
         sympy.Basic
-            Factored expression.
+            Factored symbolic expression.
         """
-        symbolic = self._coerce_expression(expression)
-        return sp.factor(symbolic)
+        symbolic = self._coerce_expression(
+            expression
+        )
+
+        return sp.factor(
+            symbolic
+        )
 
     def differentiate(
         self,
@@ -124,8 +163,13 @@ class SympyEngine:
                 parameter="order",
             )
 
-        symbolic = self._coerce_expression(expression)
-        symbol = self._coerce_symbol(variable)
+        symbolic = self._coerce_expression(
+            expression
+        )
+
+        symbol = self._coerce_symbol(
+            variable
+        )
 
         return sp.diff(
             symbolic,
@@ -164,10 +208,17 @@ class SympyEngine:
         ValidationError
             If exactly one integration bound is supplied.
         """
-        symbolic = self._coerce_expression(expression)
-        symbol = self._coerce_symbol(variable)
+        symbolic = self._coerce_expression(
+            expression
+        )
 
-        if (lower is None) != (upper is None):
+        symbol = self._coerce_symbol(
+            variable
+        )
+
+        if (lower is None) != (
+            upper is None
+        ):
             raise ValidationError(
                 "Both lower and upper bounds must be supplied together.",
                 operation="integrate",
@@ -183,17 +234,24 @@ class SympyEngine:
             symbolic,
             (
                 symbol,
-                self._coerce_value(lower),
-                self._coerce_value(upper),
+                self._coerce_value(
+                    lower
+                ),
+                self._coerce_value(
+                    upper
+                ),
             ),
         )
 
     def substitute(
         self,
         expression: str | sp.Basic,
-        substitutions: Mapping[str | sp.Symbol, Any],
+        substitutions: Mapping[
+            str | sp.Symbol,
+            Any,
+        ],
     ) -> sp.Basic:
-        """Substitute values or expressions into a symbolic expression.
+        """Substitute values into a symbolic expression.
 
         Parameters
         ----------
@@ -207,13 +265,25 @@ class SympyEngine:
         sympy.Basic
             Substituted expression.
         """
-        symbolic = self._coerce_expression(expression)
+        symbolic = self._coerce_expression(
+            expression
+        )
 
-        normalized: dict[sp.Symbol, Any] = {}
+        normalized: dict[
+            sp.Symbol,
+            Any,
+        ] = {}
 
         for key, value in substitutions.items():
-            symbol = self._coerce_symbol(key)
-            normalized[symbol] = self._coerce_value(value)
+            symbol = self._coerce_symbol(
+                key
+            )
+
+            normalized[symbol] = (
+                self._coerce_value(
+                    value
+                )
+            )
 
         return symbolic.subs(
             normalized
@@ -222,16 +292,17 @@ class SympyEngine:
     def solve(
         self,
         expression: str | sp.Basic,
-        variables: str | Sequence[str | sp.Symbol],
+        variables: str
+        | Sequence[str | sp.Symbol],
     ) -> Any:
-        """Solve an equation or expression for specified variables.
+        """Solve an equation or expression.
 
         Parameters
         ----------
         expression:
             Equation or expression interpreted by SymPy.
         variables:
-            One or more variables.
+            One or more solving variables.
 
         Returns
         -------
@@ -243,18 +314,24 @@ class SympyEngine:
         ValidationError
             If no solving variables are supplied.
         """
-        symbolic = self._coerce_expression(expression)
+        symbolic = self._coerce_expression(
+            expression
+        )
 
         if isinstance(
             variables,
             (str, sp.Symbol),
         ):
             normalized_variables = [
-                self._coerce_symbol(variables)
+                self._coerce_symbol(
+                    variables
+                )
             ]
         else:
             normalized_variables = [
-                self._coerce_symbol(variable)
+                self._coerce_symbol(
+                    variable
+                )
                 for variable in variables
             ]
 
@@ -298,13 +375,20 @@ class SympyEngine:
         sympy.Basic
             Symbolic limit.
         """
-        symbolic = self._coerce_expression(expression)
-        symbol = self._coerce_symbol(variable)
+        symbolic = self._coerce_expression(
+            expression
+        )
+
+        symbol = self._coerce_symbol(
+            variable
+        )
 
         return sp.limit(
             symbolic,
             symbol,
-            self._coerce_value(point),
+            self._coerce_value(
+                point
+            ),
             dir=direction,
         )
 
@@ -346,13 +430,20 @@ class SympyEngine:
                 parameter="order",
             )
 
-        symbolic = self._coerce_expression(expression)
-        symbol = self._coerce_symbol(variable)
+        symbolic = self._coerce_expression(
+            expression
+        )
+
+        symbol = self._coerce_symbol(
+            variable
+        )
 
         return sp.series(
             symbolic,
             symbol,
-            self._coerce_value(point),
+            self._coerce_value(
+                point
+            ),
             order,
         )
 
@@ -360,7 +451,23 @@ class SympyEngine:
     def _coerce_expression(
         expression: str | sp.Basic,
     ) -> sp.Basic:
-        """Convert supported input into a SymPy expression."""
+        """Convert supported input into a SymPy expression.
+
+        Parameters
+        ----------
+        expression:
+            String or SymPy expression.
+
+        Returns
+        -------
+        sympy.Basic
+            SymPy expression.
+
+        Raises
+        ------
+        ValidationError
+            If the expression has an unsupported type.
+        """
         if isinstance(
             expression,
             sp.Basic,
@@ -385,7 +492,23 @@ class SympyEngine:
     def _coerce_symbol(
         variable: str | sp.Symbol,
     ) -> sp.Symbol:
-        """Convert supported input into a SymPy symbol."""
+        """Convert supported input into a SymPy symbol.
+
+        Parameters
+        ----------
+        variable:
+            String or SymPy symbol.
+
+        Returns
+        -------
+        sympy.Symbol
+            SymPy symbol.
+
+        Raises
+        ------
+        ValidationError
+            If the variable is invalid.
+        """
         if isinstance(
             variable,
             sp.Symbol,
@@ -393,7 +516,10 @@ class SympyEngine:
             return variable
 
         if (
-            not isinstance(variable, str)
+            not isinstance(
+                variable,
+                str,
+            )
             or not variable.strip()
         ):
             raise ValidationError(
@@ -410,7 +536,23 @@ class SympyEngine:
     def _coerce_value(
         value: Any,
     ) -> Any:
-        """Convert common textual values to SymPy values."""
+        """Convert common textual values to SymPy values.
+
+        Parameters
+        ----------
+        value:
+            Value to convert.
+
+        Returns
+        -------
+        Any
+            SymPy-compatible value.
+
+        Raises
+        ------
+        ValidationError
+            If a textual value cannot be interpreted by SymPy.
+        """
         if isinstance(
             value,
             sp.Basic,
