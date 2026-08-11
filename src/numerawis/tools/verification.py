@@ -1,12 +1,16 @@
-"""Public verification tool for the Numerawis toolkit.
+"""High-level mathematical verification tools for Numerawis.
 
-This module exposes the high-level mathematical verification pipeline through
-the Numerawis tool interface.
+This module provides two related interfaces:
 
-The implementation delegates verification to
-:class:`numerawis.verification.orchestrator.VerificationOrchestrator` and
-does not duplicate symbolic, numerical, precision, counterexample, or
-consistency logic here.
+* :class:`VerificationTool` for internal Python callers that may provide
+  executable numerical/counterexample functions.
+* :func:`verify_claim` for LLM/MCP callers. The latter accepts only
+  serializable mathematical descriptions and never requires Python
+  callables from the caller.
+
+The public MCP interface is intentionally narrow. The LLM should describe
+the mathematical claim, while Numerawis owns parsing, verification strategy,
+sampling, precision, and execution.
 """
 
 from __future__ import annotations
@@ -22,20 +26,20 @@ from numerawis.verification.orchestrator import (
 
 
 class VerificationTool:
-    """Expose mathematical claim verification as a Numerawis tool.
+    """Expose mathematical claim verification.
 
     Parameters
     ----------
     orchestrator:
         Optional verification orchestrator. Dependency injection is supported
-        so callers and tests can provide a configured implementation.
+        for testing and specialized deployments.
     """
 
     name = "verify_claim"
 
     description = (
-        "Verify a mathematical claim using independent symbolic, numerical, "
-        "counterexample, precision, and consistency checks."
+        "Independently verify a mathematical claim using complementary "
+        "symbolic, numerical, precision, and counterexample checks."
     )
 
     def __init__(
@@ -68,30 +72,30 @@ class VerificationTool:
         run_precision: bool = False,
         metadata: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Verify a mathematical claim.
+        """Verify a mathematical claim using the internal API.
 
         Parameters
         ----------
         claim:
             Human-readable mathematical claim.
         expression:
-            Optional symbolic representation of the claim.
+            Optional parsed symbolic expression.
         variables:
             Optional symbolic variables.
         numerical_function:
-            Optional callable used by numerical verification.
+            Optional executable numerical verification function.
         numerical_points:
-            Optional points for numerical verification.
+            Optional numerical evaluation points.
         counterexample_predicate:
-            Optional predicate identifying violations of the claim.
+            Optional executable counterexample predicate.
         counterexample_sampler:
             Optional candidate-point sampler.
         counterexample_domain:
             Optional domain predicate.
         precision_function:
-            Optional callable for precision analysis.
+            Optional executable high-precision function.
         precision_values:
-            Optional positive integer precision levels.
+            Optional precision levels.
         run_symbolic:
             Whether symbolic verification should be attempted.
         run_numerical:
@@ -101,17 +105,12 @@ class VerificationTool:
         run_precision:
             Whether precision analysis should be attempted.
         metadata:
-            Optional caller-supplied metadata.
+            Optional caller metadata.
 
         Returns
         -------
         dict
-            Standard Numerawis verification result.
-
-        Raises
-        ------
-        ModelValidationError
-            If the claim or verification configuration is invalid.
+            Structured verification result.
         """
         if not isinstance(
             claim,
@@ -161,7 +160,7 @@ class VerificationTool:
         )
 
     def schema(self) -> dict[str, Any]:
-        """Return the public tool schema."""
+        """Return the internal/public tool schema."""
         return {
             "name": self.name,
             "description": self.description,
@@ -175,30 +174,19 @@ class VerificationTool:
                         ),
                     },
                     "expression": {
+                        "type": "string",
                         "description": (
-                            "Optional symbolic expression."
+                            "Optional symbolic expression used by "
+                            "the verification engine."
                         ),
                     },
                     "variables": {
                         "type": "array",
-                        "description": (
-                            "Optional symbolic variables."
-                        ),
-                    },
-                    "numerical_points": {
-                        "type": "array",
-                        "description": (
-                            "Optional numerical evaluation points."
-                        ),
-                    },
-                    "precision_values": {
-                        "type": "array",
                         "items": {
-                            "type": "integer",
-                            "minimum": 1,
+                            "type": "string",
                         },
                         "description": (
-                            "Precision levels for precision analysis."
+                            "Optional symbolic variable names."
                         ),
                     },
                     "run_symbolic": {
@@ -217,6 +205,13 @@ class VerificationTool:
                         "type": "boolean",
                         "default": False,
                     },
+                    "precision_values": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                        },
+                    },
                     "metadata": {
                         "type": "object",
                     },
@@ -229,7 +224,150 @@ class VerificationTool:
 
 
 # ----------------------------------------------------------------------
-# Module-level convenience API
+# MCP-safe public interface
+# ----------------------------------------------------------------------
+
+
+def verify_claim(
+    claim: str,
+    *,
+    expression: str | None = None,
+    variables: list[str] | None = None,
+    domain: str | None = None,
+    run_symbolic: bool = True,
+    run_numerical: bool = True,
+    run_counterexamples: bool = True,
+    run_precision: bool = False,
+    precision_values: list[int] | None = None,
+) -> dict[str, Any]:
+    """Verify a mathematical claim through a serializable interface.
+
+    This is the intended high-level interface for MCP clients.
+
+    Parameters
+    ----------
+    claim:
+        Mathematical claim written in natural mathematical notation.
+    expression:
+        Optional explicit symbolic expression or equation.
+    variables:
+        Optional variable names.
+    domain:
+        Optional human-readable domain specification.
+    run_symbolic:
+        Enable symbolic verification.
+    run_numerical:
+        Enable numerical testing.
+    run_counterexamples:
+        Enable counterexample search.
+    run_precision:
+        Enable arbitrary-precision verification.
+    precision_values:
+        Optional precision levels.
+
+    Returns
+    -------
+    dict
+        Structured verification result.
+
+    Notes
+    -----
+    ``domain`` is retained as semantic metadata until the dedicated parsing
+    and domain-analysis layer is implemented. It is never silently converted
+    into an executable Python predicate.
+    """
+    if not isinstance(
+        claim,
+        str,
+    ) or not claim.strip():
+        raise ModelValidationError(
+            "claim must be a non-empty string."
+        )
+
+    if expression is not None and not isinstance(
+        expression,
+        str,
+    ):
+        raise ModelValidationError(
+            "expression must be a string or None."
+        )
+
+    if variables is not None:
+        if not isinstance(
+            variables,
+            list,
+        ):
+            raise ModelValidationError(
+                "variables must be a list of strings or None."
+            )
+
+        if any(
+            not isinstance(
+                variable,
+                str,
+            )
+            or not variable.strip()
+            for variable in variables
+        ):
+            raise ModelValidationError(
+                "variables must contain only non-empty strings."
+            )
+
+    if domain is not None and (
+        not isinstance(
+            domain,
+            str,
+        )
+        or not domain.strip()
+    ):
+        raise ModelValidationError(
+            "domain must be a non-empty string or None."
+        )
+
+    if precision_values is not None:
+        if any(
+            not isinstance(
+                value,
+                int,
+            )
+            or isinstance(
+                value,
+                bool,
+            )
+            or value <= 0
+            for value in precision_values
+        ):
+            raise ModelValidationError(
+                "precision_values must contain positive integers."
+            )
+
+    tool = get_verification_tool()
+
+    metadata: dict[str, Any] = {}
+
+    if domain is not None:
+        metadata["domain"] = domain
+
+    metadata["interface"] = "mcp"
+
+    # The expression remains a string at this boundary. The parsing layer
+    # will become responsible for converting it into the symbolic
+    # representation consumed by the verification engines.
+    return tool.execute(
+        claim,
+        expression=expression,
+        variables=variables,
+        run_symbolic=run_symbolic,
+        run_numerical=run_numerical,
+        run_counterexamples=run_counterexamples,
+        run_precision=run_precision,
+        precision_values=precision_values,
+        metadata=metadata,
+    )
+
+
+# ----------------------------------------------------------------------
+# Default tool
 # ----------------------------------------------------------------------
 
 
@@ -244,17 +382,6 @@ def get_verification_tool() -> VerificationTool:
         _default_tool = VerificationTool()
 
     return _default_tool
-
-
-def verify_claim(
-    claim: str,
-    **kwargs: Any,
-) -> dict[str, Any]:
-    """Verify a mathematical claim using the default tool."""
-    return get_verification_tool().execute(
-        claim,
-        **kwargs,
-    )
 
 
 __all__ = [
