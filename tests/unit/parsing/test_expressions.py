@@ -1,4 +1,4 @@
-"""Unit tests for Numerawis expression parsing."""
+"""Unit tests for the Numerawis expression parser."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from numerawis.parsing.expressions import (
 )
 
 
-def test_parse_expression_returns_model() -> None:
-    """Parsing should return the canonical ParsedExpression model."""
+def test_parse_expression_returns_parsed_expression() -> None:
+    """A valid expression should produce a ParsedExpression."""
     result = parse_expression(
         "x + 1"
     )
@@ -24,43 +24,51 @@ def test_parse_expression_returns_model() -> None:
     )
 
 
-def test_parse_simple_expression() -> None:
-    """A simple expression should be converted into a SymPy expression."""
+def test_parse_expression_preserves_original_expression() -> None:
+    """The parsed representation should retain the source expression."""
     result = parse_expression(
         "x + 1"
     )
 
-    assert result.expression == (
+    assert result.original == "x + 1"
+
+
+def test_parse_expression_builds_symbolic_expression() -> None:
+    """The parser should construct the expected SymPy expression."""
+    result = parse_expression(
+        "x + 1"
+    )
+
+    assert result.symbolic == (
         sp.Symbol("x") + 1
     )
 
 
 def test_parse_polynomial_expression() -> None:
-    """Polynomial syntax should be interpreted correctly."""
+    """Polynomial expressions should be parsed symbolically."""
+    x = sp.Symbol("x")
+
     result = parse_expression(
         "x**2 + 2*x + 1"
     )
 
+    assert result.symbolic == (
+        x**2 + 2*x + 1
+    )
+
+
+def test_parse_expression_with_multiple_symbols() -> None:
+    """Expressions containing multiple variables should parse correctly."""
     x = sp.Symbol("x")
+    y = sp.Symbol("y")
 
-    assert result.expression == (
-        x**2 + 2 * x + 1
-    )
-
-
-def test_parse_multiple_symbols() -> None:
-    """Expressions containing multiple symbols should preserve them."""
     result = parse_expression(
-        "x*y + z"
+        "x**2 + x*y + y**2"
     )
 
-    symbols = result.expression.free_symbols
-
-    assert symbols == {
-        sp.Symbol("x"),
-        sp.Symbol("y"),
-        sp.Symbol("z"),
-    }
+    assert result.symbolic == (
+        x**2 + x*y + y**2
+    )
 
 
 def test_parse_numeric_expression() -> None:
@@ -69,80 +77,175 @@ def test_parse_numeric_expression() -> None:
         "2 + 3"
     )
 
-    assert result.expression == 5
+    assert result.symbolic == 5
+
+
+def test_parse_fractional_expression() -> None:
+    """Rational expressions should retain exact symbolic arithmetic."""
+    result = parse_expression(
+        "1/3 + 1/6"
+    )
+
+    assert result.symbolic == sp.Rational(
+        1,
+        2,
+    )
 
 
 def test_parse_function_expression() -> None:
-    """Standard mathematical functions should be recognized."""
-    result = parse_expression(
-        "sin(x)"
-    )
-
+    """Common symbolic functions should be parsed."""
     x = sp.Symbol("x")
 
-    assert result.expression == sp.sin(x)
-
-
-def test_parse_expression_preserves_original_text() -> None:
-    """The parsed model should retain its source representation."""
-    source = "x**2 + 1"
-
     result = parse_expression(
-        source
+        "sin(x) + cos(x)"
     )
 
-    assert result.source == source
+    assert result.symbolic == (
+        sp.sin(x) + sp.cos(x)
+    )
 
 
-def test_parse_whitespace_normalization() -> None:
-    """Leading and trailing whitespace should not alter the expression."""
+def test_parse_exponential_expression() -> None:
+    """Exponential expressions should be represented symbolically."""
+    x = sp.Symbol("x")
+
+    result = parse_expression(
+        "exp(x)"
+    )
+
+    assert result.symbolic == sp.exp(x)
+
+
+def test_parse_expression_with_whitespace() -> None:
+    """Permitted surrounding whitespace should not alter the expression."""
     result = parse_expression(
         "   x + 1   "
     )
 
-    assert result.expression == (
+    assert result.symbolic == (
         sp.Symbol("x") + 1
     )
 
 
+def test_parse_expression_is_deterministic() -> None:
+    """Parsing the same expression twice should produce equivalent results."""
+    first = parse_expression(
+        "x**2 + 1"
+    )
+    second = parse_expression(
+        "x**2 + 1"
+    )
+
+    assert first.original == second.original
+    assert first.symbolic == second.symbolic
+
+
 @pytest.mark.parametrize(
-    "source",
-    (
+    "expression",
+    [
         "",
         "   ",
-    ),
+    ],
 )
-def test_parse_empty_expression_rejected(
-    source: str,
+def test_empty_expression_is_rejected(
+    expression: str,
 ) -> None:
     """Empty expressions should fail validation."""
     with pytest.raises(
-        ValidationError
+        ValidationError,
     ):
         parse_expression(
-            source
+            expression
         )
 
 
-def test_parse_invalid_expression_rejected() -> None:
-    """Malformed mathematical syntax should produce a validation error."""
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "x +",
+        "* x",
+        "x **",
+        "(",
+        "x + (1",
+    ],
+)
+def test_malformed_expression_is_rejected(
+    expression: str,
+) -> None:
+    """Malformed symbolic expressions should fail validation."""
     with pytest.raises(
-        ValidationError
+        ValidationError,
     ):
         parse_expression(
-            "x +* 2"
+            expression
         )
 
 
-def test_parse_expression_is_deterministic() -> None:
-    """Repeated parsing of identical input should produce equivalent results."""
-    first = parse_expression(
+def test_non_string_expression_is_rejected() -> None:
+    """The parser should reject values that are not textual expressions."""
+    with pytest.raises(
+        ValidationError,
+    ):
+        parse_expression(
+            123  # type: ignore[arg-type]
+        )
+
+
+def test_expression_error_is_validation_error() -> None:
+    """Parser failures should use the canonical Numerawis error type."""
+    with pytest.raises(
+        ValidationError,
+    ) as exc_info:
+        parse_expression(
+            "x +"
+        )
+
+    error = exc_info.value
+
+    assert isinstance(
+        error,
+        ValidationError,
+    )
+
+
+def test_parsed_expression_has_symbolic_field() -> None:
+    """ParsedExpression should expose the symbolic representation."""
+    result = parse_expression(
+        "x**2"
+    )
+
+    assert hasattr(
+        result,
+        "symbolic",
+    )
+
+    assert result.symbolic == sp.Symbol("x") ** 2
+
+
+def test_parsed_expression_has_original_field() -> None:
+    """ParsedExpression should expose the original source expression."""
+    result = parse_expression(
+        "x + 2"
+    )
+
+    assert hasattr(
+        result,
+        "original",
+    )
+
+    assert result.original == "x + 2"
+
+
+def test_parsed_expression_is_reusable_with_sympy() -> None:
+    """The parsed symbolic value should be directly usable by SymPy."""
+    result = parse_expression(
         "x**2 + 2*x + 1"
     )
 
-    second = parse_expression(
-        "x**2 + 2*x + 1"
+    simplified = sp.factor(
+        result.symbolic
     )
 
-    assert first.expression == second.expression
-    assert first.source == second.source
+    assert simplified == (
+        sp.Symbol("x") + 1
+    ) ** 2
