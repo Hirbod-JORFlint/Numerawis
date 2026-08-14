@@ -1,0 +1,1160 @@
+# Numerawis Mathematical Tools
+
+## 1. Purpose
+
+The `tools/` package is the primary mathematical interface exposed by
+Numerawis.
+
+Its purpose is to provide the LLM with meaningful mathematical operations
+rather than exposing low-level functions from individual Python libraries.
+
+The intended abstraction is:
+
+```text
+LLM request
+    │
+    ▼
+mathematical tool
+    │
+    ▼
+backend engine(s)
+    │
+    ▼
+structured result
+```
+
+For example, the LLM should be able to request:
+
+solve_equation()
+differentiate()
+integrate()
+eigenvalues()
+sample_distribution()
+optimize()
+solve_ode()
+check_sat()
+
+without needing to know whether the underlying computation is performed by
+SymPy, NumPy, SciPy, mpmath, Z3, or another backend.
+
+This abstraction is one of the central design principles of Numerawis.
+
+2. Tool Layer vs Engine Layer
+
+The distinction between tools and engines is fundamental.
+
+Tools
+
+Tools answer questions such as:
+
+"Solve this equation."
+
+"Differentiate this expression."
+
+"Find the eigenvalues of this matrix."
+
+"Verify this mathematical claim."
+
+Engines
+
+Engines answer questions such as:
+
+"How do I perform this operation using SymPy?"
+
+"How do I perform this numerical calculation using NumPy?"
+
+"How do I solve this constraint system using Z3?"
+
+The conceptual relationship is:
+
+                    Mathematical intent
+                           │
+                           ▼
+                    ┌──────────────┐
+                    │     tool     │
+                    └──────┬───────┘
+                           │
+                ┌──────────┼──────────┐
+                ▼          ▼          ▼
+             SymPy       NumPy       Z3
+             engine      engine     engine
+
+The LLM interacts with the first layer.
+
+The engine layer remains an implementation detail whenever possible.
+
+3. Tool Categories
+
+The intended tool layer contains the following mathematical categories:
+
+tools/
+├── arithmetic.py
+├── symbolic.py
+├── equations.py
+├── calculus.py
+├── linear_algebra.py
+├── probability.py
+├── statistics.py
+├── optimization.py
+├── differential_equations.py
+├── number_theory.py
+├── combinatorics.py
+├── geometry.py
+├── simulation.py
+├── logic.py
+├── visualization.py
+├── numerical_analysis.py
+└── verification.py
+
+Each module groups operations according to mathematical purpose rather than
+backend library.
+
+4. Arithmetic
+
+arithmetic.py provides basic mathematical computation.
+
+Typical responsibilities include:
+
+arithmetic evaluation;
+integer and floating-point operations;
+powers;
+roots;
+ratios;
+basic numerical transformations;
+expression evaluation where appropriate.
+
+The arithmetic layer should provide predictable results for simple
+calculations without requiring the caller to understand a particular
+numerical backend.
+
+Conceptually:
+
+calculate("2 + 3 * 4")
+        │
+        ▼
+       14
+
+For numerical operations, the returned result should retain enough metadata
+to communicate whether the result is exact or approximate.
+
+5. Symbolic Mathematics
+
+symbolic.py provides symbolic mathematical manipulation.
+
+Typical responsibilities include:
+
+symbolic simplification;
+expansion;
+factorization;
+symbolic substitution;
+symbolic differentiation;
+symbolic integration;
+symbolic transformations;
+expression manipulation.
+
+For example:
+
+x**2 + 2*x + 1
+        │
+        ▼
+     factor
+        │
+        ▼
+   (x + 1)**2
+
+The symbolic tool should preserve exact symbolic structure whenever the
+operation permits it.
+
+Symbolic results should not automatically be converted into floating-point
+values.
+
+6. Equation Solving
+
+equations.py provides equation and system solving.
+
+Typical responsibilities include:
+
+solving scalar equations;
+solving polynomial equations;
+solving systems;
+handling symbolic unknowns;
+identifying candidate solutions;
+reporting conditions or assumptions when relevant.
+
+A typical conceptual request is:
+
+solve_equation(
+    "x**2 - 5*x + 6 = 0",
+    variable="x"
+)
+
+which should produce candidate solutions corresponding to:
+
+x = 2
+x = 3
+
+Equation solving and solution verification should remain conceptually
+separate.
+
+A solver produces candidates.
+
+Verification checks whether those candidates satisfy the original problem.
+
+7. Calculus
+
+calculus.py provides symbolic and numerical calculus operations.
+
+Typical responsibilities include:
+
+differentiation;
+integration;
+limits;
+series expansions;
+gradients;
+Jacobians;
+Hessians;
+related calculus transformations.
+
+A symbolic derivative can be represented conceptually as:
+
+d/dx (x**3 + x)
+       │
+       ▼
+3*x**2 + 1
+
+Where an operation requires numerical approximation, the result should make
+the numerical nature of the computation explicit.
+
+8. Linear Algebra
+
+linear_algebra.py provides operations on vectors and matrices.
+
+Typical responsibilities include:
+
+matrix multiplication;
+matrix addition;
+determinants;
+inverses;
+rank;
+eigenvalues;
+eigenvectors;
+singular-value decomposition;
+decompositions;
+norms;
+solving linear systems;
+matrix conditioning.
+
+For example:
+
+matrix
+   │
+   ├──► determinant
+   ├──► rank
+   ├──► eigenvalues
+   ├──► eigenvectors
+   └──► decomposition
+
+Numerical linear algebra should preserve relevant diagnostic information such
+as conditioning or convergence where the underlying operation provides it.
+
+9. Probability
+
+probability.py provides probability and distribution operations.
+
+Typical responsibilities include:
+
+probability distributions;
+probability mass/density functions;
+cumulative distribution functions;
+sampling;
+expectation;
+variance;
+quantiles;
+random-variable transformations;
+probabilistic calculations.
+
+For stochastic operations, reproducibility should be supported where
+appropriate.
+
+A stochastic result should distinguish:
+
+exact analytical result
+
+from:
+
+Monte Carlo estimate
+
+The latter is an estimate and should not be represented as though it were an
+exact symbolic value.
+
+10. Statistics
+
+statistics.py provides statistical computation and inference.
+
+Typical responsibilities include:
+
+descriptive statistics;
+means and variances;
+covariance and correlation;
+statistical tests;
+confidence intervals;
+regression;
+statistical inference;
+distribution fitting.
+
+Where applicable, results should communicate:
+
+estimated quantities;
+uncertainty;
+sample size;
+assumptions;
+relevant diagnostics.
+
+A statistical estimate should not be represented as an exact mathematical
+identity.
+
+11. Optimization
+
+optimization.py provides numerical and mathematical optimization.
+
+Typical responsibilities include:
+
+minimization;
+maximization;
+constrained optimization;
+unconstrained optimization;
+root-finding where appropriate;
+objective evaluation;
+optimization diagnostics.
+
+A typical conceptual flow is:
+
+objective
+    │
+    ▼
+constraints
+    │
+    ▼
+optimization
+    │
+    ├──► solution
+    ├──► objective value
+    ├──► convergence
+    └──► diagnostics
+
+Numerical optimization results should preserve convergence information when
+available.
+
+A returned candidate should not automatically be described as a global
+optimum unless the underlying method and mathematical conditions justify that
+claim.
+
+12. Differential Equations
+
+differential_equations.py provides operations for differential equations.
+
+Typical responsibilities include:
+
+ordinary differential equations;
+initial-value problems;
+boundary-value problems;
+symbolic differential-equation solving;
+numerical integration;
+system dynamics;
+solution evaluation.
+
+A numerical ODE result is inherently dependent on numerical settings such as:
+
+solver;
+tolerances;
+step-size policy;
+integration interval;
+initial conditions.
+
+Those settings should remain available as diagnostics when they materially
+affect interpretation.
+
+13. Number Theory
+
+number_theory.py provides computational number-theoretic operations.
+
+Typical responsibilities include:
+
+divisibility;
+primality;
+factorization;
+greatest common divisors;
+least common multiples;
+modular arithmetic;
+integer equations;
+congruences.
+
+Number-theoretic results should preserve exact integer semantics whenever
+possible.
+
+For example:
+
+factor(360)
+    │
+    ▼
+2^3 * 3^2 * 5
+
+Exact integer arithmetic should not unnecessarily pass through floating-point
+representations.
+
+14. Combinatorics
+
+combinatorics.py provides discrete mathematical operations.
+
+Typical responsibilities include:
+
+permutations;
+combinations;
+factorials;
+arrangements;
+counting problems;
+recurrence-related calculations;
+combinatorial identities.
+
+For large integer results, exact integer arithmetic should be preferred over
+floating-point approximations.
+
+15. Geometry
+
+geometry.py provides computational geometry operations.
+
+Typical responsibilities include:
+
+distances;
+angles;
+intersections;
+geometric transformations;
+areas;
+volumes;
+coordinate geometry;
+geometric relationships.
+
+Where a geometric quantity can be represented exactly, exact symbolic or
+rational representations should be preferred where practical.
+
+16. Simulation
+
+simulation.py provides scientific and stochastic simulation capabilities.
+
+Typical responsibilities include:
+
+Monte Carlo experiments;
+random-process simulation;
+numerical experiments;
+repeated sampling;
+parameter sweeps;
+stochastic model evaluation.
+
+Simulation results should clearly distinguish:
+
+simulation parameters
+random seed
+sample count
+estimated quantity
+uncertainty
+
+from deterministic analytical results.
+
+Reproducibility is particularly important for simulation.
+
+When randomness is involved, an explicit seed should be supported where the
+operation permits it.
+
+17. Logic
+
+logic.py provides formal logical and constraint-solving operations.
+
+Typical responsibilities include:
+
+Boolean expressions;
+satisfiability;
+logical constraints;
+symbolic predicates;
+satisfiability checking;
+model extraction where supported.
+
+The conceptual operation:
+
+check_sat(constraints)
+
+may be implemented through a formal solver such as Z3.
+
+The important architectural distinction is that the LLM requests a logical
+operation while the underlying solver remains an engine implementation detail.
+
+18. Visualization
+
+visualization.py provides mathematical visualization capabilities.
+
+Typical responsibilities include:
+
+plotting functions;
+plotting numerical data;
+mathematical diagrams;
+visualizing distributions;
+visualizing simulation results;
+generating figures.
+
+Visualization is primarily an output-producing operation rather than a
+replacement for numerical or symbolic computation.
+
+A plotting operation should therefore remain separate from the underlying
+mathematical calculation.
+
+For example:
+
+calculate data
+      │
+      ▼
+visualize data
+      │
+      ▼
+figure
+
+The visualization engine may use Matplotlib while the higher-level tool
+remains backend-independent.
+
+19. Numerical Analysis
+
+numerical_analysis.py provides diagnostics and methods for understanding
+numerical computation.
+
+Typical responsibilities include:
+
+numerical stability;
+convergence analysis;
+error estimation;
+conditioning;
+precision comparisons;
+approximation diagnostics;
+numerical method comparison.
+
+This layer is particularly important when a numerical result could be
+misleading despite appearing plausible.
+
+A numerical result should ideally communicate not only:
+
+result = 1.2345
+
+but also relevant information such as:
+
+method
+precision
+error estimate
+convergence status
+conditioning
+
+when those quantities are available.
+
+20. Verification Tool
+
+verification.py provides the high-level interface to Numerawis'
+independent verification subsystem.
+
+This is conceptually different from simply calculating an expression.
+
+The intended architecture is:
+
+                     verify_claim()
+                           │
+                ┌──────────┼──────────┐
+                ▼          ▼          ▼
+             symbolic   numerical    formal
+               check      testing     checking
+                │          │          │
+                └──────────┼──────────┘
+                           ▼
+                    counterexample
+                       search
+                           │
+                           ▼
+                    precision checks
+                           │
+                           ▼
+                     final verdict
+
+A verification request can therefore combine several complementary
+computational methods.
+
+Possible outcomes include:
+
+verified
+refuted
+inconclusive
+numerically_verified
+
+The exact verdict depends on the evidence available and the verification
+strategy.
+
+21. Structured Results
+
+Numerawis tools should return structured results rather than exposing raw
+backend return values whenever the operation crosses the MCP/tool boundary.
+
+A conceptual result has the form:
+
+{
+  "status": "success",
+  "result": "...",
+  "method": "sympy",
+  "precision": "exact",
+  "error_estimate": null,
+  "assumptions": [],
+  "warnings": [],
+  "verification": {
+    "symbolic": true,
+    "numerical": true
+  }
+}
+
+This is a conceptual schema rather than a requirement that every operation
+contain every field.
+
+Different operations may require different result structures.
+
+The important properties are:
+
+predictable structure;
+explicit status;
+computational provenance;
+precision information;
+diagnostics;
+assumptions;
+warnings;
+verification evidence when applicable.
+22. Exact vs Approximate Results
+
+Tools should distinguish exact mathematical results from numerical
+approximations.
+
+For example:
+
+exact:
+1 / 3
+
+is different from:
+
+approximate:
+0.3333333333333333
+
+Similarly:
+
+symbolic:
+sqrt(2)
+
+is different from:
+
+numerical:
+1.4142135623730951
+
+The result metadata should preserve this distinction whenever the operation
+supports it.
+
+23. Numerical Uncertainty
+
+Numerical operations may produce errors arising from:
+
+floating-point representation;
+truncation;
+discretization;
+iterative convergence;
+stochastic sampling;
+approximation;
+ill-conditioning.
+
+Tools should expose useful diagnostics when the underlying engine provides
+them.
+
+For example:
+
+{
+  "status": "success",
+  "result": 1.4142135623730951,
+  "method": "double_precision",
+  "precision": "float64",
+  "error_estimate": "..."
+}
+
+The exact representation depends on the operation.
+
+The tool should not manufacture a false error estimate merely to fill a
+schema field.
+
+24. Assumptions
+
+Symbolic operations may depend on assumptions.
+
+For example, an expression involving a square root, logarithm, or denominator
+may have different behavior depending on the domain.
+
+When assumptions materially affect the result, they should be communicated
+through the structured result.
+
+Conceptually:
+
+{
+  "status": "success",
+  "result": "...",
+  "assumptions": [
+    "x > 0"
+  ]
+}
+
+The purpose is to prevent the LLM from interpreting a conditional symbolic
+result as an unconditional mathematical statement.
+
+25. Warnings
+
+Warnings should communicate meaningful computational limitations.
+
+Examples include:
+
+ill-conditioned matrix
+numerical convergence not reached
+precision may be insufficient
+solution depends on assumptions
+finite numerical testing only
+Monte Carlo uncertainty is non-negligible
+
+Warnings should not be used as a substitute for exceptions.
+
+An operation that cannot produce a valid result should return an appropriate
+failure rather than hiding the problem in a warning.
+
+26. Tool Independence
+
+Tools should remain as independent as practical.
+
+A tool should not assume that a particular backend library is always
+available unless that backend is a mandatory project dependency.
+
+For example:
+
+symbolic tool
+     │
+     ▼
+SympyEngine
+
+should not imply that:
+
+probability tool
+     │
+     ▼
+SymPy
+
+must also be used.
+
+Different mathematical tasks may use different engines or combine multiple
+engines.
+
+27. Multi-Engine Operations
+
+Some operations benefit from multiple computational approaches.
+
+For example, a verification operation may use:
+
+SymPy
+  +
+NumPy
+  +
+mpmath
+  +
+Z3
+
+The high-level tool should coordinate those methods without exposing their
+internal APIs to the caller.
+
+This is especially important for verification.
+
+A conceptual workflow is:
+
+claim
+ │
+ ├──► symbolic engine
+ │
+ ├──► numerical engine
+ │
+ ├──► high-precision engine
+ │
+ └──► formal engine
+          │
+          ▼
+       evidence
+          │
+          ▼
+       verdict
+28. Tool Registration
+
+The MCP server is responsible for exposing the appropriate high-level
+operations.
+
+The server should register mathematical tools rather than raw engine
+methods.
+
+Prefer:
+
+calculate
+solve_equation
+differentiate
+integrate
+verify_claim
+
+over exposing:
+
+sympy.solve
+numpy.linalg.eig
+scipy.optimize.minimize
+
+directly.
+
+This keeps the MCP interface aligned with mathematical intent.
+
+29. Input Validation
+
+Tool inputs should be validated before reaching a backend.
+
+Validation should identify:
+
+missing required arguments;
+invalid types;
+malformed expressions;
+invalid numerical ranges;
+incompatible dimensions;
+invalid solver parameters;
+unsupported combinations of options.
+
+Invalid input should produce a structured Numerawis error rather than an
+unhandled backend exception.
+
+Parsing and model validation should be reused where appropriate rather than
+duplicated independently in every tool.
+
+30. Error Boundaries
+
+Backend exceptions should not normally leak directly through the MCP
+interface.
+
+The conceptual flow is:
+
+backend exception
+       │
+       ▼
+engine boundary
+       │
+       ▼
+Numerawis error/result
+       │
+       ▼
+tool
+       │
+       ▼
+MCP response
+
+This allows the caller to receive consistent errors even when different
+mathematical engines use different exception hierarchies.
+
+31. Reproducibility
+
+Tools involving randomness should support reproducible execution when
+appropriate.
+
+This includes:
+
+probability sampling;
+Monte Carlo simulation;
+randomized numerical testing;
+stochastic optimization.
+
+A reproducible computation should record or expose its random seed where
+appropriate.
+
+Conceptually:
+
+seed
+ │
+ ▼
+random generator
+ │
+ ▼
+simulation
+ │
+ ▼
+result
+
+A stochastic result without its relevant experimental configuration can be
+difficult to reproduce or audit.
+
+32. Verification Should Challenge Results
+
+The verification tool should not merely call the same calculation pathway
+again.
+
+For example, if a symbolic calculation produces:
+
+x = 2
+
+a useful verification path may instead substitute the candidate back into the
+original equation.
+
+For a numerical claim, verification may use:
+
+independent numerical samples;
+higher precision;
+an alternative formulation;
+symbolic simplification;
+formal constraints;
+counterexample search.
+
+The purpose is to provide independent evidence rather than superficial
+repetition.
+
+33. Tool Development Workflow
+
+When adding a new mathematical capability, use the following sequence:
+
+1. Define the mathematical operation
+              │
+              ▼
+2. Identify required models
+              │
+              ▼
+3. Determine parsing requirements
+              │
+              ▼
+4. Identify suitable backend engine(s)
+              │
+              ▼
+5. Implement the high-level tool
+              │
+              ▼
+6. Add validation and structured errors
+              │
+              ▼
+7. Add verification where appropriate
+              │
+              ▼
+8. Add unit tests
+              │
+              ▼
+9. Add integration tests
+              │
+              ▼
+10. Add an example
+              │
+              ▼
+11. Document the operation
+
+This workflow preserves the separation between mathematical intent,
+implementation, and verification.
+
+34. Testing Tools
+
+Each tool should have tests at the appropriate level.
+
+Unit tests
+
+Test:
+
+valid inputs;
+invalid inputs;
+boundary conditions;
+deterministic results;
+error handling;
+result structure.
+Integration tests
+
+Test:
+
+MCP request
+    │
+    ▼
+server
+    │
+    ▼
+tool
+    │
+    ▼
+engine
+    │
+    ▼
+structured result
+Verification tests
+
+For operations that produce mathematical claims, test whether independent
+verification correctly distinguishes:
+
+verified
+refuted
+inconclusive
+Example tests
+
+Examples should remain executable documentation and should expose a clear
+entry point.
+
+35. Performance Considerations
+
+The tool layer should avoid unnecessary conversions between representations.
+
+For example:
+
+text
+  ▼
+parser
+  ▼
+symbolic object
+  ▼
+engine
+
+is preferable to repeatedly converting:
+
+text
+  ▼
+symbolic
+  ▼
+text
+  ▼
+symbolic
+
+when those conversions provide no value.
+
+For numerical operations, avoid unnecessary copies of large arrays or
+matrices.
+
+For expensive operations, the tool should expose useful diagnostics such as
+iteration count, convergence status, or timing where appropriate.
+
+36. Safety Considerations
+
+Mathematical tools are not automatically safe merely because they perform
+mathematics.
+
+Potential resource-intensive operations include:
+
+very large matrix operations;
+expensive symbolic simplification;
+difficult integer factorization;
+nonlinear optimization;
+high-precision calculations with very large precision;
+enormous simulations;
+combinatorial enumeration.
+
+Resource limits should therefore be enforced at appropriate application or
+execution boundaries.
+
+A tool should not silently accept parameters that can cause unbounded
+resource consumption.
+
+37. Tool Layer Contract
+
+The high-level tool layer should satisfy these general properties:
+
+              ┌──────────────────────┐
+              │     Mathematical     │
+              │        intent        │
+              └──────────┬───────────┘
+                         │
+                         ▼
+              ┌──────────────────────┐
+              │        Tool          │
+              ├──────────────────────┤
+              │ validate input       │
+              │ normalize request    │
+              │ select backend       │
+              │ execute operation    │
+              │ structure result     │
+              │ expose diagnostics   │
+              └──────────┬───────────┘
+                         │
+                         ▼
+              ┌──────────────────────┐
+              │     Engine(s)        │
+              └──────────────────────┘
+
+The tool is therefore more than a thin alias around a library function.
+
+It is the boundary at which mathematical intent becomes a controlled,
+structured computational operation.
+
+38. Relationship to the Verification Layer
+
+The tools layer performs mathematical operations.
+
+The verification layer evaluates evidence about claims.
+
+This can be represented as:
+
+tools
+  │
+  ├──► calculate
+  ├──► solve
+  ├──► differentiate
+  ├──► integrate
+  └──► optimize
+          │
+          ▼
+      mathematical
+        result
+          │
+          ▼
+verification
+          │
+          ├──► symbolic evidence
+          ├──► numerical evidence
+          ├──► precision evidence
+          ├──► counterexample evidence
+          └──► consistency evidence
+
+This separation should remain intact as the project grows.
+
+39. Summary
+
+The Numerawis tool layer provides the mathematical interface through which an
+LLM interacts with the computational environment.
+
+Its central principles are:
+
+expose mathematical operations rather than backend libraries;
+keep engines behind an abstraction boundary;
+return structured results;
+preserve exactness and approximation distinctions;
+communicate assumptions and warnings;
+support reproducibility;
+validate inputs;
+translate backend failures into consistent errors;
+use independent verification for important claims;
+keep MCP protocol concerns in the server layer.
+
+The resulting architecture is:
+
+                    LLM
+                     │
+                     ▼
+                MCP Server
+                     │
+                     ▼
+             Mathematical Tools
+                     │
+          ┌──────────┼──────────┐
+          ▼          ▼          ▼
+       Symbolic   Numerical   Formal
+       Engines     Engines    Engines
+          │          │          │
+          └──────────┼──────────┘
+                     ▼
+              Structured Results
+                     │
+                     ▼
+               Verification
+                     │
+                     ▼
+                 Evidence
+
+The objective is not merely to make mathematical calculations available to
+the LLM. It is to provide a structured computational reasoning interface in
+which mathematical operations can be executed, inspected, challenged, and
+verified.
