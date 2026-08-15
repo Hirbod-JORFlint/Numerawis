@@ -627,6 +627,7 @@ diagnostics;
 assumptions;
 warnings;
 verification evidence when applicable.
+
 ## 22. Exact vs Approximate Results
 
 Tools should distinguish exact mathematical results from numerical
@@ -788,6 +789,7 @@ claim
           │
           ▼
        verdict
+
 ## 28. Tool Registration
 
 The MCP server is responsible for exposing the appropriate high-level

@@ -31,8 +31,9 @@ optimize()
 solve_ode()
 check_sat()
 verify_claim()
-This abstraction is a central design principle of Numerawis.
 ```
+
+This abstraction is a central design principle of Numerawis.
 
 ## 2. Architectural Layers
 
@@ -369,7 +370,7 @@ execution/
 
 The responsibilities are separated as follows.
 
-limits.py
+### limits.py
 
 Defines resource policies such as:
 
@@ -380,13 +381,13 @@ other execution constraints.
 
 It should not itself execute subprocesses.
 
-sandbox.py
+### sandbox.py
 
 Provides subprocess isolation and execution mechanics.
 
 It should not depend on mathematical tools.
 
-runner.py
+### runner.py
 
 Provides the application-facing execution abstraction and converts execution
 outcomes into structured results.
@@ -404,7 +405,7 @@ limits
 The execution layer should remain independent of the MCP server and the
 mathematical tool layer.
 
-Security boundary
+### Security boundary
 
 Controlled subprocess execution must not be confused with a hardened hostile
 code sandbox.
@@ -422,6 +423,7 @@ process limits;
 read-only base filesystems;
 ephemeral writable workspaces;
 operating-system sandboxing.
+
 ## 11. Utility Layer
 
 The utils/ package provides shared infrastructure:
@@ -431,7 +433,8 @@ utils/
 ├── random.py
 ├── logging.py
 └── validation.py
-Serialization
+
+### Serialization
 
 Provides consistent conversion between Python/domain values and
 JSON-compatible representations.
@@ -439,16 +442,16 @@ JSON-compatible representations.
 This is especially important because MCP responses should be structured and
 predictable.
 
-Randomness
+### Randomness
 
 Provides reproducible random-number generation for simulations and numerical
 experiments.
 
-Logging
+### Logging
 
 Provides consistent application logging.
 
-Validation
+### Validation
 
 Provides reusable validation helpers and integrates with the common Numerawis
 error model.
@@ -490,6 +493,7 @@ whether an error estimate exists;
 which assumptions were made;
 whether warnings occurred;
 whether independent verification was performed.
+
 ## 13. Dependency Direction
 
 The preferred conceptual dependency direction is:
@@ -692,6 +696,7 @@ verify_claim
               │
               ▼
              LLM
+
 ## 18. Design Principles
 
 The architecture follows these principles.
