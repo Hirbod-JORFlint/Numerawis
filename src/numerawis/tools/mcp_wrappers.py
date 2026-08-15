@@ -610,6 +610,42 @@ def numerical_integrate(
     )
 
 
+def monte_carlo_mean(
+    expression: str,
+    variable: str,
+    n_samples: int,
+    *,
+    seed: int | None = None,
+) -> dict[str, Any]:
+    """Estimate the mean of a function using Monte Carlo sampling.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'x**2'``.
+    variable:
+        Random variable name.
+    n_samples:
+        Number of Monte Carlo samples.
+    seed:
+        Optional random seed for reproducibility.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured Monte Carlo mean estimate result.
+    """
+    from numerawis.tools.simulation import SimulationTool
+
+    func = _expression_to_callable(expression, variable)
+    tool = SimulationTool()
+    return tool.monte_carlo_mean(
+        lambda rng: func(rng.random()),
+        n_samples,
+        seed=seed,
+    )
+
+
 __all__ = [
     "find_root",
     "global_optimize",
@@ -617,6 +653,7 @@ __all__ = [
     "least_squares",
     "minimize_scalar",
     "monte_carlo_integral",
+    "monte_carlo_mean",
     "numerical_differentiate",
     "numerical_integrate",
     "optimize",

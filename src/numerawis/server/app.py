@@ -112,6 +112,7 @@ from numerawis.tools.mcp_wrappers import (
     least_squares as mcp_least_squares,
     minimize_scalar as mcp_minimize_scalar,
     monte_carlo_integral as mcp_monte_carlo_integral,
+    monte_carlo_mean as mcp_monte_carlo_mean,
     numerical_differentiate as mcp_numerical_differentiate,
     numerical_integrate as mcp_numerical_integrate,
     optimize as mcp_optimize,
@@ -1086,17 +1087,16 @@ class NumerawisServer:
             # ------------------------------------------------------------------
             (
                 "monte_carlo_mean",
-                monte_carlo_mean,
+                mcp_monte_carlo_mean,
                 (
                     "Estimate the mean of a function using Monte Carlo "
                     "sampling. "
-                    "Parameters: expression (str) – function expression; "
-                    "variable (str) – random variable; bounds (list) – "
-                    "[lower, upper] integration bounds; "
+                    "Parameters: expression (str) – function expression, "
+                    "e.g. 'x**2'; variable (str) – random variable name; "
                     "n_samples (int) – number of Monte Carlo samples; "
                     "seed (int, optional) – random seed for reproducibility. "
-                    "Returns the estimated mean and standard error as a "
-                    "structured result."
+                    "Returns the estimated mean, confidence interval, and "
+                    "standard error as a structured result."
                 ),
             ),
             (
