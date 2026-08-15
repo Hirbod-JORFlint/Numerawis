@@ -759,9 +759,93 @@ def sample_distribution(
     )
 
 
+def binomial_probability(
+    n: int,
+    k: int,
+    p: Any,
+) -> dict[str, Any]:
+    """Compute P(X=k) for a binomial random variable."""
+    return get_probability_tool().binomial_probability(n, k, p)
+
+
+def binomial_distribution(
+    n: int,
+    p: Any,
+    *,
+    variable: str = "x",
+) -> dict[str, Any]:
+    """Return the symbolic PMF of a binomial distribution."""
+    return get_probability_tool().binomial_distribution(
+        n, p, variable=variable
+    )
+
+
+def binomial_mean(n: int, p: Any) -> dict[str, Any]:
+    """Compute the mean of a binomial random variable."""
+    return get_probability_tool().binomial_mean(n, p)
+
+
+def binomial_variance(n: int, p: Any) -> dict[str, Any]:
+    """Compute binomial variance."""
+    return get_probability_tool().binomial_variance(n, p)
+
+
+def expectation(
+    values: list[Any],
+    probabilities: list[Any],
+) -> dict[str, Any]:
+    """Compute the expectation of a discrete variable."""
+    return get_probability_tool().expectation(values, probabilities)
+
+
+def discrete_variance(
+    values: list[Any],
+    probabilities: list[Any],
+) -> dict[str, Any]:
+    """Compute the variance of a discrete variable."""
+    return get_probability_tool().variance(values, probabilities)
+
+
+def covariance(
+    x_values: list[Any],
+    y_values: list[Any],
+    probabilities: list[Any],
+) -> dict[str, Any]:
+    """Compute covariance of two discrete random variables."""
+    return get_probability_tool().covariance(
+        x_values, y_values, probabilities
+    )
+
+
+def conditional_probability(
+    intersection: Any,
+    conditioning_event: Any,
+) -> dict[str, Any]:
+    """Compute conditional probability P(A|B) = P(A∩B) / P(B)."""
+    return get_probability_tool().conditional_probability(
+        intersection, conditioning_event
+    )
+
+
+def probability_mass_check(
+    probabilities: list[Any],
+) -> dict[str, Any]:
+    """Check whether probabilities form a valid mass function."""
+    return get_probability_tool().probability_mass_check(probabilities)
+
+
 __all__ = [
     "ProbabilityTool",
     "bayes_theorem",
+    "binomial_distribution",
+    "binomial_mean",
+    "binomial_probability",
+    "binomial_variance",
+    "conditional_probability",
+    "covariance",
+    "discrete_variance",
+    "expectation",
     "get_probability_tool",
+    "probability_mass_check",
     "sample_distribution",
 ]

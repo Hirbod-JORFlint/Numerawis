@@ -258,6 +258,194 @@ def optimize(
     )
 
 
+def minimize_scalar(
+    expression: str,
+    variable: str,
+    *,
+    lower_bound: float | None = None,
+    upper_bound: float | None = None,
+    method: str | None = None,
+) -> dict[str, Any]:
+    """Minimize a one-dimensional scalar expression.
+
+    Parameters
+    ----------
+    expression:
+        Objective expression to minimize, e.g. ``'(x - 3)**2 + 1'``.
+    variable:
+        Optimization variable name.
+    lower_bound:
+        Optional lower bound for bounded optimization.
+    upper_bound:
+        Optional upper bound for bounded optimization.
+    method:
+        Optional optimization method ('brent', 'bounded', 'golden').
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured scalar optimization result.
+    """
+    from numerawis.tools.optimization import OptimizationTool
+
+    func = _expression_to_callable(expression, variable)
+
+    bounds = None
+    if lower_bound is not None and upper_bound is not None:
+        bounds = (lower_bound, upper_bound)
+
+    tool = OptimizationTool()
+    return tool.minimize_scalar(
+        func,
+        bounds=bounds,
+        method=method,
+    )
+
+
+def global_optimize(
+    expression: str,
+    variables: list[str],
+    bounds: list[list[float]],
+    *,
+    seed: int | None = None,
+    max_iterations: int = 1000,
+    population_size: int = 15,
+    tolerance: float = 0.01,
+) -> dict[str, Any]:
+    """Perform bounded global optimization using differential evolution.
+
+    Parameters
+    ----------
+    expression:
+        Objective expression to minimize, e.g. ``'x**2 + y**2'``.
+    variables:
+        List of variable names.
+    bounds:
+        List of [lower, upper] bounds for each variable.
+    seed:
+        Optional random seed for reproducibility.
+    max_iterations:
+        Maximum number of iterations.
+    population_size:
+        Population size multiplier.
+    tolerance:
+        Convergence tolerance.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured global optimization result.
+    """
+    from numerawis.tools.optimization import OptimizationTool
+
+    objective = _expression_to_multivar_callable(
+        expression, variables
+    )
+
+    finite_bounds = [(float(b[0]), float(b[1])) for b in bounds]
+
+    tool = OptimizationTool()
+    return tool.global_minimize(
+        objective,
+        finite_bounds,
+        seed=seed,
+        max_iterations=max_iterations,
+        population_size=population_size,
+        tolerance=tolerance,
+    )
+
+
+def least_squares(
+    residual_expressions: list[str],
+    variables: list[str],
+    initial_guess: list[float],
+    *,
+    method: str = "trf",
+) -> dict[str, Any]:
+    """Fit parameters by nonlinear least squares.
+
+    Parameters
+    ----------
+    residual_expressions:
+        List of residual expressions, one per equation.
+    variables:
+        List of parameter variable names.
+    initial_guess:
+        Initial parameter vector.
+    method:
+        Optimization method ('trf' or 'dogbox').
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured least-squares result.
+    """
+    from numerawis.tools.optimization import OptimizationTool
+
+    engine = _get_sympy_engine()
+    sympy_vars = [engine.coerce_symbol(v) for v in variables]
+    parsed_expressions = [
+        engine.parse(expr).symbolic for expr in residual_expressions
+    ]
+
+    def _residual(params: Any) -> Any:
+        subs = {
+            sv: float(p)
+            for sv, p in zip(sympy_vars, params, strict=True)
+        }
+        return np.array(
+            [float(expr.subs(subs)) for expr in parsed_expressions]
+        )
+
+    tool = OptimizationTool()
+    return tool.least_squares(
+        _residual,
+        [float(x) for x in initial_guess],
+        method=method,
+    )
+
+
+def grid_search(
+    expression: str,
+    variables: list[str],
+    bounds: list[list[float]],
+    *,
+    points_per_dimension: int = 25,
+) -> dict[str, Any]:
+    """Perform a deterministic coarse grid search.
+
+    Parameters
+    ----------
+    expression:
+        Objective expression to minimize.
+    variables:
+        List of variable names.
+    bounds:
+        List of [lower, upper] bounds for each variable.
+    points_per_dimension:
+        Number of grid points per dimension.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured grid search result.
+    """
+    from numerawis.tools.optimization import OptimizationTool
+
+    objective = _expression_to_multivar_callable(
+        expression, variables
+    )
+
+    finite_bounds = [(float(b[0]), float(b[1])) for b in bounds]
+
+    tool = OptimizationTool()
+    return tool.grid_search(
+        objective,
+        finite_bounds,
+        points_per_dimension=points_per_dimension,
+    )
+
+
 def monte_carlo_integral(
     expression: str,
     variable: str,
@@ -424,6 +612,10 @@ def numerical_integrate(
 
 __all__ = [
     "find_root",
+    "global_optimize",
+    "grid_search",
+    "least_squares",
+    "minimize_scalar",
     "monte_carlo_integral",
     "numerical_differentiate",
     "numerical_integrate",

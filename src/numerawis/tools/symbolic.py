@@ -619,10 +619,55 @@ def solve(expression: str, variable: str) -> dict[str, Any]:
     )
 
 
+def cancel(expression: str) -> dict[str, Any]:
+    """Cancel common symbolic factors in a rational expression."""
+    return get_symbolic_tool().cancel(expression)
+
+
+def apart(
+    expression: str,
+    *,
+    variable: str | None = None,
+) -> dict[str, Any]:
+    """Perform partial-fraction decomposition."""
+    return get_symbolic_tool().apart(
+        expression,
+        variable=variable,
+    )
+
+
+def together(expression: str) -> dict[str, Any]:
+    """Combine rational terms into a common denominator."""
+    return get_symbolic_tool().together(expression)
+
+
+def compare_expressions(
+    left: str,
+    right: str,
+) -> dict[str, Any]:
+    """Determine whether two expressions are symbolically equivalent."""
+    return get_symbolic_tool().compare(left, right)
+
+
+def expression_symbols(expression: str) -> dict[str, Any]:
+    """Extract free symbolic variables from an expression."""
+    return get_symbolic_tool().symbols(expression)
+
+
+def expression_to_latex(expression: str) -> dict[str, Any]:
+    """Convert a symbolic expression to LaTeX."""
+    return get_symbolic_tool().to_latex(expression)
+
+
 __all__ = [
     "SymbolicTool",
+    "apart",
+    "cancel",
+    "compare_expressions",
     "differentiate",
     "expand",
+    "expression_symbols",
+    "expression_to_latex",
     "factor",
     "get_symbolic_tool",
     "integrate",
@@ -631,4 +676,5 @@ __all__ = [
     "simplify",
     "solve",
     "substitute",
+    "together",
 ]

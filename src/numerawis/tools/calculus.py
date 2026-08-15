@@ -521,11 +521,84 @@ def series(
     )
 
 
+def gradient(
+    expression: str,
+    variables: list[str],
+    *,
+    simplify: bool = True,
+) -> dict[str, Any]:
+    """Compute the symbolic gradient of a scalar expression."""
+    return get_calculus_tool().gradient(
+        expression,
+        variables,
+        simplify=simplify,
+    )
+
+
+def hessian(
+    expression: str,
+    variables: list[str],
+    *,
+    simplify: bool = True,
+) -> dict[str, Any]:
+    """Compute the symbolic Hessian matrix."""
+    return get_calculus_tool().hessian(
+        expression,
+        variables,
+        simplify=simplify,
+    )
+
+
+def taylor_polynomial(
+    expression: str,
+    variable: str,
+    *,
+    point: str | int | float = 0,
+    degree: int = 5,
+) -> dict[str, Any]:
+    """Compute a Taylor polynomial through the requested degree."""
+    return get_calculus_tool().taylor_polynomial(
+        expression,
+        variable,
+        point=point,
+        degree=degree,
+    )
+
+
+def directional_derivative(
+    expression: str,
+    variables: list[str],
+    direction: list[str | int | float],
+) -> dict[str, Any]:
+    """Compute a symbolic directional derivative."""
+    return get_calculus_tool().directional_derivative(
+        expression,
+        variables,
+        direction,
+    )
+
+
+def stationary_points(
+    expression: str,
+    variable: str,
+) -> dict[str, Any]:
+    """Find symbolic stationary points of a one-variable function."""
+    return get_calculus_tool().stationary_points(
+        expression,
+        variable,
+    )
+
+
 __all__ = [
     "CalculusTool",
     "differentiate",
+    "directional_derivative",
     "get_calculus_tool",
+    "gradient",
+    "hessian",
     "integrate",
     "limit",
     "series",
+    "stationary_points",
+    "taylor_polynomial",
 ]

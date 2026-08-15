@@ -26,27 +26,49 @@ from numerawis.server.registry import (
 from numerawis.tools import (
     add,
     bayes_theorem,
+    binomial_distribution,
+    binomial_mean,
+    binomial_probability,
+    binomial_variance,
     bootstrap_mean,
     calculate,
     calculus_differentiate,
     calculus_integrate,
     calculus_limit,
     calculus_series,
+    characteristic_polynomial,
     check_sat,
     circle,
     combinations,
+    compare_expressions,
     condition_number,
+    conditional_probability,
     correlation,
+    covariance,
+    determinant,
+    discrete_variance,
+    directional_derivative,
     divide,
     eigenvalues,
+    eigenvectors,
+    expectation,
     expand,
+    expression_symbols,
+    expression_to_latex,
     factorial,
     factor,
     gcd,
     distance,
+    gradient,
+    hessian,
     interpolate,
+    inverse_matrix,
+    is_invertible,
     is_prime,
+    is_symmetric,
     lcm,
+    matrix_multiply,
+    matrix_rank,
     mean,
     modular_power,
     monte_carlo_mean,
@@ -61,21 +83,34 @@ from numerawis.tools import (
     compare_series,
     plot_scatter,
     prime_factors,
+    probability_mass_check,
     richardson_extrapolation,
     sample_distribution,
     simplify,
     solve_equation,
+    solve_linear_system,
     sphere,
     stability_analysis,
+    stationary_points,
     statistics_variance,
     subtract,
     substitute,
     summary,
+    symbolic_apart,
+    symbolic_cancel,
+    symbolic_together,
+    taylor_polynomial,
+    trace,
+    transpose,
     triangle_area,
     verify_claim,
 )
 from numerawis.tools.mcp_wrappers import (
     find_root as mcp_find_root,
+    global_optimize as mcp_global_optimize,
+    grid_search as mcp_grid_search,
+    least_squares as mcp_least_squares,
+    minimize_scalar as mcp_minimize_scalar,
     monte_carlo_integral as mcp_monte_carlo_integral,
     numerical_differentiate as mcp_numerical_differentiate,
     numerical_integrate as mcp_numerical_integrate,
@@ -373,6 +408,67 @@ class NumerawisServer:
                     "Returns the series as a structured result."
                 ),
             ),
+            (
+                "gradient",
+                gradient,
+                (
+                    "Compute the symbolic gradient of a scalar expression. "
+                    "Parameters: expression (str) – the scalar expression; "
+                    "variables (list[str]) – list of variables to differentiate "
+                    "with respect to; simplify (bool, optional, default True) – "
+                    "whether to simplify the result. "
+                    "Returns a dictionary mapping each variable to its partial "
+                    "derivative."
+                ),
+            ),
+            (
+                "hessian",
+                hessian,
+                (
+                    "Compute the symbolic Hessian matrix of second partial "
+                    "derivatives. "
+                    "Parameters: expression (str) – the scalar expression; "
+                    "variables (list[str]) – list of variables; "
+                    "simplify (bool, optional, default True) – whether to "
+                    "simplify the result. "
+                    "Returns the Hessian matrix as a list of lists."
+                ),
+            ),
+            (
+                "taylor_polynomial",
+                taylor_polynomial,
+                (
+                    "Compute a Taylor polynomial approximation of an expression. "
+                    "Parameters: expression (str) – the expression to approximate; "
+                    "variable (str) – the expansion variable; "
+                    "point (str|int|float, optional, default 0) – expansion point; "
+                    "degree (int, optional, default 5) – polynomial degree. "
+                    "Returns the Taylor polynomial as a structured result."
+                ),
+            ),
+            (
+                "directional_derivative",
+                directional_derivative,
+                (
+                    "Compute the directional derivative of an expression in a "
+                    "given direction. "
+                    "Parameters: expression (str) – the scalar expression; "
+                    "variables (list[str]) – list of variables; "
+                    "direction (list) – direction vector components. "
+                    "Returns the directional derivative as a structured result."
+                ),
+            ),
+            (
+                "stationary_points",
+                stationary_points,
+                (
+                    "Find stationary points (where derivative equals zero) of a "
+                    "one-variable function. "
+                    "Parameters: expression (str) – the function expression; "
+                    "variable (str) – the variable. "
+                    "Returns the derivative and list of stationary points."
+                ),
+            ),
             # ------------------------------------------------------------------
             # Equation Solving
             # ------------------------------------------------------------------
@@ -421,8 +517,178 @@ class NumerawisServer:
                     "Returns the eigenvalues as a structured result."
                 ),
             ),
+            (
+                "eigenvectors",
+                eigenvectors,
+                (
+                    "Compute the eigenvalues and eigenvectors of a square matrix. "
+                    "Parameters: matrix (list[list]) – a square matrix given "
+                    "as a list of lists. "
+                    "Returns eigenvalues and their corresponding eigenvectors."
+                ),
+            ),
+            (
+                "determinant",
+                determinant,
+                (
+                    "Compute the exact determinant of a square matrix. "
+                    "Parameters: matrix (list[list]) – a square matrix. "
+                    "Returns the determinant as a structured result."
+                ),
+            ),
+            (
+                "inverse_matrix",
+                inverse_matrix,
+                (
+                    "Compute the exact inverse of a nonsingular matrix. "
+                    "Parameters: matrix (list[list]) – a square invertible matrix. "
+                    "Returns the inverse matrix as a list of lists."
+                ),
+            ),
+            (
+                "solve_linear_system",
+                solve_linear_system,
+                (
+                    "Solve a linear system of equations Ax = b. "
+                    "Parameters: matrix (list[list]) – coefficient matrix A; "
+                    "vector (list) – right-hand side vector b. "
+                    "Returns the solution vector x."
+                ),
+            ),
+            (
+                "matrix_rank",
+                matrix_rank,
+                (
+                    "Compute the exact rank of a matrix. "
+                    "Parameters: matrix (list[list]) – any matrix. "
+                    "Returns the rank as an integer."
+                ),
+            ),
+            (
+                "trace",
+                trace,
+                (
+                    "Compute the trace (sum of diagonal elements) of a square "
+                    "matrix. "
+                    "Parameters: matrix (list[list]) – a square matrix. "
+                    "Returns the trace as a structured result."
+                ),
+            ),
+            (
+                "transpose",
+                transpose,
+                (
+                    "Transpose a matrix (swap rows and columns). "
+                    "Parameters: matrix (list[list]) – any matrix. "
+                    "Returns the transposed matrix."
+                ),
+            ),
+            (
+                "matrix_multiply",
+                matrix_multiply,
+                (
+                    "Multiply two compatible matrices. "
+                    "Parameters: left (list[list]) – first matrix; "
+                    "right (list[list]) – second matrix. "
+                    "Returns the product matrix."
+                ),
+            ),
+            (
+                "is_symmetric",
+                is_symmetric,
+                (
+                    "Check if a matrix is symmetric (equal to its transpose). "
+                    "Parameters: matrix (list[list]) – a square matrix. "
+                    "Returns True if symmetric, False otherwise."
+                ),
+            ),
+            (
+                "is_invertible",
+                is_invertible,
+                (
+                    "Check if a square matrix is invertible (nonsingular). "
+                    "Parameters: matrix (list[list]) – a square matrix. "
+                    "Returns True if invertible, False otherwise."
+                ),
+            ),
+            (
+                "characteristic_polynomial",
+                characteristic_polynomial,
+                (
+                    "Compute the characteristic polynomial of a square matrix. "
+                    "Parameters: matrix (list[list]) – a square matrix; "
+                    "variable (str, optional, default 'lambda') – variable name. "
+                    "Returns the characteristic polynomial as a string."
+                ),
+            ),
             # ------------------------------------------------------------------
-            # Probability
+            # Symbolic Mathematics (extended)
+            # ------------------------------------------------------------------
+            (
+                "cancel_expression",
+                symbolic_cancel,
+                (
+                    "Cancel common symbolic factors in a rational expression. "
+                    "Parameters: expression (str) – the rational expression to "
+                    "cancel, e.g. '(x**2 - 1)/(x - 1)'. "
+                    "Returns the cancelled expression as a structured result."
+                ),
+            ),
+            (
+                "apart_expression",
+                symbolic_apart,
+                (
+                    "Perform partial-fraction decomposition of a rational "
+                    "expression. "
+                    "Parameters: expression (str) – the rational expression; "
+                    "variable (str, optional) – variable for decomposition. "
+                    "Returns the partial-fraction form as a structured result."
+                ),
+            ),
+            (
+                "together_expression",
+                symbolic_together,
+                (
+                    "Combine rational terms into a common denominator. "
+                    "Parameters: expression (str) – the expression with "
+                    "separate rational terms, e.g. '1/x + 1/(x+1)'. "
+                    "Returns the combined expression as a structured result."
+                ),
+            ),
+            (
+                "compare_expressions",
+                compare_expressions,
+                (
+                    "Determine whether two expressions are symbolically "
+                    "equivalent. "
+                    "Parameters: left (str) – first expression; "
+                    "right (str) – second expression. "
+                    "Returns 'equal', 'not_equal', or 'indeterminate'."
+                ),
+            ),
+            (
+                "expression_symbols",
+                expression_symbols,
+                (
+                    "Extract the free symbolic variables from an expression. "
+                    "Parameters: expression (str) – the expression, e.g. "
+                    "'x**2 + y*z'. "
+                    "Returns the list of variable names as a structured result."
+                ),
+            ),
+            (
+                "expression_to_latex",
+                expression_to_latex,
+                (
+                    "Convert a symbolic mathematical expression to LaTeX "
+                    "representation. "
+                    "Parameters: expression (str) – the expression, e.g. "
+                    "'x**2 + sin(x)'. "
+                    "Returns the LaTeX string as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Probability (extended)
             # ------------------------------------------------------------------
             (
                 "sample_distribution",
@@ -444,11 +710,117 @@ class NumerawisServer:
                 bayes_theorem,
                 (
                     "Apply Bayes' theorem to compute the posterior probability. "
-                    "Parameters: p_event (float) – prior probability of the "
-                    "event; p_evidence (float) – marginal probability of the "
-                    "evidence; p_evidence_given_event (float) – probability of "
-                    "the evidence given the event. "
-                    "Returns the posterior probability as a structured result."
+                    "Parameters: prior (float) – prior probability P(A); "
+                    "likelihood (float) – conditional probability P(B|A); "
+                    "evidence (float) – marginal probability P(B). "
+                    "Returns the posterior probability P(A|B) as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "binomial_probability",
+                binomial_probability,
+                (
+                    "Compute the probability P(X=k) for a binomial random "
+                    "variable with parameters n (trials) and p (success "
+                    "probability). "
+                    "Parameters: n (int) – number of trials; "
+                    "k (int) – number of successes; "
+                    "p (float) – probability of success on each trial. "
+                    "Returns the probability as a structured result."
+                ),
+            ),
+            (
+                "binomial_distribution",
+                binomial_distribution,
+                (
+                    "Return the symbolic probability mass function (PMF) of a "
+                    "binomial distribution. "
+                    "Parameters: n (int) – number of trials; "
+                    "p (float) – success probability; "
+                    "variable (str, optional, default 'x') – variable name. "
+                    "Returns the PMF expression and support as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "binomial_mean",
+                binomial_mean,
+                (
+                    "Compute the mean (expected value) of a binomial random "
+                    "variable. E[X] = n*p. "
+                    "Parameters: n (int) – number of trials; "
+                    "p (float) – success probability. "
+                    "Returns the mean as a structured result."
+                ),
+            ),
+            (
+                "binomial_variance",
+                binomial_variance,
+                (
+                    "Compute the variance of a binomial random variable. "
+                    "Var(X) = n*p*(1-p). "
+                    "Parameters: n (int) – number of trials; "
+                    "p (float) – success probability. "
+                    "Returns the variance as a structured result."
+                ),
+            ),
+            (
+                "expectation",
+                expectation,
+                (
+                    "Compute the expected value (mean) of a discrete random "
+                    "variable given its values and corresponding probabilities. "
+                    "Parameters: values (list) – possible outcomes; "
+                    "probabilities (list) – corresponding probabilities "
+                    "(must sum to 1). "
+                    "Returns the expectation as a structured result."
+                ),
+            ),
+            (
+                "discrete_variance",
+                discrete_variance,
+                (
+                    "Compute the variance of a discrete random variable given "
+                    "its values and probabilities. "
+                    "Parameters: values (list) – possible outcomes; "
+                    "probabilities (list) – corresponding probabilities "
+                    "(must sum to 1). "
+                    "Returns the variance as a structured result."
+                ),
+            ),
+            (
+                "covariance",
+                covariance,
+                (
+                    "Compute the covariance of two discrete random variables "
+                    "given joint probabilities. "
+                    "Parameters: x_values (list) – outcomes of X; "
+                    "y_values (list) – outcomes of Y; "
+                    "probabilities (list) – joint probabilities (must sum to 1). "
+                    "Returns the covariance as a structured result."
+                ),
+            ),
+            (
+                "conditional_probability",
+                conditional_probability,
+                (
+                    "Compute conditional probability P(A|B) = P(A∩B) / P(B). "
+                    "Parameters: intersection (float) – P(A∩B), the joint "
+                    "probability; conditioning_event (float) – P(B), the "
+                    "conditioning probability (must be nonzero). "
+                    "Returns the conditional probability as a structured result."
+                ),
+            ),
+            (
+                "probability_mass_check",
+                probability_mass_check,
+                (
+                    "Check whether a list of probabilities forms a valid "
+                    "probability mass function (non-negative, sum to 1). "
+                    "Parameters: probabilities (list[float]) – the probability "
+                    "values to check. "
+                    "Returns validation result with sum as a structured result."
                 ),
             ),
             # ------------------------------------------------------------------
@@ -504,17 +876,77 @@ class NumerawisServer:
                 "optimize",
                 mcp_optimize,
                 (
-                    "Minimize a mathematical expression using numerical "
-                    "optimization. "
+                    "Minimize a multivariable mathematical expression using "
+                    "numerical optimization. "
                     "Parameters: expression (str) – the objective expression to "
                     "minimize, e.g. '(x - 3)**2 + 1'; variable (str) – the "
                     "optimization variable; initial_guess (list[float]) – "
                     "initial parameter vector; method (str, optional) – "
-                    "optimization method; lower_bound (float, optional) – "
+                    "optimization method (e.g. 'BFGS', 'Nelder-Mead'); "
+                    "lower_bound (float, optional) – "
                     "lower bound; upper_bound (float, optional) – upper "
                     "bound. "
                     "Returns the optimal value, optimal point, and convergence "
                     "info as a structured result."
+                ),
+            ),
+            (
+                "minimize_scalar",
+                mcp_minimize_scalar,
+                (
+                    "Minimize a one-dimensional scalar expression using bounded "
+                    "or unbounded optimization. "
+                    "Parameters: expression (str) – the objective expression, "
+                    "e.g. '(x - 3)**2 + 1'; variable (str) – the optimization "
+                    "variable; lower_bound (float, optional) – lower bound for "
+                    "bounded optimization; upper_bound (float, optional) – "
+                    "upper bound; method (str, optional) – optimization method "
+                    "('brent', 'bounded', 'golden'). "
+                    "Returns the optimal point and value as a structured result."
+                ),
+            ),
+            (
+                "global_optimize",
+                mcp_global_optimize,
+                (
+                    "Perform bounded global optimization using differential "
+                    "evolution. Suitable for non-convex objectives. "
+                    "Parameters: expression (str) – the objective expression; "
+                    "variables (list[str]) – variable names; "
+                    "bounds (list[list[float]]) – [lower, upper] bounds for "
+                    "each variable; seed (int, optional) – random seed; "
+                    "max_iterations (int, optional, default 1000); "
+                    "population_size (int, optional, default 15); "
+                    "tolerance (float, optional, default 0.01). "
+                    "Returns the optimal point, value, and convergence info."
+                ),
+            ),
+            (
+                "least_squares",
+                mcp_least_squares,
+                (
+                    "Fit parameters by nonlinear least squares. "
+                    "Parameters: residual_expressions (list[str]) – residual "
+                    "expressions, one per equation; "
+                    "variables (list[str]) – parameter variable names; "
+                    "initial_guess (list[float]) – initial parameter vector; "
+                    "method (str, optional, default 'trf') – optimization "
+                    "method ('trf' or 'dogbox'). "
+                    "Returns the optimal parameters, cost, and convergence info."
+                ),
+            ),
+            (
+                "grid_search",
+                mcp_grid_search,
+                (
+                    "Perform a deterministic coarse grid search over bounded "
+                    "parameter space. Useful for diagnostics and verifying "
+                    "optimizer solutions on low-dimensional problems. "
+                    "Parameters: expression (str) – objective expression; "
+                    "variables (list[str]) – variable names; "
+                    "bounds (list[list[float]]) – [lower, upper] bounds; "
+                    "points_per_dimension (int, optional, default 25). "
+                    "Returns the best point found and objective value."
                 ),
             ),
             # ------------------------------------------------------------------

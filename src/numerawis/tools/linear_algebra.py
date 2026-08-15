@@ -290,15 +290,91 @@ def get_linear_algebra_tool() -> LinearAlgebraTool:
     return _default_tool
 
 
+def determinant(matrix: list[list[Any]]) -> dict[str, Any]:
+    """Compute the exact determinant of a square matrix."""
+    return get_linear_algebra_tool().determinant(matrix)
+
+
+def inverse_matrix(matrix: list[list[Any]]) -> dict[str, Any]:
+    """Compute the exact inverse of a nonsingular matrix."""
+    return get_linear_algebra_tool().inverse(matrix)
+
+
+def solve_linear_system(
+    matrix: list[list[Any]],
+    vector: list[Any],
+) -> dict[str, Any]:
+    """Solve the linear system A x = b."""
+    return get_linear_algebra_tool().solve(matrix, vector)
+
+
 def eigenvalues(matrix: list[list[Any]]) -> dict[str, Any]:
-    """Compute the eigenvalues of a matrix."""
-    return get_linear_algebra_tool().eigenvalues(
+    """Compute exact eigenvalues and algebraic multiplicities."""
+    return get_linear_algebra_tool().eigenvalues(matrix)
+
+
+def eigenvectors(matrix: list[list[Any]]) -> dict[str, Any]:
+    """Compute exact eigenvalues and eigenvector bases."""
+    return get_linear_algebra_tool().eigenvectors(matrix)
+
+
+def matrix_rank(matrix: list[list[Any]]) -> dict[str, Any]:
+    """Compute the exact rank of a matrix."""
+    return get_linear_algebra_tool().rank(matrix)
+
+
+def trace(matrix: list[list[Any]]) -> dict[str, Any]:
+    """Compute the trace of a square matrix."""
+    return get_linear_algebra_tool().trace(matrix)
+
+
+def transpose(matrix: list[list[Any]]) -> dict[str, Any]:
+    """Transpose a matrix."""
+    return get_linear_algebra_tool().transpose(matrix)
+
+
+def matrix_multiply(
+    left: list[list[Any]],
+    right: list[list[Any]],
+) -> dict[str, Any]:
+    """Multiply two compatible matrices."""
+    return get_linear_algebra_tool().multiply(left, right)
+
+
+def is_symmetric(matrix: list[list[Any]]) -> dict[str, Any]:
+    """Determine whether a matrix is symmetric."""
+    return get_linear_algebra_tool().is_symmetric(matrix)
+
+
+def is_invertible(matrix: list[list[Any]]) -> dict[str, Any]:
+    """Determine whether a square matrix is invertible."""
+    return get_linear_algebra_tool().is_invertible(matrix)
+
+
+def characteristic_polynomial(
+    matrix: list[list[Any]],
+    variable: str = "lambda",
+) -> dict[str, Any]:
+    """Compute the characteristic polynomial of a matrix."""
+    return get_linear_algebra_tool().characteristic_polynomial(
         matrix,
+        variable,
     )
 
 
 __all__ = [
     "LinearAlgebraTool",
+    "characteristic_polynomial",
+    "determinant",
     "eigenvalues",
+    "eigenvectors",
     "get_linear_algebra_tool",
+    "inverse_matrix",
+    "is_invertible",
+    "is_symmetric",
+    "matrix_multiply",
+    "matrix_rank",
+    "solve_linear_system",
+    "trace",
+    "transpose",
 ]

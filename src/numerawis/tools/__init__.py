@@ -20,10 +20,15 @@ from numerawis.tools.arithmetic import (
 )
 from numerawis.tools.calculus import (
     differentiate as calculus_differentiate,
+    directional_derivative,
     get_calculus_tool,
+    gradient,
+    hessian,
     integrate as calculus_integrate,
     limit as calculus_limit,
     series as calculus_series,
+    stationary_points,
+    taylor_polynomial,
 )
 from numerawis.tools.combinatorics import (
     combinations,
@@ -47,8 +52,19 @@ from numerawis.tools.geometry import (
     triangle_area,
 )
 from numerawis.tools.linear_algebra import (
+    characteristic_polynomial,
+    determinant,
     eigenvalues,
+    eigenvectors,
     get_linear_algebra_tool,
+    inverse_matrix,
+    is_invertible,
+    is_symmetric,
+    matrix_multiply,
+    matrix_rank,
+    solve_linear_system,
+    trace,
+    transpose,
 )
 from numerawis.tools.logic import (
     check_sat,
@@ -78,7 +94,16 @@ from numerawis.tools.optimization import (
 )
 from numerawis.tools.probability import (
     bayes_theorem,
+    binomial_distribution,
+    binomial_mean,
+    binomial_probability,
+    binomial_variance,
+    conditional_probability,
+    covariance,
+    discrete_variance,
+    expectation,
     get_probability_tool,
+    probability_mass_check,
     sample_distribution,
 )
 from numerawis.tools.simulation import (
@@ -95,15 +120,25 @@ from numerawis.tools.statistics import (
     variance as statistics_variance,
 )
 from numerawis.tools.symbolic import (
+    apart as symbolic_apart,
+    cancel as symbolic_cancel,
+    compare_expressions,
     expand,
+    expression_symbols,
+    expression_to_latex,
     factor,
     get_symbolic_tool,
     simplify,
     solve as symbolic_solve,
     substitute,
+    together as symbolic_together,
 )
 from numerawis.tools.mcp_wrappers import (
     find_root as mcp_find_root,
+    global_optimize as mcp_global_optimize,
+    grid_search as mcp_grid_search,
+    least_squares as mcp_least_squares,
+    minimize_scalar as mcp_minimize_scalar,
     monte_carlo_integral as mcp_monte_carlo_integral,
     numerical_differentiate as mcp_numerical_differentiate,
     numerical_integrate as mcp_numerical_integrate,
@@ -149,19 +184,44 @@ __all__ = [
     "calculus_integrate",
     "calculus_limit",
     "calculus_series",
+    "directional_derivative",
     "get_calculus_tool",
+    "gradient",
+    "hessian",
+    "stationary_points",
+    "taylor_polynomial",
     # Equations
     "EquationTool",
     "get_equation_tool",
     "solve_equation",
     # Linear Algebra
     "LinearAlgebraTool",
+    "characteristic_polynomial",
+    "determinant",
     "eigenvalues",
+    "eigenvectors",
     "get_linear_algebra_tool",
+    "inverse_matrix",
+    "is_invertible",
+    "is_symmetric",
+    "matrix_multiply",
+    "matrix_rank",
+    "solve_linear_system",
+    "trace",
+    "transpose",
     # Probability
     "ProbabilityTool",
     "bayes_theorem",
+    "binomial_distribution",
+    "binomial_mean",
+    "binomial_probability",
+    "binomial_variance",
+    "conditional_probability",
+    "covariance",
+    "discrete_variance",
+    "expectation",
     "get_probability_tool",
+    "probability_mass_check",
     "sample_distribution",
     # Statistics
     "StatisticsTool",
@@ -234,4 +294,22 @@ __all__ = [
     "VerificationTool",
     "get_verification_tool",
     "verify_claim",
+    # Symbolic (extended)
+    "symbolic_apart",
+    "symbolic_cancel",
+    "compare_expressions",
+    "expression_symbols",
+    "expression_to_latex",
+    "symbolic_together",
+    # MCP Wrappers
+    "mcp_find_root",
+    "mcp_global_optimize",
+    "mcp_grid_search",
+    "mcp_least_squares",
+    "mcp_minimize_scalar",
+    "mcp_monte_carlo_integral",
+    "mcp_numerical_differentiate",
+    "mcp_numerical_integrate",
+    "mcp_optimize",
+    "mcp_solve_ode",
 ]
