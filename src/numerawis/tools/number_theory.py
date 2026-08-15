@@ -37,7 +37,7 @@ class NumberTheoryTool:
 
         The result is the unique non-negative integer $d$ satisfying
 
-        $$d = \gcd(a,b).$$
+        $$d = \\gcd(a,b).$$
         """
         self._validate_integer(a, "a")
         self._validate_integer(b, "b")
@@ -64,7 +64,7 @@ class NumberTheoryTool:
 
         Returns integers $(g,x,y)$ satisfying
 
-        $$ax + by = g = \gcd(a,b).$$
+        $$ax + by = g = \\gcd(a,b).$$
         """
         self._validate_integer(a, "a")
         self._validate_integer(b, "b")
@@ -204,7 +204,7 @@ class NumberTheoryTool:
 
         For nonzero $n$,
 
-        $$|n| = \prod_i p_i^{e_i}.$$
+        $$|n| = \\prod_i p_i^{e_i}.$$
         """
         self._validate_integer(n, "n")
 
@@ -284,7 +284,7 @@ class NumberTheoryTool:
         """Compute Euler's totient function.
 
         For positive $n$, $\varphi(n)$ counts integers in
-        $\\{1,\ldots,n\\}$ that are coprime to $n$.
+        $\\{1,\\ldots,n\\}$ that are coprime to $n$.
         """
         self._validate_integer(n, "n")
 
@@ -313,7 +313,7 @@ class NumberTheoryTool:
         self,
         n: int,
     ) -> dict[str, Any]:
-        """Compute the Möbius function $\mu(n)$."""
+        """Compute the Möbius function $\\mu(n)$."""
         self._validate_integer(n, "n")
 
         if n <= 0:
@@ -388,7 +388,7 @@ class NumberTheoryTool:
 
         An inverse exists precisely when
 
-        $$\gcd(a,m)=1.$$
+        $$\\gcd(a,m)=1.$$
         """
         self._validate_integer(a, "a")
         self._validate_integer(modulus, "modulus")

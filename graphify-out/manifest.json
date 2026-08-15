@@ -1,0 +1,668 @@
+{
+  "examples/basic_calculation.py": {
+    "mtime": 1786682081.6844065,
+    "seen": 1786765703.4527886,
+    "ast_hash": "f268496f3e77fec429eda0f5e3b8c8eb",
+    "semantic_hash": "f268496f3e77fec429eda0f5e3b8c8eb"
+  },
+  "examples/counterexample_search.py": {
+    "mtime": 1786697289.725959,
+    "seen": 1786765703.4527886,
+    "ast_hash": "7a2970a36743135bf9be77c566532a51",
+    "semantic_hash": "7a2970a36743135bf9be77c566532a51"
+  },
+  "examples/numerical_verification.py": {
+    "mtime": 1786697229.897589,
+    "seen": 1786765703.4527886,
+    "ast_hash": "e7feaa4cfc48b649d9b768ec3ce188a8",
+    "semantic_hash": "e7feaa4cfc48b649d9b768ec3ce188a8"
+  },
+  "examples/solve_and_verify.py": {
+    "mtime": 1786697330.4547653,
+    "seen": 1786765703.4527886,
+    "ast_hash": "cdaf6c03327899183e74a73c9259e178",
+    "semantic_hash": "cdaf6c03327899183e74a73c9259e178"
+  },
+  "examples/symbolic_reasoning.py": {
+    "mtime": 1786682119.4518723,
+    "seen": 1786765703.4527886,
+    "ast_hash": "7c154ce13e1d8376989512d9a7bdf2f1",
+    "semantic_hash": "7c154ce13e1d8376989512d9a7bdf2f1"
+  },
+  "pyproject.toml": {
+    "mtime": 1786763140.899296,
+    "seen": 1786765703.4527886,
+    "ast_hash": "1128d570b93a3c423611a3a12044aac8",
+    "semantic_hash": "1128d570b93a3c423611a3a12044aac8"
+  },
+  "src/numerawis/__init__.py": {
+    "mtime": 1786763146.9524498,
+    "seen": 1786765703.4527886,
+    "ast_hash": "c4d2152533d846ba8c2d8477c74f3b89",
+    "semantic_hash": "c4d2152533d846ba8c2d8477c74f3b89"
+  },
+  "src/numerawis/__main__.py": {
+    "mtime": 1786295890.1664233,
+    "seen": 1786765703.4527886,
+    "ast_hash": "cd7e69d79cf1b466e413a09b0561ce57",
+    "semantic_hash": "cd7e69d79cf1b466e413a09b0561ce57"
+  },
+  "src/numerawis/engines/__init__.py": {
+    "mtime": 1786443685.7373798,
+    "seen": 1786765703.4527886,
+    "ast_hash": "68c338a78bd2ca47f0f77310ace488ab",
+    "semantic_hash": "68c338a78bd2ca47f0f77310ace488ab"
+  },
+  "src/numerawis/engines/matplotlib.py": {
+    "mtime": 1786446168.4908445,
+    "seen": 1786765703.4527886,
+    "ast_hash": "b228ba1e0b4b1ee69e45fa38519f4259",
+    "semantic_hash": "b228ba1e0b4b1ee69e45fa38519f4259"
+  },
+  "src/numerawis/engines/mpmath.py": {
+    "mtime": 1786297141.5338154,
+    "seen": 1786765703.4527886,
+    "ast_hash": "ffed17bcd383cea3315a0a0ec98471ba",
+    "semantic_hash": "ffed17bcd383cea3315a0a0ec98471ba"
+  },
+  "src/numerawis/engines/numpy.py": {
+    "mtime": 1786297114.3004284,
+    "seen": 1786765703.4527886,
+    "ast_hash": "3f3fef8a03baa72d446315c1c0093898",
+    "semantic_hash": "3f3fef8a03baa72d446315c1c0093898"
+  },
+  "src/numerawis/engines/scipy.py": {
+    "mtime": 1786445257.2540624,
+    "seen": 1786765703.4527886,
+    "ast_hash": "2b81dcf5d5fe86e7d248d48b1c79957a",
+    "semantic_hash": "2b81dcf5d5fe86e7d248d48b1c79957a"
+  },
+  "src/numerawis/engines/statistics.py": {
+    "mtime": 1786446020.8571212,
+    "seen": 1786765703.4527886,
+    "ast_hash": "5f916c7cf96c38ec9cbd34594b6bbb8d",
+    "semantic_hash": "5f916c7cf96c38ec9cbd34594b6bbb8d"
+  },
+  "src/numerawis/engines/sympy.py": {
+    "mtime": 1786450129.7811751,
+    "seen": 1786765703.4527886,
+    "ast_hash": "f983992d7fef7d18688e77500d637079",
+    "semantic_hash": "f983992d7fef7d18688e77500d637079"
+  },
+  "src/numerawis/engines/z3.py": {
+    "mtime": 1786443481.2072554,
+    "seen": 1786765703.4527886,
+    "ast_hash": "013a38829359c8f9767a19a09ad7b5c9",
+    "semantic_hash": "013a38829359c8f9767a19a09ad7b5c9"
+  },
+  "src/numerawis/execution/__init__.py": {
+    "mtime": 1786465836.3367803,
+    "seen": 1786765703.4527886,
+    "ast_hash": "635b142ef3cf1a8ab274ff7d3d3c6ea0",
+    "semantic_hash": "635b142ef3cf1a8ab274ff7d3d3c6ea0"
+  },
+  "src/numerawis/execution/limits.py": {
+    "mtime": 1786465743.1458235,
+    "seen": 1786765703.4527886,
+    "ast_hash": "b2674b59842ff2a4e38f0583acda8037",
+    "semantic_hash": "b2674b59842ff2a4e38f0583acda8037"
+  },
+  "src/numerawis/execution/runner.py": {
+    "mtime": 1786465810.079557,
+    "seen": 1786765703.4527886,
+    "ast_hash": "71db8ed433874444afa12b2f9542c0bf",
+    "semantic_hash": "71db8ed433874444afa12b2f9542c0bf"
+  },
+  "src/numerawis/execution/sandbox.py": {
+    "mtime": 1786465777.3627627,
+    "seen": 1786765703.4527886,
+    "ast_hash": "bbd4b279b9c0f073aef1ea525639933d",
+    "semantic_hash": "bbd4b279b9c0f073aef1ea525639933d"
+  },
+  "src/numerawis/models/__init__.py": {
+    "mtime": 1786449884.6331077,
+    "seen": 1786765703.453767,
+    "ast_hash": "eb4eda6f5c336733e1b5109e62ecf87b",
+    "semantic_hash": "eb4eda6f5c336733e1b5109e62ecf87b"
+  },
+  "src/numerawis/models/equations.py": {
+    "mtime": 1786449603.183465,
+    "seen": 1786765703.453767,
+    "ast_hash": "30e99cb7503501491aa8fecbe7b4cf6b",
+    "semantic_hash": "30e99cb7503501491aa8fecbe7b4cf6b"
+  },
+  "src/numerawis/models/errors.py": {
+    "mtime": 1786449860.1273718,
+    "seen": 1786765703.453767,
+    "ast_hash": "0efa4d6bd30852f3e7fda9d7c94aca86",
+    "semantic_hash": "0efa4d6bd30852f3e7fda9d7c94aca86"
+  },
+  "src/numerawis/models/expressions.py": {
+    "mtime": 1786448881.0111887,
+    "seen": 1786765703.453767,
+    "ast_hash": "655c5c5816f1f980f58854d5d7990c85",
+    "semantic_hash": "655c5c5816f1f980f58854d5d7990c85"
+  },
+  "src/numerawis/models/results.py": {
+    "mtime": 1786449663.0197928,
+    "seen": 1786765703.453767,
+    "ast_hash": "82c0ae7fd5d9720c72dc2963384f15dc",
+    "semantic_hash": "82c0ae7fd5d9720c72dc2963384f15dc"
+  },
+  "src/numerawis/models/verification.py": {
+    "mtime": 1786449728.120367,
+    "seen": 1786765703.453767,
+    "ast_hash": "4182f089aa2a0d53b50bad9d6e695ee5",
+    "semantic_hash": "4182f089aa2a0d53b50bad9d6e695ee5"
+  },
+  "src/numerawis/parsing/__init__.py": {
+    "mtime": 1786450002.0961008,
+    "seen": 1786765703.453767,
+    "ast_hash": "fe1f1715a01d5acbf4d622bdbb24b91a",
+    "semantic_hash": "fe1f1715a01d5acbf4d622bdbb24b91a"
+  },
+  "src/numerawis/parsing/expressions.py": {
+    "mtime": 1786448932.473651,
+    "seen": 1786765703.453767,
+    "ast_hash": "af1222ab572b2adf746774e97c676b99",
+    "semantic_hash": "af1222ab572b2adf746774e97c676b99"
+  },
+  "src/numerawis/parsing/latex.py": {
+    "mtime": 1786449248.2219088,
+    "seen": 1786765703.453767,
+    "ast_hash": "a5e75210241da3f4f13dc20608928f98",
+    "semantic_hash": "a5e75210241da3f4f13dc20608928f98"
+  },
+  "src/numerawis/parsing/normalization.py": {
+    "mtime": 1786449000.6321647,
+    "seen": 1786765703.453767,
+    "ast_hash": "6b4e1b2a70f3bd3cbb7a37c9d14d1b5b",
+    "semantic_hash": "6b4e1b2a70f3bd3cbb7a37c9d14d1b5b"
+  },
+  "src/numerawis/server/__init__.py": {
+    "mtime": 1786295938.256637,
+    "seen": 1786765703.453767,
+    "ast_hash": "5f69d4694a4fae76dfde9f49410fc140",
+    "semantic_hash": "5f69d4694a4fae76dfde9f49410fc140"
+  },
+  "src/numerawis/server/app.py": {
+    "mtime": 1786448804.0767586,
+    "seen": 1786765703.453767,
+    "ast_hash": "e4ab097a3ee1b295952bc1270fc08fbc",
+    "semantic_hash": "e4ab097a3ee1b295952bc1270fc08fbc"
+  },
+  "src/numerawis/server/config.py": {
+    "mtime": 1786448591.0584166,
+    "seen": 1786765703.453767,
+    "ast_hash": "6cceb383bd7043104b0d60cb12218f1c",
+    "semantic_hash": "6cceb383bd7043104b0d60cb12218f1c"
+  },
+  "src/numerawis/server/errors.py": {
+    "mtime": 1786448407.9604638,
+    "seen": 1786765703.453767,
+    "ast_hash": "2e496ae5ff04237e72a27844c0dcce9d",
+    "semantic_hash": "2e496ae5ff04237e72a27844c0dcce9d"
+  },
+  "src/numerawis/server/registry.py": {
+    "mtime": 1786448553.9006374,
+    "seen": 1786765703.453767,
+    "ast_hash": "621c10c677f300cf0c3dfc37747fe5ee",
+    "semantic_hash": "621c10c677f300cf0c3dfc37747fe5ee"
+  },
+  "src/numerawis/tools/__init__.py": {
+    "mtime": 1786448779.9553962,
+    "seen": 1786765703.453767,
+    "ast_hash": "7f3e7c65b9428156c803199ea2a8a01b",
+    "semantic_hash": "7f3e7c65b9428156c803199ea2a8a01b"
+  },
+  "src/numerawis/tools/arithmetic.py": {
+    "mtime": 1786443864.8078575,
+    "seen": 1786765703.453767,
+    "ast_hash": "261b571064f34db2706c7cc6fa552846",
+    "semantic_hash": "261b571064f34db2706c7cc6fa552846"
+  },
+  "src/numerawis/tools/calculus.py": {
+    "mtime": 1786444653.0729804,
+    "seen": 1786765703.453767,
+    "ast_hash": "39cfa6dda58255bc1c90d3419e600b37",
+    "semantic_hash": "39cfa6dda58255bc1c90d3419e600b37"
+  },
+  "src/numerawis/tools/combinatorics.py": {
+    "mtime": 1786445535.5952747,
+    "seen": 1786765703.453767,
+    "ast_hash": "f04388e27ebd883f8e6b4124bece5a3e",
+    "semantic_hash": "f04388e27ebd883f8e6b4124bece5a3e"
+  },
+  "src/numerawis/tools/differential_equations.py": {
+    "mtime": 1786445353.9232702,
+    "seen": 1786765703.453767,
+    "ast_hash": "36d5ac4ed93cf2263a5f45e9b2680562",
+    "semantic_hash": "36d5ac4ed93cf2263a5f45e9b2680562"
+  },
+  "src/numerawis/tools/equations.py": {
+    "mtime": 1786444039.6111636,
+    "seen": 1786765703.453767,
+    "ast_hash": "39d5cfafab9d41668309cd4b4bea6148",
+    "semantic_hash": "39d5cfafab9d41668309cd4b4bea6148"
+  },
+  "src/numerawis/tools/geometry.py": {
+    "mtime": 1786445653.2647576,
+    "seen": 1786765703.453767,
+    "ast_hash": "b61eb6a762f4803da84e63cbaf5007ed",
+    "semantic_hash": "b61eb6a762f4803da84e63cbaf5007ed"
+  },
+  "src/numerawis/tools/linear_algebra.py": {
+    "mtime": 1786444673.138911,
+    "seen": 1786765703.453767,
+    "ast_hash": "86d3033a7fd17362a9f8e458690b03c3",
+    "semantic_hash": "86d3033a7fd17362a9f8e458690b03c3"
+  },
+  "src/numerawis/tools/logic.py": {
+    "mtime": 1786445826.5825708,
+    "seen": 1786765703.453767,
+    "ast_hash": "fffbfd573b7b2520b4e198e52ded3637",
+    "semantic_hash": "fffbfd573b7b2520b4e198e52ded3637"
+  },
+  "src/numerawis/tools/number_theory.py": {
+    "mtime": 1786445436.1020641,
+    "seen": 1786765703.453767,
+    "ast_hash": "e6adebcc36f3d8f180fab08095ca787a",
+    "semantic_hash": "e6adebcc36f3d8f180fab08095ca787a"
+  },
+  "src/numerawis/tools/numerical_analysis.py": {
+    "mtime": 1786446306.5894902,
+    "seen": 1786765703.453767,
+    "ast_hash": "e86c677dfa2c6c912a68deff8e736fa6",
+    "semantic_hash": "e86c677dfa2c6c912a68deff8e736fa6"
+  },
+  "src/numerawis/tools/optimization.py": {
+    "mtime": 1786445154.1445942,
+    "seen": 1786765703.453767,
+    "ast_hash": "4760deb23141c12282f0622702ca5e09",
+    "semantic_hash": "4760deb23141c12282f0622702ca5e09"
+  },
+  "src/numerawis/tools/probability.py": {
+    "mtime": 1786444855.8210652,
+    "seen": 1786765703.453767,
+    "ast_hash": "f6e7c92f500e89f89f3d2ae70758ec50",
+    "semantic_hash": "f6e7c92f500e89f89f3d2ae70758ec50"
+  },
+  "src/numerawis/tools/simulation.py": {
+    "mtime": 1786445742.217048,
+    "seen": 1786765703.453767,
+    "ast_hash": "c171d49a1a88f77b1e3b709d7e87f136",
+    "semantic_hash": "c171d49a1a88f77b1e3b709d7e87f136"
+  },
+  "src/numerawis/tools/statistics.py": {
+    "mtime": 1786444980.0279226,
+    "seen": 1786765703.453767,
+    "ast_hash": "ee48829a2f8ab793d290370fbc7a2608",
+    "semantic_hash": "ee48829a2f8ab793d290370fbc7a2608"
+  },
+  "src/numerawis/tools/symbolic.py": {
+    "mtime": 1786443907.8755121,
+    "seen": 1786765703.453767,
+    "ast_hash": "b682229013c89be20fb77adca84a9bdb",
+    "semantic_hash": "b682229013c89be20fb77adca84a9bdb"
+  },
+  "src/numerawis/tools/verification.py": {
+    "mtime": 1786448718.3004973,
+    "seen": 1786765703.453767,
+    "ast_hash": "e0cf9490e0d2ccbda9d5d7ffe04b117e",
+    "semantic_hash": "e0cf9490e0d2ccbda9d5d7ffe04b117e"
+  },
+  "src/numerawis/tools/visualization.py": {
+    "mtime": 1786446224.2036195,
+    "seen": 1786765703.453767,
+    "ast_hash": "172d9e483e795a03b6dc66384d13373f",
+    "semantic_hash": "172d9e483e795a03b6dc66384d13373f"
+  },
+  "src/numerawis/utils/__init__.py": {
+    "mtime": 1786466140.2445793,
+    "seen": 1786765703.453767,
+    "ast_hash": "146c4eb78e67fd15c61c08c1d67c465e",
+    "semantic_hash": "146c4eb78e67fd15c61c08c1d67c465e"
+  },
+  "src/numerawis/utils/logging.py": {
+    "mtime": 1786465970.757111,
+    "seen": 1786765703.453767,
+    "ast_hash": "986fabe58f36582a6f7cfa55f8f6c2fa",
+    "semantic_hash": "986fabe58f36582a6f7cfa55f8f6c2fa"
+  },
+  "src/numerawis/utils/random.py": {
+    "mtime": 1786465943.440565,
+    "seen": 1786765703.453767,
+    "ast_hash": "848cf42ef88e73375cdc1476374b0f5c",
+    "semantic_hash": "848cf42ef88e73375cdc1476374b0f5c"
+  },
+  "src/numerawis/utils/serialization.py": {
+    "mtime": 1786465907.6073413,
+    "seen": 1786765703.453767,
+    "ast_hash": "6f8da0e4fb8ba0e94dc158f9514e1421",
+    "semantic_hash": "6f8da0e4fb8ba0e94dc158f9514e1421"
+  },
+  "src/numerawis/utils/validation.py": {
+    "mtime": 1786466115.2851837,
+    "seen": 1786765703.453767,
+    "ast_hash": "b6a312f564d82abe1b2a849bf6b4c0be",
+    "semantic_hash": "b6a312f564d82abe1b2a849bf6b4c0be"
+  },
+  "src/numerawis/verification/consistency.py": {
+    "mtime": 1786447730.8746607,
+    "seen": 1786765703.453767,
+    "ast_hash": "798fb5882848de83ad0f6c58e4b22332",
+    "semantic_hash": "798fb5882848de83ad0f6c58e4b22332"
+  },
+  "src/numerawis/verification/counterexamples.py": {
+    "mtime": 1786447531.1735404,
+    "seen": 1786765703.453767,
+    "ast_hash": "e182bdbc6079c3a61dbf88f732850618",
+    "semantic_hash": "e182bdbc6079c3a61dbf88f732850618"
+  },
+  "src/numerawis/verification/numerical.py": {
+    "mtime": 1786447258.7246816,
+    "seen": 1786765703.453767,
+    "ast_hash": "8dc13d26942fe8f7b7376e79f7c6e67a",
+    "semantic_hash": "8dc13d26942fe8f7b7376e79f7c6e67a"
+  },
+  "src/numerawis/verification/orchestrator.py": {
+    "mtime": 1786448097.8870642,
+    "seen": 1786765703.453767,
+    "ast_hash": "d80621d3df198b8430f3ab0d5aa69d89",
+    "semantic_hash": "d80621d3df198b8430f3ab0d5aa69d89"
+  },
+  "src/numerawis/verification/precision.py": {
+    "mtime": 1786447408.36193,
+    "seen": 1786765703.453767,
+    "ast_hash": "d9e3cb4fb86579aa22f5f0f0afea8709",
+    "semantic_hash": "d9e3cb4fb86579aa22f5f0f0afea8709"
+  },
+  "src/numerawis/verification/symbolic.py": {
+    "mtime": 1786446414.4136603,
+    "seen": 1786765703.453767,
+    "ast_hash": "54bbc1a90e58c03bd625f5403f68c32e",
+    "semantic_hash": "54bbc1a90e58c03bd625f5403f68c32e"
+  },
+  "tests/examples/test_examples.py": {
+    "mtime": 1786697404.411088,
+    "seen": 1786765703.453767,
+    "ast_hash": "cdfcd9e15b96802adad0e2b35ea5db46",
+    "semantic_hash": "cdfcd9e15b96802adad0e2b35ea5db46"
+  },
+  "tests/integration/test_mcp_server.py": {
+    "mtime": 1786466595.9524016,
+    "seen": 1786765703.453767,
+    "ast_hash": "3b39f135e0a05a46b4d0db095a9190bd",
+    "semantic_hash": "3b39f135e0a05a46b4d0db095a9190bd"
+  },
+  "tests/integration/test_tool_calls.py": {
+    "mtime": 1786466658.3312929,
+    "seen": 1786765703.453767,
+    "ast_hash": "e3b37ceac4286bc60bea9b44f6d68cd4",
+    "semantic_hash": "e3b37ceac4286bc60bea9b44f6d68cd4"
+  },
+  "tests/integration/test_verification_pipeline.py": {
+    "mtime": 1786466711.075089,
+    "seen": 1786765703.453767,
+    "ast_hash": "0083f834556f736004aff1849bf58e52",
+    "semantic_hash": "0083f834556f736004aff1849bf58e52"
+  },
+  "tests/unit/engines/test_matplotlib.py": {
+    "mtime": 1786681905.835978,
+    "seen": 1786765703.453767,
+    "ast_hash": "63b06ac7546e46658f4fbad9c8c557e5",
+    "semantic_hash": "63b06ac7546e46658f4fbad9c8c557e5"
+  },
+  "tests/unit/engines/test_mpmath.py": {
+    "mtime": 1786633120.0524912,
+    "seen": 1786765703.453767,
+    "ast_hash": "d2a4bf440d28073b221d8600a46d7b49",
+    "semantic_hash": "d2a4bf440d28073b221d8600a46d7b49"
+  },
+  "tests/unit/engines/test_numpy.py": {
+    "mtime": 1786632993.6381164,
+    "seen": 1786765703.453767,
+    "ast_hash": "192121889573c4202b95dad484847fe5",
+    "semantic_hash": "192121889573c4202b95dad484847fe5"
+  },
+  "tests/unit/engines/test_scipy.py": {
+    "mtime": 1786633035.0408223,
+    "seen": 1786765703.453767,
+    "ast_hash": "dd2fd7673e5e937db433b4471b42074c",
+    "semantic_hash": "dd2fd7673e5e937db433b4471b42074c"
+  },
+  "tests/unit/engines/test_statistics.py": {
+    "mtime": 1786681874.1365533,
+    "seen": 1786765703.453767,
+    "ast_hash": "dae419007aba2945910977d9bdbeac3b",
+    "semantic_hash": "dae419007aba2945910977d9bdbeac3b"
+  },
+  "tests/unit/engines/test_sympy.py": {
+    "mtime": 1786633068.493343,
+    "seen": 1786765703.453767,
+    "ast_hash": "38ca855352d49a7143fdf376bbedb959",
+    "semantic_hash": "38ca855352d49a7143fdf376bbedb959"
+  },
+  "tests/unit/engines/test_sympy_operations.py": {
+    "mtime": 1786547427.3444307,
+    "seen": 1786765703.453767,
+    "ast_hash": "d05a7a673b7b48322d90e79e5447a2b8",
+    "semantic_hash": "d05a7a673b7b48322d90e79e5447a2b8"
+  },
+  "tests/unit/engines/test_z3.py": {
+    "mtime": 1786633156.786252,
+    "seen": 1786765703.453767,
+    "ast_hash": "7a9ffd6cde73ecb414af6e3bc35420c4",
+    "semantic_hash": "7a9ffd6cde73ecb414af6e3bc35420c4"
+  },
+  "tests/unit/parsing/test_expressions.py": {
+    "mtime": 1786682009.420435,
+    "seen": 1786765703.453767,
+    "ast_hash": "d63bda160516b17fd13d10d482fe4306",
+    "semantic_hash": "d63bda160516b17fd13d10d482fe4306"
+  },
+  "tests/unit/parsing/test_latex.py": {
+    "mtime": 1786506427.171715,
+    "seen": 1786765703.453767,
+    "ast_hash": "592a5edde020e5c944e376114165fb64",
+    "semantic_hash": "592a5edde020e5c944e376114165fb64"
+  },
+  "tests/unit/parsing/test_normalization.py": {
+    "mtime": 1786504732.0630348,
+    "seen": 1786765703.453767,
+    "ast_hash": "173feed118527ee71faec58a2afb492e",
+    "semantic_hash": "173feed118527ee71faec58a2afb492e"
+  },
+  "tests/unit/test_server_registry.py": {
+    "mtime": 1786466507.9107351,
+    "seen": 1786765703.453767,
+    "ast_hash": "cef35027eca2aca26fc6265f03a46872",
+    "semantic_hash": "cef35027eca2aca26fc6265f03a46872"
+  },
+  "tests/unit/tools/test_arithmetic_tools.py": {
+    "mtime": 1786547605.9416451,
+    "seen": 1786765703.453767,
+    "ast_hash": "4749ff7ed422e11bc75a2af3dd06a46b",
+    "semantic_hash": "4749ff7ed422e11bc75a2af3dd06a46b"
+  },
+  "tests/unit/tools/test_calculus_tools.py": {
+    "mtime": 1786547505.6602528,
+    "seen": 1786765703.453767,
+    "ast_hash": "597f4c7642f8393d1fb50ad826df7d1d",
+    "semantic_hash": "597f4c7642f8393d1fb50ad826df7d1d"
+  },
+  "tests/unit/tools/test_combinatorics_tools.py": {
+    "mtime": 1786547986.2357347,
+    "seen": 1786765703.453767,
+    "ast_hash": "35a3f31b0313c0258712e3539d3d0d96",
+    "semantic_hash": "35a3f31b0313c0258712e3539d3d0d96"
+  },
+  "tests/unit/tools/test_differential_equations_tools.py": {
+    "mtime": 1786547906.9406922,
+    "seen": 1786765703.453767,
+    "ast_hash": "8472ddf39ad018d0d861b6ad98f3f742",
+    "semantic_hash": "8472ddf39ad018d0d861b6ad98f3f742"
+  },
+  "tests/unit/tools/test_equation_tools.py": {
+    "mtime": 1786547707.8813808,
+    "seen": 1786765703.453767,
+    "ast_hash": "a4520bd7d4af228da4e4a6f8830f0cfb",
+    "semantic_hash": "a4520bd7d4af228da4e4a6f8830f0cfb"
+  },
+  "tests/unit/tools/test_geometry_tools.py": {
+    "mtime": 1786548027.0051227,
+    "seen": 1786765703.453767,
+    "ast_hash": "8cbc01b9b5a3e13c43147529a7eedba0",
+    "semantic_hash": "8cbc01b9b5a3e13c43147529a7eedba0"
+  },
+  "tests/unit/tools/test_linear_algebra_tools.py": {
+    "mtime": 1786547729.1104112,
+    "seen": 1786765703.453767,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "tests/unit/tools/test_logic_tools.py": {
+    "mtime": 1786632757.8675005,
+    "seen": 1786765703.453767,
+    "ast_hash": "395e026583bd9aadfb92af71c6e8bdc7",
+    "semantic_hash": "395e026583bd9aadfb92af71c6e8bdc7"
+  },
+  "tests/unit/tools/test_number_theory_tools.py": {
+    "mtime": 1786547947.6677856,
+    "seen": 1786765703.453767,
+    "ast_hash": "a644f53d8e005440aae05cc05059d088",
+    "semantic_hash": "a644f53d8e005440aae05cc05059d088"
+  },
+  "tests/unit/tools/test_numerical_analysis_tools.py": {
+    "mtime": 1786632841.6867828,
+    "seen": 1786765703.453767,
+    "ast_hash": "204f6270a00a75695897e4ed8ed6c99a",
+    "semantic_hash": "204f6270a00a75695897e4ed8ed6c99a"
+  },
+  "tests/unit/tools/test_optimization_tools.py": {
+    "mtime": 1786547860.9553387,
+    "seen": 1786765703.453767,
+    "ast_hash": "2f1250dbed1078f232113a4bea29a6dd",
+    "semantic_hash": "2f1250dbed1078f232113a4bea29a6dd"
+  },
+  "tests/unit/tools/test_probability_tools.py": {
+    "mtime": 1786547782.4274142,
+    "seen": 1786765703.453767,
+    "ast_hash": "343047d2ccdf3fd15781dc4ed5db6e59",
+    "semantic_hash": "343047d2ccdf3fd15781dc4ed5db6e59"
+  },
+  "tests/unit/tools/test_simulation_tools.py": {
+    "mtime": 1786632713.067405,
+    "seen": 1786765703.453767,
+    "ast_hash": "b8a5a1e5af12a07991b7ada3b8a7fb0c",
+    "semantic_hash": "b8a5a1e5af12a07991b7ada3b8a7fb0c"
+  },
+  "tests/unit/tools/test_statistics_tools.py": {
+    "mtime": 1786547817.4545062,
+    "seen": 1786765703.453767,
+    "ast_hash": "b2cb0864858d0ba3e0ee00dddb42af1f",
+    "semantic_hash": "b2cb0864858d0ba3e0ee00dddb42af1f"
+  },
+  "tests/unit/tools/test_symbolic_tools.py": {
+    "mtime": 1786506967.8628075,
+    "seen": 1786765703.453767,
+    "ast_hash": "d2d6d6f922c4c8b0df2313138a7aea1d",
+    "semantic_hash": "d2d6d6f922c4c8b0df2313138a7aea1d"
+  },
+  "tests/unit/tools/test_tool_modules.py": {
+    "mtime": 1786506513.5914187,
+    "seen": 1786765703.453767,
+    "ast_hash": "7b88acde1c3f750ddd97af1ca9469bce",
+    "semantic_hash": "7b88acde1c3f750ddd97af1ca9469bce"
+  },
+  "tests/unit/tools/test_verification_tools.py": {
+    "mtime": 1786632883.0953605,
+    "seen": 1786765703.453767,
+    "ast_hash": "8de004031ea22bc375f7c632f087f5d9",
+    "semantic_hash": "8de004031ea22bc375f7c632f087f5d9"
+  },
+  "tests/unit/tools/test_visualization_tools.py": {
+    "mtime": 1786632800.3504224,
+    "seen": 1786765703.453767,
+    "ast_hash": "3425af4101330d16c26ace1bc565d1bd",
+    "semantic_hash": "3425af4101330d16c26ace1bc565d1bd"
+  },
+  "tests/unit/utils/test_logging.py": {
+    "mtime": 1786506874.9392412,
+    "seen": 1786765703.453767,
+    "ast_hash": "49c61adac3cf3bd933e32e1d4d682772",
+    "semantic_hash": "49c61adac3cf3bd933e32e1d4d682772"
+  },
+  "tests/unit/utils/test_random.py": {
+    "mtime": 1786506742.9149747,
+    "seen": 1786765703.453767,
+    "ast_hash": "e9925ebba4a58a906054044030359b2b",
+    "semantic_hash": "e9925ebba4a58a906054044030359b2b"
+  },
+  "tests/unit/utils/test_serialization.py": {
+    "mtime": 1786506798.9321513,
+    "seen": 1786765703.453767,
+    "ast_hash": "3f2e38473937f785ff11750b6cf0cd2f",
+    "semantic_hash": "3f2e38473937f785ff11750b6cf0cd2f"
+  },
+  "tests/unit/utils/test_validation.py": {
+    "mtime": 1786506681.1722045,
+    "seen": 1786765703.453767,
+    "ast_hash": "d62ac604c0d814156d2b46e370e44c4d",
+    "semantic_hash": "d62ac604c0d814156d2b46e370e44c4d"
+  },
+  "tests/unit/verification/test_verification_components.py": {
+    "mtime": 1786467040.7279062,
+    "seen": 1786765703.453767,
+    "ast_hash": "c4af00365d93e0e02b0605214f3aa066",
+    "semantic_hash": "c4af00365d93e0e02b0605214f3aa066"
+  },
+  "CHANGELOG.md": {
+    "mtime": 1786764360.97639,
+    "seen": 1786765703.453767,
+    "ast_hash": "aa39f27e6a59c896e8e5fd1306cbf146",
+    "semantic_hash": "aa39f27e6a59c896e8e5fd1306cbf146"
+  },
+  "CONTRIBUTING.md": {
+    "mtime": 1786764309.0909238,
+    "seen": 1786765703.453767,
+    "ast_hash": "518cb2858fab078ee791eecd477ebdcd",
+    "semantic_hash": "518cb2858fab078ee791eecd477ebdcd"
+  },
+  "README.md": {
+    "mtime": 1786764448.8247654,
+    "seen": 1786765703.453767,
+    "ast_hash": "6622e0cdedac6991a357a96392d1cc75",
+    "semantic_hash": "6622e0cdedac6991a357a96392d1cc75"
+  },
+  "docs/architecture.md": {
+    "mtime": 1786764263.7467105,
+    "seen": 1786765703.453767,
+    "ast_hash": "db38967de3cbdb8857273b8e9e5cb40d",
+    "semantic_hash": "db38967de3cbdb8857273b8e9e5cb40d"
+  },
+  "docs/configuration.md": {
+    "mtime": 1786764464.090868,
+    "seen": 1786765703.453767,
+    "ast_hash": "05f9e4f98ddba2043aaedb6d6972c404",
+    "semantic_hash": "05f9e4f98ddba2043aaedb6d6972c404"
+  },
+  "docs/development.md": {
+    "mtime": 1786764306.5016234,
+    "seen": 1786765703.453767,
+    "ast_hash": "6f991805986c4d2d1886f32faffd7217",
+    "semantic_hash": "6f991805986c4d2d1886f32faffd7217"
+  },
+  "docs/tools.md": {
+    "mtime": 1786764265.1187053,
+    "seen": 1786765703.453767,
+    "ast_hash": "8010587ebde9aeb1fe83a168bb051dff",
+    "semantic_hash": "8010587ebde9aeb1fe83a168bb051dff"
+  },
+  "docs/verification.md": {
+    "mtime": 1786764307.1186247,
+    "seen": 1786765703.453767,
+    "ast_hash": "97b05ea11d1788fbb4a25edd474a905c",
+    "semantic_hash": "97b05ea11d1788fbb4a25edd474a905c"
+  }
+}

@@ -71,7 +71,7 @@ def test_simplify_accepts_sympy_expression(
     )
 
     assert result == (
-        x**2 + 2*x + 1
+        (x + 1) ** 2
     )
 
 

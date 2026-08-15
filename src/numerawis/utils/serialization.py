@@ -10,6 +10,7 @@ backend-specific type.
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import json
 import math
 from collections.abc import Mapping, Sequence, Set
@@ -101,6 +102,12 @@ def to_jsonable(
         Path,
     ):
         return str(value)
+
+    if isinstance(
+        value,
+        (datetime.datetime, datetime.date),
+    ):
+        return value.isoformat()
 
     if dataclasses.is_dataclass(
         value

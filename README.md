@@ -989,16 +989,8 @@ integration validation as the project evolves.
 
 # License
 
-Numerawis is distributed under the **GNU Affero General Public License v3.0
-(AGPL-3.0)** — the strictest of the common copyleft open-source licenses.
-
-Key obligations of the AGPL-3.0 include:
-
-* any modified version that runs as a network service must offer users the
-  corresponding source code (section 13);
-* derivative works must be released under the same license (copyleft);
-* no warranty is provided;
-* liability is limited to the extent permitted by law.
+Numerawis is distributed under the GNU Affero General Public License v3.0
+(AGPL-3.0)
 
 The full license text is contained in:
 

@@ -110,6 +110,11 @@ class ParsedExpression:
         )
 
     @property
+    def original(self) -> str:
+        """Return the original source expression."""
+        return self.source
+
+    @property
     def normalized(self) -> str:
         """Return the canonical textual representation."""
         if self.metadata is not None:

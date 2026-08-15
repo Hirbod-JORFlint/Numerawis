@@ -123,8 +123,6 @@ def configure_logging(
         handler
     )
 
-    logger.propagate = False
-
     return logger
 
 

@@ -52,7 +52,7 @@ class DifferentialEquationsTool:
 
         The mathematical problem is
 
-        $$\frac{d y}{d t} = f(t,y), \qquad y(t_0)=y_0.$$
+        $$\\frac{d y}{d t} = f(t,y), \\qquad y(t_0)=y_0.$$
 
         Parameters
         ----------

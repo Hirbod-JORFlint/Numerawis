@@ -8,16 +8,16 @@ from __future__ import annotations
 
 from numerawis.server.config import ServerConfig
 from numerawis.server.errors import (
-    ConfigurationError,
-    ServerError,
+    NumerawisServerError,
+    ServerConfigurationError,
     ToolRegistrationError,
 )
 from numerawis.server.registry import ToolRegistry
 
 __all__ = [
-    "ConfigurationError",
+    "NumerawisServerError",
     "ServerConfig",
-    "ServerError",
+    "ServerConfigurationError",
     "ToolRegistry",
     "ToolRegistrationError",
 ]

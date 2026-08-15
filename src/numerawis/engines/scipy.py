@@ -186,7 +186,7 @@ class ScipyEngine:
 
         The optimization problem is
 
-        $$\min_x c^T x$$
+        $$\\min_x c^T x$$
 
         subject to optional linear equality and inequality constraints.
         """
@@ -328,7 +328,7 @@ class ScipyEngine:
 
         The problem is
 
-        $$y'(t) = f(t, y(t)), \qquad y(t_0) = y_0.$$
+        $$y'(t) = f(t, y(t)), \\qquad y(t_0) = y_0.$$
 
         Parameters
         ----------

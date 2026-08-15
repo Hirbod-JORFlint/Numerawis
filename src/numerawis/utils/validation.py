@@ -646,6 +646,16 @@ def validate_same_length(
     if len(values) < 2:
         return
 
+    if (
+        names is not None
+        and len(names) != len(values)
+    ):
+        raise ValidationError(
+            "names must have the same length as values.",
+            operation=operation,
+            parameter="names",
+        )
+
     lengths = [
         len(value)
         for value in values
@@ -665,13 +675,6 @@ def validate_same_length(
         labels = list(
             names
         )
-
-        if len(labels) != len(values):
-            raise ValidationError(
-                "names must have the same length as values.",
-                operation=operation,
-                parameter="names",
-            )
 
     details = ", ".join(
         f"{label}={length}"

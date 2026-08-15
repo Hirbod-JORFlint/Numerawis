@@ -27,7 +27,7 @@ class CombinatoricsTool:
 
         For a non-negative integer $n$,
 
-        $$n! = \prod_{k=1}^{n} k.$$
+        $$n! = \\prod_{k=1}^{n} k.$$
         """
         self._validate_nonnegative_integer(
             n,
@@ -190,7 +190,7 @@ class CombinatoricsTool:
     ) -> dict[str, Any]:
         """Compute a multinomial coefficient.
 
-        For non-negative counts $n_1,\ldots,n_k$,
+        For non-negative counts $n_1,\\ldots,n_k$,
 
         $$\\binom{n_1+\\cdots+n_k}
         {n_1,\\ldots,n_k}

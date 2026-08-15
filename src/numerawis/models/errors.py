@@ -278,6 +278,16 @@ class ValidationError(InputError):
     default_code = ErrorCode.VALIDATION_ERROR
 
 
+class ModelValidationError(ValidationError):
+    """Raised when a Numerawis model fails validation.
+
+    This error is used by parsing, registry, and verification components
+    when structured model input does not satisfy the model invariants.
+    """
+
+    default_code = ErrorCode.VALIDATION_ERROR
+
+
 class MissingParameterError(InputError):
     """Raised when a required operation parameter is absent."""
 
@@ -487,6 +497,7 @@ __all__ = [
     "InputError",
     "InternalError",
     "MissingParameterError",
+    "ModelValidationError",
     "NumerawisError",
     "NumericalError",
     "ParseError",

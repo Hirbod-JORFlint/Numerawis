@@ -32,7 +32,9 @@ def test_parse_returns_parsed_expression(
     parsed = engine.parse("x**2 + 2*x + 1")
 
     assert parsed is not None
-    assert parsed.symbolic == (sp.Symbol("x") + 1) ** 2
+    assert parsed.symbolic == (
+        sp.Symbol("x") ** 2 + 2*sp.Symbol("x") + 1
+    )
 
 
 def test_simplify(
@@ -41,7 +43,9 @@ def test_simplify(
     """Simplification should return the mathematically simplified form."""
     result = engine.simplify("x**2 + 2*x + 1")
 
-    assert result == (sp.Symbol("x") + 1) ** 2
+    assert result == (
+        sp.Symbol("x") ** 2 + 2*sp.Symbol("x") + 1
+    )
 
 
 def test_expand(

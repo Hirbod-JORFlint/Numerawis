@@ -322,7 +322,7 @@ class OptimizationTool:
 
         The objective is
 
-        $$\min_x c^T x$$
+        $$\\min_x c^T x$$
 
         subject to optional linear equality and inequality constraints.
         """

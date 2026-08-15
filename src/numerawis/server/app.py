@@ -20,7 +20,7 @@ from numerawis.server.errors import (
     ToolRegistrationError,
 )
 from numerawis.server.registry import (
-    ToolDefinition,
+    RegisteredTool,
     ToolRegistry,
 )
 from numerawis.tools import (
@@ -81,70 +81,78 @@ class NumerawisServer:
         *,
         description: str | None = None,
         replace: bool = False,
-        metadata: dict[str, Any] | None = None,
-    ) -> ToolDefinition:
+    ) -> RegisteredTool:
         """Register a callable in the internal registry and MCP server."""
-        definition = self.registry.register(
-            name,
+        if (
+            replace
+            and name in self.registry
+        ):
+            try:
+                self.registry.unregister(
+                    name
+                )
+            except KeyError:
+                pass
+
+        registered = self.registry.register(
             tool,
+            name=name,
             description=description,
-            metadata=metadata,
-            replace=replace,
         )
 
         try:
             self.mcp.add_tool(
-                definition.callable,
-                name=definition.name,
-                description=definition.description,
+                registered.function,
+                name=registered.name,
+                description=registered.description,
                 structured_output=True,
             )
         except Exception as exc:
             if not replace:
                 try:
                     self.registry.unregister(
-                        definition.name
+                        registered.name
                     )
                 except Exception:
                     pass
 
             raise ToolRegistrationError(
                 f"Unable to register MCP tool "
-                f"{definition.name!r}.",
+                f"{registered.name!r}.",
                 code="mcp_tool_registration_failed",
                 details={
-                    "tool": definition.name,
+                    "tool": registered.name,
                 },
             ) from exc
 
-        return definition
+        return registered
 
     def register_registered_tools(self) -> None:
         """Register all currently registered tools with MCP."""
-        for definition in self.registry.list_tools():
-            self._register_mcp_definition(
-                definition
+        for registered in self.registry.values():
+            self._register_mcp_tool(
+                registered
             )
 
-    def _register_mcp_definition(
+    def _register_mcp_tool(
         self,
-        definition: ToolDefinition,
+        registered: RegisteredTool,
     ) -> None:
-        """Register one internal definition with MCP."""
+        """Register one internal registration with MCP."""
         try:
             self.mcp.add_tool(
-                definition.callable,
-                name=definition.name,
-                description=definition.description,
+                registered.function,
+                name=registered.name,
+                description=registered.description,
                 structured_output=True,
             )
         except Exception as exc:
             raise ToolRegistrationError(
                 f"Unable to register MCP tool "
-                f"{definition.name!r}.",
+                f"{registered.name!r}.",
                 code="mcp_tool_registration_failed",
                 details={
-                    "tool": definition.name,
+                    "tool": registered.name,
                 },
             ) from exc
 
@@ -232,7 +240,13 @@ class NumerawisServer:
 
     def list_tools(self) -> list[dict[str, Any]]:
         """Return public Numerawis tool definitions."""
-        return self.registry.list_schemas()
+        return [
+            {
+                "name": registered.name,
+                "description": registered.description,
+            }
+            for registered in self.registry.values()
+        ]
 
     def health(self) -> dict[str, Any]:
         """Return basic server health information."""

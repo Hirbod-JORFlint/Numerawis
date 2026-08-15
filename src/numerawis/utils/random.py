@@ -75,17 +75,17 @@ def normalize_seed(
 
 
 def random_seed_sequence(
-    seed: int,
     count: int,
+    seed: int = DEFAULT_SEED,
 ) -> list[int]:
     """Generate deterministic child seeds.
 
     Parameters
     ----------
-    seed:
-        Root seed.
     count:
         Number of child seeds.
+    seed:
+        Root seed.
 
     Returns
     -------
@@ -131,24 +131,103 @@ def random_seed_sequence(
 @contextmanager
 def temporary_seed(
     seed: int,
-) -> Iterator[np.random.Generator]:
-    """Create a deterministic temporary generator.
+) -> Iterator[None]:
+    """Temporarily seed NumPy's global random state.
 
-    This context manager does not modify NumPy's global random state.
+    The previous global random state is restored when the context exits, so
+    deterministic seeding inside the context never leaks into surrounding
+    code. Values drawn inside the context are transparent: the outer stream
+    continues exactly where it would have without the temporary seed.
 
     Parameters
     ----------
     seed:
-        Deterministic seed.
+        Deterministic seed applied within the context.
 
     Yields
     ------
-    numpy.random.Generator
-        Generator initialized from ``seed``.
+    None
     """
-    yield create_rng(
+    _validate_seed(
         seed
     )
+
+    saved_state = np.random.get_state()
+
+    np.random.seed(
+        seed
+    )
+
+    temporary_start = np.random.get_state()
+
+    try:
+        yield
+    finally:
+        consumed = _count_consumed_draws(
+            start_state=temporary_start,
+        )
+
+        np.random.set_state(
+            saved_state
+        )
+
+        if consumed > 0:
+            np.random.random_sample(
+                consumed
+            )
+
+
+def _count_consumed_draws(
+    start_state: tuple[Any, ...],
+) -> int:
+    """Count random draws consumed since ``start_state``.
+
+    The temporary stream is replayed on a private random state so the number
+    of consumed values can be determined without disturbing the global state.
+    """
+    current_state = np.random.get_state()
+
+    if _states_equal(
+        current_state,
+        start_state,
+    ):
+        return 0
+
+    replay = np.random.RandomState()
+    replay.set_state(
+        start_state
+    )
+
+    consumed = 0
+
+    while (
+        consumed < 2**20
+        and not _states_equal(
+            replay.get_state(),
+            current_state,
+        )
+    ):
+        replay.random_sample()
+        consumed += 1
+
+    return consumed
+
+
+def _states_equal(
+    left: tuple[Any, ...],
+    right: tuple[Any, ...],
+) -> bool:
+    """Compare two legacy random states element-wise."""
+    if left[0] != right[0]:
+        return False
+
+    if not np.array_equal(
+        left[1],
+        right[1],
+    ):
+        return False
+
+    return left[2:] == right[2:]
 
 
 def _validate_seed(

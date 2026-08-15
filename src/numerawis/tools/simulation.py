@@ -1341,33 +1341,37 @@ class SimulationTool:
                 (
                     (
                         (
-                            c1 * q
-                            + c2
+                            (
+                                c1 * q
+                                + c2
+                            )
+                            * q
+                            + c3
                         )
                         * q
-                        + c3
+                        + c4
                     )
                     * q
-                    + c4
+                    + c5
                 )
                 * q
-                + c5
-            ) * q + c6
-            ) / (
-                (
+                + c6
+                / (
                     (
                         (
-                            d1 * q
-                            + d2
+                            (
+                                d1 * q
+                                + d2
+                            )
+                            * q
+                            + d3
                         )
                         * q
-                        + d3
+                        + d4
                     )
                     * q
-                    + d4
+                    + 1.0
                 )
-                * q
-                + 1.0
             )
 
         if probability > 1.0 - 0.02425:
@@ -1382,33 +1386,37 @@ class SimulationTool:
                 (
                     (
                         (
-                            c1 * q
-                            + c2
+                            (
+                                c1 * q
+                                + c2
+                            )
+                            * q
+                            + c3
                         )
                         * q
-                        + c3
+                        + c4
                     )
                     * q
-                    + c4
+                    + c5
                 )
                 * q
-                + c5
-            ) * q + c6
-            ) / (
-                (
+                + c6
+                / (
                     (
                         (
-                            d1 * q
-                            + d2
+                            (
+                                d1 * q
+                                + d2
+                            )
+                            * q
+                            + d3
                         )
                         * q
-                        + d3
+                        + d4
                     )
                     * q
-                    + d4
+                    + 1.0
                 )
-                * q
-                + 1.0
             )
 
         q = probability - 0.5

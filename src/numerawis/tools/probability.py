@@ -132,7 +132,7 @@ class ProbabilityTool:
     ) -> dict[str, Any]:
         """Compute binomial variance.
 
-        $$\operatorname{Var}(X)=np(1-p).$$
+        $$\\operatorname{Var}(X)=np(1-p).$$
         """
         self._validate_nonnegative_integer(n, "n")
 
@@ -250,7 +250,7 @@ class ProbabilityTool:
     ) -> dict[str, Any]:
         """Compute covariance of two discrete random variables.
 
-        $$\operatorname{Cov}(X,Y)
+        $$\\operatorname{Cov}(X,Y)
         =E[(X-E[X])(Y-E[Y])].$$
         """
         self._validate_matching_lengths(
@@ -327,7 +327,7 @@ class ProbabilityTool:
     ) -> dict[str, Any]:
         """Compute conditional probability.
 
-        $$P(A\mid B)=\frac{P(A\cap B)}{P(B)}.$$
+        $$P(A\\mid B)=\\frac{P(A\\cap B)}{P(B)}.$$
         """
         intersection_value = self.engine.coerce_value(
             intersection
