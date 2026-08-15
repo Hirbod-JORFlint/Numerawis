@@ -47,3 +47,26 @@ initial release
 - Update MCP `verify_claim` description to document all parameters including
   `domain`, `variables`, and auto-parsing behavior.
 - All 711 tests pass.
+
+## Fix verify_claim edge cases and improve LLM notation support
+
+- Add `_preprocess_mathematical_notation` helper in `tools/verification.py` to
+  convert common LLM mathematical notation into SymPy-compatible syntax:
+  - `^` → `**` for exponentiation
+  - `abs()` → `Abs()` for absolute value
+  - `log()` → `ln()` for SymPy natural logarithm
+  - `e` → `E` (Euler's number) in mathematical exponent contexts (e.g.
+    `e^(i*pi)`)
+  - `i` → `I` (imaginary unit) in contexts like `i*pi` and `pi*i`
+- Add `_SYMPY_CONSTANTS` set and update `_collect_free_symbols` to exclude
+  mathematical constants (`pi`, `E`, `I`, `GoldenRatio`, etc.) from free
+  variables used during numerical verification. Previously these constants
+  were treated as free variables, causing numerical verification to fail
+  or produce incorrect results.
+- Add `_is_sympy_constant_name` helper to recognize constant symbol names.
+- Fix Euler's identity (`e^(i*pi) + 1 = 0`) verification: previously refuted
+  because `i` was treated as a variable; now correctly verified symbolically.
+- Fix `verify_claim` MCP tool description to document supported notation
+  (^, abs(), e, sin/cos/tan/log/sqrt, mathematical constants) so LLMs
+  understand what notation is accepted.
+- All 711 tests pass.

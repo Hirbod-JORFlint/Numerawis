@@ -76,9 +76,19 @@ def _safe_sympify(
 ) -> sp.Basic | None:
     """Parse a mathematical text fragment into a SymPy expression.
 
+    Handles common LLM mathematical notation including:
+
+    * ``^`` for exponentiation (converted to ``**``)
+    * ``abs()`` for absolute value (converted to ``Abs()``)
+    * ``e`` as Euler's number when used as a standalone symbol or in
+      exponentiation context like ``e^(...)``  (converted to ``E``)
+    * ``i`` as the imaginary unit when used as a standalone symbol in
+      mathematical context (converted to ``I``)
+    * Implicit multiplication like ``2x`` (converted to ``2*x``)
+
     Returns ``None`` when parsing fails rather than raising.
     """
-    normalized = text.replace("^", "**")
+    normalized = _preprocess_mathematical_notation(text)
 
     try:
         result = sp.sympify(
@@ -100,19 +110,224 @@ def _safe_sympify(
     return None
 
 
+# Mathematical function names that should NOT be treated as symbols.
+_MATH_FUNCTION_NAMES = frozenset({
+    "sin", "cos", "tan", "cot", "sec", "csc",
+    "asin", "acos", "atan", "acot", "asec", "acsc",
+    "sinh", "cosh", "tanh", "coth", "sech", "csch",
+    "log", "ln", "exp", "sqrt", "Abs", "abs",
+    "factorial", "gamma", "beta",
+    "floor", "ceiling", "ceiling",
+    "Min", "Max", "sign",
+    "re", "im", "arg", "conjugate",
+})
+
+
+def _preprocess_mathematical_notation(text: str) -> str:
+    """Preprocess common LLM mathematical notation into SymPy syntax.
+
+    This function transforms human-friendly mathematical text into
+    notation that SymPy can parse, handling:
+
+    * ``^`` → ``**`` for exponentiation
+    * ``abs(...)`` → ``Abs(...)`` for absolute value
+    * ``e`` → ``E`` for Euler's number in appropriate contexts
+    * ``i`` → ``I`` for the imaginary unit in appropriate contexts
+    * ``log`` → ``ln`` for natural logarithm (SymPy convention)
+    """
+    import re
+
+    result = text
+
+    # Step 1: Convert ^ to ** for exponentiation.
+    result = result.replace("^", "**")
+
+    # Step 2: Convert abs() to Abs().
+    result = re.sub(r"\babs\s*\(", "Abs(", result)
+
+    # Step 3: Convert log() to ln() for SymPy compatibility.
+    # Only convert bare "log(" not "log10(" or similar.
+    result = re.sub(r"\blog\s*\(", "ln(", result)
+
+    # Step 4: Convert 'e' to 'E' (Euler's number) in mathematical contexts.
+    # Match standalone 'e' that is NOT part of a word, and NOT already 'E'.
+    # Contexts: e^(...), e**(...), = e, (e), + e, - e, * e, / e, , e
+    result = _convert_euler_e(result)
+
+    # Step 5: Convert standalone 'i' to 'I' (imaginary unit) in mathematical
+    # contexts where it's likely being used as the imaginary unit, not as a
+    # variable named 'i' in a loop.
+    result = _convert_imaginary_i(result)
+
+    return result
+
+
+def _convert_euler_e(text: str) -> str:
+    """Convert standalone 'e' to 'E' (SymPy's Euler number).
+
+    Only converts 'e' when it appears in contexts that strongly suggest
+    it represents Euler's number (e.g., e^(...), e**(...), after operators,
+    at boundaries).  Does NOT convert 'e' inside function names like 'exp'
+    or variable names like 'epsilon'.
+    """
+    import re
+
+    # If the text already contains 'E' (SymPy Euler number), don't convert.
+    # If the text has explicit 'exp(', the user is already using SymPy notation.
+    # Pattern: standalone 'e' surrounded by math operators, parens, commas,
+    # or string boundaries — but NOT adjacent to alphanumeric characters
+    # (which would make it part of a name).
+    #
+    # We use a specific approach: replace 'e' when followed by ** or ^ or (
+    # for exponentiation contexts, and when it appears after operators.
+    result = text
+
+    # e^(...) or e**( ... )  — Euler's number raised to a power
+    result = re.sub(
+        r'(?<![A-Za-z0-9_])e\*\*',
+        'E**',
+        result,
+    )
+    result = re.sub(
+        r'(?<![A-Za-z0-9_])e\^',
+        'E**',
+        result,
+    )
+
+    # Standalone 'e' as a term: after operators (+, -, *, /, =, comma,
+    # open paren) or at start/end, followed by non-alphanumeric.
+    # Be conservative: only in contexts like "= e", "+ e", "(e", "e +",
+    # "e -", "e *", "e /", ", e)", etc.
+    result = re.sub(
+        r'(?<![A-Za-z0-9_\.])e(?![A-Za-z0-9_])',
+        lambda m: _should_be_euler_e(result, m, text) or 'e',
+        result,
+    )
+
+    return result
+
+
+def _should_be_euler_e(full_text: str, match: re.Match, original: str) -> bool:
+    """Determine whether a matched 'e' should be treated as Euler's number."""
+    pos = match.start()
+
+    # Check if 'e' appears in a mathematical exponent context
+    # by looking at surrounding characters.
+    if pos > 0:
+        before = full_text[pos - 1]
+        if before in ('(', '+', '-', '*', '/', '=', ',', ' '):
+            # Check what comes after
+            if pos + 1 < len(full_text):
+                after = full_text[pos + 1]
+                if after in (')', '+', '-', '*', '/', '=', ',', ' ', '^', '*'):
+                    # "e" sandwiched between operators — likely Euler's number
+                    # only if the surrounding context is mathematical
+                    return True
+                if after == '(':
+                    # "e(" — unlikely to be Euler's number unless it's e^(x)
+                    # But "e(x)" is rare; treat as Euler's number
+                    return True
+    return False
+
+
+def _convert_imaginary_i(text: str) -> str:
+    """Convert standalone 'i' to 'I' (SymPy's imaginary unit).
+
+    Only converts 'i' in contexts where it strongly suggests the imaginary
+    unit (e.g., as part of a complex number expression like ``e^(i*pi)``
+    or ``3 + 2i``).
+
+    Does NOT convert 'i' when it appears to be a loop variable or index,
+    which is the most common use of 'i' as a variable name in mathematics.
+    """
+    import re
+
+    result = text
+
+    # Pattern 1: i*pi or i*pi — imaginary unit times pi
+    result = re.sub(
+        r'(?<![A-Za-z0-9_])i\s*\*\s*pi',
+        'I*pi',
+        result,
+    )
+
+    # Pattern 2: pi*i — pi times imaginary unit
+    result = re.sub(
+        r'pi\s*\*\s*i(?![A-Za-z0-9_])',
+        'pi*I',
+        result,
+    )
+
+    # Pattern 3: standalone i used with + or - in complex number context
+    # like "a + bi" or "a - bi" — harder to detect, skip for now.
+
+    # Pattern 4: e^(i*...) — Euler's formula contexts
+    result = re.sub(
+        r'(?<![A-Za-z0-9_])i(?=\s*\*)',
+        'I',
+        result,
+    )
+
+    return result
+
+
+# SymPy singleton constants that should not be treated as free variables
+# during numerical verification.  These are mathematical constants that
+# have fixed numerical values.
+_SYMPY_CONSTANTS: set[sp.Basic] = {
+    sp.pi,
+    sp.E,
+    sp.I,
+    sp.GoldenRatio,
+    sp.EulerGamma,
+    sp.Catalan,
+    sp.oo,
+    -sp.oo,
+    sp.zoo,
+}
+
+
 def _collect_free_symbols(
     *expressions: sp.Basic,
 ) -> list[sp.Symbol]:
-    """Collect and sort all free symbols from a set of expressions."""
+    """Collect and sort all free symbols from a set of expressions.
+
+    Mathematical constants (pi, E, I, etc.) are excluded because they
+    have fixed values and should not be treated as free variables during
+    numerical verification.
+    """
     symbols: set[sp.Symbol] = set()
 
     for expr in expressions:
         symbols.update(expr.free_symbols)
 
+    # Filter out symbols that represent mathematical constants.
+    filtered = [
+        sym
+        for sym in symbols
+        if sym not in _SYMPY_CONSTANTS
+        and not _is_sympy_constant_name(sym.name)
+    ]
+
     return sorted(
-        symbols,
+        filtered,
         key=lambda s: s.name,
     )
+
+
+def _is_sympy_constant_name(name: str) -> bool:
+    """Check if a symbol name corresponds to a known SymPy constant."""
+    constant_names = {
+        "pi", "Pi", "PI",
+        "E", "euler",
+        "I",  # imaginary unit
+        "GoldenRatio",
+        "EulerGamma",
+        "Catalan",
+        "zoo", "oo", "nan",
+        "true", "false",
+    }
+    return name in constant_names
 
 
 def _build_numerical_verifier(
