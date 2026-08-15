@@ -1665,3 +1665,82 @@ class SimulationTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: SimulationTool | None = None
+
+
+def get_simulation_tool() -> SimulationTool:
+    """Return the lazily initialized default simulation tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = SimulationTool()
+
+    return _default_tool
+
+
+def monte_carlo_mean(
+    function: Callable[[Random], float],
+    samples: int,
+    *,
+    seed: int | None = 0,
+    confidence: float = 0.95,
+) -> dict[str, Any]:
+    """Estimate an expectation using Monte Carlo sampling."""
+    return get_simulation_tool().monte_carlo_mean(
+        function,
+        samples,
+        seed=seed,
+        confidence=confidence,
+    )
+
+
+def monte_carlo_integral(
+    function: Callable[[float], float],
+    lower: float,
+    upper: float,
+    samples: int,
+    *,
+    seed: int | None = 0,
+    confidence: float = 0.95,
+) -> dict[str, Any]:
+    """Estimate a definite integral by Monte Carlo."""
+    return get_simulation_tool().monte_carlo_integral(
+        function,
+        lower,
+        upper,
+        samples,
+        seed=seed,
+        confidence=confidence,
+    )
+
+
+def bootstrap_mean(
+    observations: Sequence[float],
+    resamples: int,
+    *,
+    seed: int | None = 0,
+    confidence: float = 0.95,
+) -> dict[str, Any]:
+    """Estimate uncertainty of a sample mean using bootstrap resampling."""
+    return get_simulation_tool().bootstrap_mean(
+        observations,
+        resamples,
+        seed=seed,
+        confidence=confidence,
+    )
+
+
+__all__ = [
+    "SimulationTool",
+    "bootstrap_mean",
+    "get_simulation_tool",
+    "monte_carlo_integral",
+    "monte_carlo_mean",
+]

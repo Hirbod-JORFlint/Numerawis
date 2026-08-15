@@ -1744,6 +1744,19 @@ class NumericalAnalysisTools:
 # ----------------------------------------------------------------------
 
 
+_default_tool: NumericalAnalysisTools | None = None
+
+
+def get_numerical_analysis_tool() -> NumericalAnalysisTools:
+    """Return the lazily initialized default numerical-analysis tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = NumericalAnalysisTools()
+
+    return _default_tool
+
+
 def differentiate(
     function: ScalarFunction,
     x: float,
@@ -1854,6 +1867,7 @@ __all__ = [
     "convergence_analysis",
     "differentiate",
     "find_root",
+    "get_numerical_analysis_tool",
     "integrate",
     "interpolate",
     "richardson_extrapolation",

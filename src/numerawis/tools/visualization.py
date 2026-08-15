@@ -531,6 +531,19 @@ class VisualizationTools:
         return array
 
 
+_default_tool: VisualizationTools | None = None
+
+
+def get_visualization_tool() -> VisualizationTools:
+    """Return the lazily initialized default visualization tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = VisualizationTools()
+
+    return _default_tool
+
+
 def plot_function(
     x: Sequence[float] | np.ndarray,
     y: Sequence[float] | np.ndarray,
@@ -636,6 +649,7 @@ def plot_convergence(
 __all__ = [
     "VisualizationTools",
     "compare_series",
+    "get_visualization_tool",
     "plot_convergence",
     "plot_error",
     "plot_function",

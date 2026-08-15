@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from numerawis.tools.arithmetic import (
     add,
+    calculate,
     divide,
     multiply,
     subtract,
@@ -25,6 +26,7 @@ from numerawis.tools.verification import (
 __all__ = [
     "VerificationTool",
     "add",
+    "calculate",
     "divide",
     "get_verification_tool",
     "multiply",

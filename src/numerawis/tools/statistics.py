@@ -389,3 +389,58 @@ class StatisticsTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: StatisticsTool | None = None
+
+
+def get_statistics_tool() -> StatisticsTool:
+    """Return the lazily initialized default statistics tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = StatisticsTool()
+
+    return _default_tool
+
+
+def mean(values: Sequence[float]) -> dict[str, Any]:
+    """Compute the arithmetic mean."""
+    return get_statistics_tool().mean(values)
+
+
+def variance(
+    values: Sequence[float],
+    *,
+    sample: bool = True,
+) -> dict[str, Any]:
+    """Compute population or sample variance."""
+    return get_statistics_tool().variance(values, sample=sample)
+
+
+def correlation(
+    x: Sequence[float],
+    y: Sequence[float],
+) -> dict[str, Any]:
+    """Compute Pearson correlation."""
+    return get_statistics_tool().correlation(x, y)
+
+
+def summary(values: Sequence[float]) -> dict[str, Any]:
+    """Compute a compact descriptive-statistics summary."""
+    return get_statistics_tool().summary(values)
+
+
+__all__ = [
+    "StatisticsTool",
+    "correlation",
+    "get_statistics_tool",
+    "mean",
+    "summary",
+    "variance",
+]

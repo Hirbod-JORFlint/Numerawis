@@ -818,3 +818,45 @@ class CombinatoricsTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: CombinatoricsTool | None = None
+
+
+def get_combinatorics_tool() -> CombinatoricsTool:
+    """Return the lazily initialized default combinatorics tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = CombinatoricsTool()
+
+    return _default_tool
+
+
+def factorial(n: int) -> dict[str, Any]:
+    """Compute the factorial n!."""
+    return get_combinatorics_tool().factorial(n)
+
+
+def permutations(n: int, r: int | None = None) -> dict[str, Any]:
+    """Count ordered selections from n distinct objects."""
+    return get_combinatorics_tool().permutations(n, r)
+
+
+def combinations(n: int, r: int) -> dict[str, Any]:
+    """Count unordered selections from n distinct objects."""
+    return get_combinatorics_tool().combinations(n, r)
+
+
+__all__ = [
+    "CombinatoricsTool",
+    "combinations",
+    "factorial",
+    "get_combinatorics_tool",
+    "permutations",
+]

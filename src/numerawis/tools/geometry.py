@@ -1010,3 +1010,58 @@ def radians(degrees_value: float) -> float:
 def _isfinite(value: float) -> bool:
     """Return whether a scalar is finite."""
     return value == value and abs(value) != float("inf")
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: GeometryTool | None = None
+
+
+def get_geometry_tool() -> GeometryTool:
+    """Return the lazily initialized default geometry tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = GeometryTool()
+
+    return _default_tool
+
+
+def distance(
+    point_a: Sequence[float],
+    point_b: Sequence[float],
+) -> dict[str, Any]:
+    """Compute Euclidean distance between two points."""
+    return get_geometry_tool().distance(point_a, point_b)
+
+
+def triangle_area(
+    point_a: Sequence[float],
+    point_b: Sequence[float],
+    point_c: Sequence[float],
+) -> dict[str, Any]:
+    """Compute the area of a triangle."""
+    return get_geometry_tool().triangle_area(point_a, point_b, point_c)
+
+
+def circle(radius: float) -> dict[str, Any]:
+    """Return circumference and area of a circle."""
+    return get_geometry_tool().circle(radius)
+
+
+def sphere(radius: float) -> dict[str, Any]:
+    """Return surface area and volume of a sphere."""
+    return get_geometry_tool().sphere(radius)
+
+
+__all__ = [
+    "GeometryTool",
+    "circle",
+    "distance",
+    "get_geometry_tool",
+    "sphere",
+    "triangle_area",
+]

@@ -623,3 +623,57 @@ class NumberTheoryTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: NumberTheoryTool | None = None
+
+
+def get_number_theory_tool() -> NumberTheoryTool:
+    """Return the lazily initialized default number-theory tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = NumberTheoryTool()
+
+    return _default_tool
+
+
+def gcd(a: int, b: int) -> dict[str, Any]:
+    """Compute the greatest common divisor."""
+    return get_number_theory_tool().gcd(a, b)
+
+
+def lcm(a: int, b: int) -> dict[str, Any]:
+    """Compute the least common multiple."""
+    return get_number_theory_tool().lcm(a, b)
+
+
+def is_prime(n: int) -> dict[str, Any]:
+    """Determine whether an integer is prime."""
+    return get_number_theory_tool().is_prime(n)
+
+
+def prime_factors(n: int) -> dict[str, Any]:
+    """Return the prime factorization of an integer."""
+    return get_number_theory_tool().prime_factors(n)
+
+
+def modular_power(base: int, exponent: int, modulus: int) -> dict[str, Any]:
+    """Compute modular exponentiation."""
+    return get_number_theory_tool().modular_power(base, exponent, modulus)
+
+
+__all__ = [
+    "NumberTheoryTool",
+    "gcd",
+    "get_number_theory_tool",
+    "is_prime",
+    "lcm",
+    "modular_power",
+    "prime_factors",
+]
