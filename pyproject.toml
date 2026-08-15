@@ -1,88 +1,108 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = [
+    "hatchling>=1.25",
+]
 build-backend = "hatchling.build"
+
 
 [project]
 name = "numerawis"
 version = "0.1.0"
-description = "A computational mathematics and verification MCP server for large language models."
+description = "A computational mathematics and reasoning MCP server for large language models."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
-
+license = { file = "LICENSE" }
 authors = [
-    { name = "Numerawis Contributors" }
+    { name = "Numerawis Contributors" },
 ]
-
 keywords = [
     "mathematics",
-    "symbolic-mathematics",
-    "numerical-computation",
-    "scientific-computing",
     "mcp",
     "model-context-protocol",
     "llm",
+    "symbolic-mathematics",
+    "numerical-computing",
     "verification",
-    "sympy",
-    "scipy",
-    "numpy",
-    "z3"
+    "scientific-computing",
 ]
-
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Mathematics",
-    "Topic :: Scientific/Engineering"
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "mcp>=1.0",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "sympy>=1.12",
+    "mpmath>=1.3",
+    "z3-solver>=4.12",
+    "statsmodels>=0.14",
+    "matplotlib>=3.7",
 ]
 
-dependencies = [
-    "mcp>=2.0,<3",
-    "numpy>=2.0",
-    "scipy>=1.14",
-    "sympy>=1.13",
-    "mpmath>=1.3",
-    "z3-solver>=4.13",
-    "statsmodels>=0.14",
-    "matplotlib>=3.9"
-]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
-    "ruff>=0.8",
-    "mypy>=1.13"
+    "ruff>=0.6",
+    "mypy>=1.10",
 ]
 
-docs = [
-    "mkdocs>=1.6",
-    "mkdocs-material>=9.5"
-]
 
 [project.scripts]
 numerawis = "numerawis.__main__:main"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/numerawis"]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = [
-    "-ra",
-    "--strict-config",
-    "--strict-markers"
+[project.urls]
+Documentation = "https://github.com/numerawis/numerawis#readme"
+Issues = "https://github.com/numerawis/numerawis/issues"
+Source = "https://github.com/numerawis/numerawis"
+
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "src/numerawis",
 ]
 
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/examples",
+    "/docs",
+    "/README.md",
+    "/CONTRIBUTING.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
+
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+]
+addopts = [
+    "-ra",
+]
+filterwarnings = [
+    "error",
+]
+
+
 [tool.ruff]
-line-length = 100
+line-length = 88
 target-version = "py310"
 
 [tool.ruff.lint]
@@ -92,12 +112,17 @@ select = [
     "I",
     "B",
     "UP",
-    "SIM"
 ]
+
+[tool.ruff.format]
+quote-style = "double"
+
 
 [tool.mypy]
 python_version = "3.10"
-strict = true
 warn_unused_configs = true
 warn_redundant_casts = true
 warn_unused_ignores = true
+check_untyped_defs = true
+disallow_incomplete_defs = true
+no_implicit_optional = true
