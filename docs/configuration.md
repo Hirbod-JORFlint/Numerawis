@@ -735,14 +735,22 @@ Numerawis engines
 The LLM should normally interact with operations such as:
 
 ```text
-solve_equation()
-differentiate()
-integrate()
+calculate(), add(), subtract(), multiply(), divide()
+simplify(), expand(), factor(), substitute()
+differentiate(), integrate(), limit(), series()
+solve_equation(), solve_ode()
 eigenvalues()
-sample_distribution()
+sample_distribution(), bayes_theorem()
+statistics_mean(), statistics_variance(), statistics_correlation(), summary()
 optimize()
-solve_ode()
+gcd(), lcm(), is_prime(), prime_factors(), modular_power()
+factorial(), permutations(), combinations()
+distance(), triangle_area(), circle_properties(), sphere_properties()
+monte_carlo_integral(), bootstrap_mean()
 check_sat()
+numerical_differentiate(), numerical_integrate(), find_root()
+interpolate(), condition_number(), stability_analysis()
+plot_function(), plot_scatter(), plot_histogram(), verify_claim()
 ```
 
 rather than directly invoking backend adapters.

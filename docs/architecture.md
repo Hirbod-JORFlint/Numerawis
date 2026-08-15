@@ -154,6 +154,7 @@ tools/
 ├── visualization.py
 ├── numerical_analysis.py
 └── verification.py
+└── mcp_wrappers.py
 
 A tool should answer a mathematical request without requiring the caller to
 understand which backend library performs the computation.

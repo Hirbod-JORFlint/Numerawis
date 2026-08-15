@@ -42,7 +42,6 @@ from numerawis.tools import (
     expand,
     factorial,
     factor,
-    find_root,
     gcd,
     distance,
     interpolate,
@@ -50,12 +49,8 @@ from numerawis.tools import (
     lcm,
     mean,
     modular_power,
-    monte_carlo_integral,
     monte_carlo_mean,
     multiply,
-    numerical_differentiate,
-    numerical_integrate,
-    optimize,
     permutations,
     plot_convergence,
     plot_error,
@@ -70,7 +65,6 @@ from numerawis.tools import (
     sample_distribution,
     simplify,
     solve_equation,
-    solve_ode,
     sphere,
     stability_analysis,
     statistics_variance,
@@ -79,6 +73,14 @@ from numerawis.tools import (
     summary,
     triangle_area,
     verify_claim,
+)
+from numerawis.tools.mcp_wrappers import (
+    find_root as mcp_find_root,
+    monte_carlo_integral as mcp_monte_carlo_integral,
+    numerical_differentiate as mcp_numerical_differentiate,
+    numerical_integrate as mcp_numerical_integrate,
+    optimize as mcp_optimize,
+    solve_ode as mcp_solve_ode,
 )
 
 
@@ -388,18 +390,21 @@ class NumerawisServer:
             ),
             (
                 "solve_ode",
-                solve_ode,
+                mcp_solve_ode,
                 (
                     "Solve an ordinary differential equation (ODE) given as a "
-                    "string expression. Supports symbolic solving and numerical "
-                    "trajectory evaluation. "
-                    "Parameters: equation (str) – the ODE expression; "
-                    "variable (str) – the dependent variable; "
-                    "independent_variable (str, optional) – independent variable "
-                    "defaults to 'x'; initial_conditions (dict, optional) – "
-                    "initial values; t_span (tuple, optional) – integration "
-                    "interval for numerical solving; t_eval (list, optional) – "
-                    "specific evaluation points. "
+                    "string expression. "
+                    "Parameters: expression (str) – the ODE right-hand side "
+                    "expression, e.g. '-y' for dy/dt = -y; "
+                    "independent_variable (str) – independent variable name, "
+                    "e.g. 't'; dependent_variable (str) – dependent variable "
+                    "name, e.g. 'y'; t_span (list[float]) – integration "
+                    "interval [t_start, t_end]; initial_state (list[float]) – "
+                    "initial state vector; method (str, optional, default "
+                    "'RK45') – integration method; t_eval (list[float], "
+                    "optional) – output times; relative_tolerance (float, "
+                    "optional, default 1e-6); absolute_tolerance (float, "
+                    "optional, default 1e-9). "
                     "Returns the solution as a structured result."
                 ),
             ),
@@ -497,16 +502,17 @@ class NumerawisServer:
             # ------------------------------------------------------------------
             (
                 "optimize",
-                optimize,
+                mcp_optimize,
                 (
-                    "Minimize or maximize a mathematical objective function. "
-                    "Supports bounded and unbounded optimization, scalar and "
-                    "vector objectives, and various optimization methods. "
+                    "Minimize a mathematical expression using numerical "
+                    "optimization. "
                     "Parameters: expression (str) – the objective expression to "
-                    "minimize; variable (str) – the optimization variable; "
-                    "bounds (dict, optional) – variable bounds, e.g. "
-                    "{'x': [-5, 5]}; method (str, optional) – optimization "
-                    "method. "
+                    "minimize, e.g. '(x - 3)**2 + 1'; variable (str) – the "
+                    "optimization variable; initial_guess (list[float]) – "
+                    "initial parameter vector; method (str, optional) – "
+                    "optimization method; lower_bound (float, optional) – "
+                    "lower bound; upper_bound (float, optional) – upper "
+                    "bound. "
                     "Returns the optimal value, optimal point, and convergence "
                     "info as a structured result."
                 ),
@@ -663,14 +669,15 @@ class NumerawisServer:
             ),
             (
                 "monte_carlo_integral",
-                monte_carlo_integral,
+                mcp_monte_carlo_integral,
                 (
                     "Estimate a definite integral using Monte Carlo sampling. "
-                    "Parameters: expression (str) – integrand expression; "
-                    "variable (str) – integration variable; "
+                    "Parameters: expression (str) – integrand expression, e.g. "
+                    "'x**2'; variable (str) – integration variable; "
                     "lower (float) – lower bound; upper (float) – upper bound; "
-                    "n_samples (int) – number of samples; "
-                    "seed (int, optional) – random seed for reproducibility. "
+                    "n_samples (int, optional, default 10000) – number of "
+                    "samples; seed (int, optional) – random seed for "
+                    "reproducibility. "
                     "Returns the estimated integral and standard error as a "
                     "structured result."
                 ),
@@ -710,12 +717,12 @@ class NumerawisServer:
             # ------------------------------------------------------------------
             (
                 "numerical_differentiate",
-                numerical_differentiate,
+                mcp_numerical_differentiate,
                 (
                     "Approximate the derivative of a function at a point using "
                     "finite differences. "
-                    "Parameters: expression (str) – the function expression; "
-                    "variable (str) – differentiation variable; "
+                    "Parameters: expression (str) – the function expression, "
+                    "e.g. 'sin(x)'; variable (str) – differentiation variable; "
                     "point (float) – evaluation point; "
                     "order (int, optional, default 1) – derivative order; "
                     "step (float, optional) – finite difference step size. "
@@ -725,28 +732,30 @@ class NumerawisServer:
             ),
             (
                 "numerical_integrate",
-                numerical_integrate,
+                mcp_numerical_integrate,
                 (
                     "Approximate a definite integral numerically using "
                     "composite methods (e.g. trapezoidal rule). "
-                    "Parameters: expression (str) – integrand expression; "
-                    "variable (str) – integration variable; "
+                    "Parameters: expression (str) – integrand expression, e.g. "
+                    "'x**2'; variable (str) – integration variable; "
                     "lower (float) – lower bound; upper (float) – upper bound; "
-                    "steps (int, optional) – number of subintervals. "
+                    "steps (int, optional, default 1000) – number of "
+                    "subintervals. "
                     "Returns the numerical integral with error estimate as a "
                     "structured result."
                 ),
             ),
             (
                 "find_root",
-                find_root,
+                mcp_find_root,
                 (
                     "Find a root of a function numerically near an initial "
                     "guess. "
-                    "Parameters: expression (str) – function expression; "
-                    "variable (str) – variable; "
+                    "Parameters: expression (str) – function expression, e.g. "
+                    "'x**2 - 4'; variable (str) – variable; "
                     "initial_guess (float) – starting point for root finding; "
-                    "tolerance (float, optional) – convergence tolerance. "
+                    "tolerance (float, optional, default 1e-10) – convergence "
+                    "tolerance. "
                     "Returns the root and convergence info as a structured "
                     "result."
                 ),

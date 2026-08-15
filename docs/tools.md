@@ -1164,21 +1164,153 @@ symbolic                simplify, expand, factor, substitute,
 calculus                differentiate, integrate, limit, series
 equations               solve_equation
 linear_algebra          eigenvalues
-probability             sample_distribution
+probability             sample_distribution, bayes_theorem
+statistics              mean, variance, correlation, summary
 optimization            optimize
 differential_equations  solve_ode
+number_theory           gcd, lcm, is_prime, prime_factors, modular_power
+combinatorics           factorial, permutations, combinations
+geometry                distance, triangle_area, circle, sphere
+simulation              monte_carlo_mean, monte_carlo_integral, bootstrap_mean
 logic                   check_sat
+numerical_analysis      differentiate, integrate, find_root, interpolate,
+                        condition_number, stability_analysis,
+                        richardson_extrapolation
+visualization           plot_function, plot_scatter, plot_histogram,
+                        plot_lines, plot_heatmap, compare_series,
+                        plot_error, plot_convergence
 verification            verify_claim
 ```
 
-The top-level `numerawis.tools` package re-exports a minimal set for
-convenience:
+The top-level `numerawis.tools` package re-exports all module-level
+wrappers for convenience:
 
 ```text
-from numerawis.tools import add, subtract, multiply, divide, verify_claim
+from numerawis.tools import (
+    add, subtract, multiply, divide, calculate,
+    simplify, expand, factor, substitute,
+    calculus_differentiate, calculus_integrate, calculus_limit, calculus_series,
+    solve_equation, eigenvalues, bayes_theorem, sample_distribution,
+    statistics_mean, statistics_variance, statistics_correlation, summary,
+    optimize, gcd, lcm, is_prime, prime_factors, modular_power,
+    factorial, permutations, combinations,
+    distance, triangle_area, circle, sphere,
+    monte_carlo_mean, monte_carlo_integral, bootstrap_mean,
+    check_sat,
+    numerical_differentiate, numerical_integrate, find_root, interpolate,
+    condition_number, stability_analysis, richardson_extrapolation,
+    plot_function, plot_scatter, plot_histogram, plot_lines, plot_heatmap,
+    compare_series, plot_error, plot_convergence,
+    verify_claim,
+)
 ```
 
-## 40. Summary
+## 40. MCP Wrappers
+
+The `mcp_wrappers/` module provides MCP-compatible wrapper functions for
+tools whose underlying implementations accept `Callable` parameters.
+
+The MCP protocol requires JSON-serializable parameter types. Tools such as
+`solve_ode`, `optimize`, `monte_carlo_integral`, `find_root`,
+`numerical_differentiate`, and `numerical_integrate` accept Python
+`Callable` objects that cannot be serialized to JSON Schema.
+
+The `mcp_wrappers` module bridges this gap by accepting string expressions
+instead of callables:
+
+```text
+LLM request (string expression)
+        │
+        ▼
+mcp_wrappers function
+        │
+        ▼
+SymPy expression parser
+        │
+        ▼
+callable function
+        │
+        ▼
+underlying tool (e.g. DifferentialEquationsTool)
+        │
+        ▼
+structured result
+```
+
+For example, instead of requiring a callable `f(t, y)`, the
+`solve_ode` MCP wrapper accepts:
+
+```text
+solve_ode(
+    expression="-y",
+    independent_variable="t",
+    dependent_variable="y",
+    t_span=[0, 10],
+    initial_state=[1.0],
+)
+```
+
+The wrapper internally converts the expression string into a callable
+function and delegates to the underlying tool.
+
+The available MCP wrappers are:
+
+```text
+solve_ode              ODE right-hand side as expression string
+optimize               objective function as expression string
+monte_carlo_integral   integrand as expression string
+find_root              function as expression string
+numerical_differentiate function as expression string
+numerical_integrate    integrand as expression string
+```
+
+## 41. MCP Tool Registration
+
+The server layer registers all mathematical tools as MCP tools with
+descriptive parameter documentation.
+
+The registration happens in `server/app.py` inside
+`_register_builtin_tools()`. Each tool is registered with:
+
+* a unique MCP tool name;
+* the corresponding function callable;
+* a comprehensive description explaining the mathematical operation,
+  its parameters, and return value.
+
+Tools that accept only JSON-serializable types (strings, numbers, lists,
+booleans) are registered directly. Tools that require `Callable` or
+`ndarray` parameters are wrapped through `mcp_wrappers` to provide
+MCP-compatible interfaces.
+
+The current MCP tool set covers 54 tools across all mathematical
+domains:
+
+```text
+Arithmetic:            calculate, add, subtract, multiply, divide
+Symbolic:              simplify, expand, factor, substitute
+Calculus:              differentiate, integrate, limit, series
+Equations:             solve_equation, solve_ode
+Linear Algebra:        eigenvalues
+Probability:           sample_distribution, bayes_theorem
+Statistics:            statistics_mean, statistics_variance,
+                       statistics_correlation, statistics_summary
+Optimization:          optimize
+Number Theory:         gcd, lcm, is_prime, prime_factors, modular_power
+Combinatorics:         factorial, permutations, combinations
+Geometry:              distance, triangle_area, circle_properties,
+                       sphere_properties
+Simulation:            monte_carlo_integral, bootstrap_mean
+Logic:                 check_sat
+Numerical Analysis:    numerical_differentiate, numerical_integrate,
+                       find_root, interpolate, condition_number,
+                       stability_analysis, richardson_extrapolation
+Visualization:         plot_function, plot_scatter, plot_histogram,
+                       plot_lines, plot_heatmap, compare_series,
+                       plot_error, plot_convergence
+Verification:          verify_claim
+```
+
+## 42. Summary
 
 The Numerawis tool layer provides the mathematical interface through which an
 LLM interacts with the computational environment.

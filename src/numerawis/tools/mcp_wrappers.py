@@ -1,0 +1,432 @@
+"""MCP-compatible wrappers for tools that accept Callable parameters.
+
+These wrappers convert string mathematical expressions into callable
+functions, enabling tools that originally require ``Callable`` parameters
+to be exposed through the MCP interface where only JSON-serializable
+types are available.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+
+from numerawis.engines import SympyEngine
+
+_sympy_engine: SympyEngine | None = None
+
+
+def _get_sympy_engine() -> SympyEngine:
+    """Return the lazily initialized SymPy engine."""
+    global _sympy_engine
+    if _sympy_engine is None:
+        _sympy_engine = SympyEngine()
+    return _sympy_engine
+
+
+def _expression_to_callable(
+    expression: str,
+    variable: str,
+) -> Any:
+    """Convert a string expression to a numpy-callable function.
+
+    Parameters
+    ----------
+    expression:
+        Mathematical expression string, e.g. ``'x**2 + 1'``.
+    variable:
+        The independent variable name.
+
+    Returns
+    -------
+    A callable suitable for numerical evaluation.
+    """
+    engine = _get_sympy_engine()
+    parsed = engine.parse(expression)
+    sym_var = engine.coerce_symbol(variable)
+    sympy_expr = parsed.symbolic
+
+    def _func(x: float) -> float:
+        return float(sympy_expr.subs({sym_var: x}))
+
+    return _func
+
+
+def _expression_to_multivar_callable(
+    expression: str,
+    variables: list[str],
+) -> Any:
+    """Convert a string expression to a multivariable callable.
+
+    Parameters
+    ----------
+    expression:
+        Mathematical expression string, e.g. ``'x**2 + y**2'``.
+    variables:
+        List of variable names.
+
+    Returns
+    -------
+    A callable that takes a numpy array and returns a float.
+    """
+    engine = _get_sympy_engine()
+    parsed = engine.parse(expression)
+    sympy_vars = [engine.coerce_symbol(v) for v in variables]
+    sympy_expr = parsed.symbolic
+
+    def _func(params: Any) -> float:
+        subs = {
+            sv: float(p)
+            for sv, p in zip(sympy_vars, params, strict=True)
+        }
+        return float(sympy_expr.subs(subs))
+
+    return _func
+
+
+def _expression_to_ode_callable(
+    expression: str,
+    dependent_var: str,
+    independent_var: str,
+    n_states: int = 1,
+) -> Any:
+    """Convert a string expression to an ODE right-hand-side callable.
+
+    Parameters
+    ----------
+    expression:
+        ODE right-hand-side expression, e.g. ``'-y'`` for dy/dt = -y.
+    dependent_var:
+        Name of the dependent variable (or ``y``, ``y0``, ``y1``, ...).
+    independent_var:
+        Name of the independent variable (typically ``t``).
+    n_states:
+        Number of state variables.
+
+    Returns
+    -------
+    A callable ``f(t, y) -> dy/dt`` suitable for SciPy ODE solvers.
+    """
+    engine = _get_sympy_engine()
+    parsed = engine.parse(expression)
+    sympy_ind = engine.coerce_symbol(independent_var)
+    sympy_expr = parsed.symbolic
+
+    if n_states == 1:
+        sympy_dep = engine.coerce_symbol(dependent_var)
+
+        def _func(t: float, y: Any) -> Any:
+            state = float(y) if np.ndim(y) == 0 else float(y[0])
+            result = sympy_expr.subs({
+                sympy_ind: t,
+                sympy_dep: state,
+            })
+            return np.array([float(result)])
+
+    else:
+        dep_symbols = [
+            engine.coerce_symbol(f"{dependent_var}{i}")
+            for i in range(n_states)
+        ]
+
+        def _func(t: float, y: Any) -> Any:
+            subs = {sympy_ind: t}
+            for i, sym in enumerate(dep_symbols):
+                subs[sym] = float(y[i]) if i < len(y) else 0.0
+            result = sympy_expr.subs(subs)
+            return np.array([float(result)])
+
+    return _func
+
+
+def solve_ode(
+    expression: str,
+    independent_variable: str,
+    dependent_variable: str,
+    t_span: list[float],
+    initial_state: list[float],
+    *,
+    method: str = "RK45",
+    t_eval: list[float] | None = None,
+    relative_tolerance: float = 1e-6,
+    absolute_tolerance: float = 1e-9,
+) -> dict[str, Any]:
+    """Solve an ODE given by a string expression.
+
+    Parameters
+    ----------
+    expression:
+        Right-hand side expression, e.g. ``'-y'`` for dy/dt = -y.
+    independent_variable:
+        Independent variable name, typically ``'t'``.
+    dependent_variable:
+        Dependent variable name, e.g. ``'y'``.
+    t_span:
+        Integration interval ``[t_start, t_end]``.
+    initial_state:
+        Initial state vector ``[y0]`` or ``[y0_1, y0_2, ...]``.
+    method:
+        Numerical integration method.
+    t_eval:
+        Optional output times.
+    relative_tolerance:
+        Relative tolerance.
+    absolute_tolerance:
+        Absolute tolerance.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured ODE solution result.
+    """
+    from numerawis.tools.differential_equations import (
+        DifferentialEquationsTool,
+    )
+
+    n_states = len(initial_state)
+    ode_func = _expression_to_ode_callable(
+        expression,
+        dependent_variable,
+        independent_variable,
+        n_states=n_states,
+    )
+
+    tool = DifferentialEquationsTool()
+    return tool.solve_ode(
+        ode_func,
+        t_span=tuple(t_span),
+        initial_state=initial_state,
+        method=method,
+        t_eval=t_eval if t_eval is not None else None,
+        relative_tolerance=relative_tolerance,
+        absolute_tolerance=absolute_tolerance,
+    )
+
+
+def optimize(
+    expression: str,
+    variable: str,
+    initial_guess: list[float],
+    *,
+    method: str | None = None,
+    lower_bound: float | None = None,
+    upper_bound: float | None = None,
+) -> dict[str, Any]:
+    """Minimize a mathematical expression given as a string.
+
+    Parameters
+    ----------
+    expression:
+        Objective expression to minimize, e.g. ``'(x - 3)**2 + 1'``.
+    variable:
+        Optimization variable name.
+    initial_guess:
+        Initial parameter vector.
+    method:
+        Optional optimization method.
+    lower_bound:
+        Optional lower bound for the variable.
+    upper_bound:
+        Optional upper bound for the variable.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured optimization result.
+    """
+    from numerawis.tools.optimization import OptimizationTool
+
+    if isinstance(initial_guess, (int, float)):
+        initial_guess = [float(initial_guess)]
+
+    objective = _expression_to_multivar_callable(
+        expression,
+        [variable],
+    )
+
+    bounds = None
+    if lower_bound is not None or upper_bound is not None:
+        bounds = [(lower_bound, upper_bound)]
+
+    tool = OptimizationTool()
+    return tool.minimize(
+        objective,
+        [float(x) for x in initial_guess],
+        method=method,
+        bounds=bounds,
+    )
+
+
+def monte_carlo_integral(
+    expression: str,
+    variable: str,
+    lower: float,
+    upper: float,
+    n_samples: int = 10000,
+    *,
+    seed: int | None = None,
+) -> dict[str, Any]:
+    """Estimate a definite integral using Monte Carlo sampling.
+
+    Parameters
+    ----------
+    expression:
+        Integrand expression, e.g. ``'x**2'``.
+    variable:
+        Integration variable.
+    lower:
+        Lower bound.
+    upper:
+        Upper bound.
+    n_samples:
+        Number of samples.
+    seed:
+        Optional random seed.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured Monte Carlo integral result.
+    """
+    from numerawis.tools.simulation import SimulationTool
+
+    func = _expression_to_callable(expression, variable)
+    tool = SimulationTool()
+    return tool.monte_carlo_integral(
+        func,
+        lower,
+        upper,
+        n_samples=n_samples,
+        seed=seed,
+    )
+
+
+def find_root(
+    expression: str,
+    variable: str,
+    initial_guess: float,
+    *,
+    tolerance: float = 1e-10,
+) -> dict[str, Any]:
+    """Find a root of a function numerically.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'x**2 - 4'``.
+    variable:
+        Variable name.
+    initial_guess:
+        Starting point.
+    tolerance:
+        Convergence tolerance.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured root-finding result.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.find_root(
+        func,
+        initial_guess,
+        tolerance=tolerance,
+    )
+
+
+def numerical_differentiate(
+    expression: str,
+    variable: str,
+    point: float,
+    *,
+    order: int = 1,
+    step: float | None = None,
+) -> dict[str, Any]:
+    """Approximate the derivative of a function at a point.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'sin(x)'``.
+    variable:
+        Differentiation variable.
+    point:
+        Evaluation point.
+    order:
+        Derivative order.
+    step:
+        Finite difference step size.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured numerical derivative result.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+
+    kwargs: dict[str, Any] = {"order": order}
+    if step is not None:
+        kwargs["step"] = step
+
+    return tool.differentiate(
+        func,
+        point,
+        **kwargs,
+    )
+
+
+def numerical_integrate(
+    expression: str,
+    variable: str,
+    lower: float,
+    upper: float,
+    *,
+    steps: int = 1000,
+) -> dict[str, Any]:
+    """Approximate a definite integral numerically.
+
+    Parameters
+    ----------
+    expression:
+        Integrand expression, e.g. ``'x**2'``.
+    variable:
+        Integration variable.
+    lower:
+        Lower bound.
+    upper:
+        Upper bound.
+    steps:
+        Number of subintervals.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured numerical integral result.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.integrate(
+        func,
+        lower,
+        upper,
+        steps=steps,
+    )
+
+
+__all__ = [
+    "find_root",
+    "monte_carlo_integral",
+    "numerical_differentiate",
+    "numerical_integrate",
+    "optimize",
+    "solve_ode",
+]

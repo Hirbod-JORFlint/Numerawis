@@ -102,6 +102,14 @@ from numerawis.tools.symbolic import (
     solve as symbolic_solve,
     substitute,
 )
+from numerawis.tools.mcp_wrappers import (
+    find_root as mcp_find_root,
+    monte_carlo_integral as mcp_monte_carlo_integral,
+    numerical_differentiate as mcp_numerical_differentiate,
+    numerical_integrate as mcp_numerical_integrate,
+    optimize as mcp_optimize,
+    solve_ode as mcp_solve_ode,
+)
 from numerawis.tools.verification import (
     VerificationTool,
     get_verification_tool,
