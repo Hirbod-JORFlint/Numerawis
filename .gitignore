@@ -4,3 +4,12 @@ AGENTS.md
 .idea/*
 .venv/*
 graphify-out/*
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
