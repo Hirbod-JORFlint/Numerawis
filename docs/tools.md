@@ -39,11 +39,11 @@ SymPy, NumPy, SciPy, mpmath, Z3, or another backend.
 
 This abstraction is one of the central design principles of Numerawis.
 
-2. Tool Layer vs Engine Layer
+## 2. Tool Layer vs Engine Layer
 
 The distinction between tools and engines is fundamental.
 
-Tools
+### Tools
 
 Tools answer questions such as:
 
@@ -55,7 +55,7 @@ Tools answer questions such as:
 
 "Verify this mathematical claim."
 
-Engines
+### Engines
 
 Engines answer questions such as:
 
@@ -83,7 +83,7 @@ The LLM interacts with the first layer.
 
 The engine layer remains an implementation detail whenever possible.
 
-3. Tool Categories
+## 3. Tool Categories
 
 The intended tool layer contains the following mathematical categories:
 
@@ -109,7 +109,7 @@ tools/
 Each module groups operations according to mathematical purpose rather than
 backend library.
 
-4. Arithmetic
+## 4. Arithmetic
 
 arithmetic.py provides basic mathematical computation.
 
@@ -137,7 +137,7 @@ calculate("2 + 3 * 4")
 For numerical operations, the returned result should retain enough metadata
 to communicate whether the result is exact or approximate.
 
-5. Symbolic Mathematics
+## 5. Symbolic Mathematics
 
 symbolic.py provides symbolic mathematical manipulation.
 
@@ -168,7 +168,7 @@ operation permits it.
 Symbolic results should not automatically be converted into floating-point
 values.
 
-6. Equation Solving
+## 6. Equation Solving
 
 equations.py provides equation and system solving.
 
@@ -200,7 +200,7 @@ A solver produces candidates.
 
 Verification checks whether those candidates satisfy the original problem.
 
-7. Calculus
+## 7. Calculus
 
 calculus.py provides symbolic and numerical calculus operations.
 
@@ -225,7 +225,7 @@ d/dx (x**3 + x)
 Where an operation requires numerical approximation, the result should make
 the numerical nature of the computation explicit.
 
-8. Linear Algebra
+## 8. Linear Algebra
 
 linear_algebra.py provides operations on vectors and matrices.
 
@@ -257,7 +257,7 @@ matrix
 Numerical linear algebra should preserve relevant diagnostic information such
 as conditioning or convergence where the underlying operation provides it.
 
-9. Probability
+## 9. Probability
 
 probability.py provides probability and distribution operations.
 
@@ -287,7 +287,7 @@ Monte Carlo estimate
 The latter is an estimate and should not be represented as though it were an
 exact symbolic value.
 
-10. Statistics
+## 10. Statistics
 
 statistics.py provides statistical computation and inference.
 
@@ -313,7 +313,7 @@ relevant diagnostics.
 A statistical estimate should not be represented as an exact mathematical
 identity.
 
-11. Optimization
+## 11. Optimization
 
 optimization.py provides numerical and mathematical optimization.
 
@@ -349,7 +349,7 @@ A returned candidate should not automatically be described as a global
 optimum unless the underlying method and mathematical conditions justify that
 claim.
 
-12. Differential Equations
+## 12. Differential Equations
 
 differential_equations.py provides operations for differential equations.
 
@@ -374,7 +374,7 @@ initial conditions.
 Those settings should remain available as diagnostics when they materially
 affect interpretation.
 
-13. Number Theory
+## 13. Number Theory
 
 number_theory.py provides computational number-theoretic operations.
 
@@ -402,7 +402,7 @@ factor(360)
 Exact integer arithmetic should not unnecessarily pass through floating-point
 representations.
 
-14. Combinatorics
+## 14. Combinatorics
 
 combinatorics.py provides discrete mathematical operations.
 
@@ -419,7 +419,7 @@ combinatorial identities.
 For large integer results, exact integer arithmetic should be preferred over
 floating-point approximations.
 
-15. Geometry
+## 15. Geometry
 
 geometry.py provides computational geometry operations.
 
@@ -437,7 +437,7 @@ geometric relationships.
 Where a geometric quantity can be represented exactly, exact symbolic or
 rational representations should be preferred where practical.
 
-16. Simulation
+## 16. Simulation
 
 simulation.py provides scientific and stochastic simulation capabilities.
 
@@ -465,7 +465,7 @@ Reproducibility is particularly important for simulation.
 When randomness is involved, an explicit seed should be supported where the
 operation permits it.
 
-17. Logic
+## 17. Logic
 
 logic.py provides formal logical and constraint-solving operations.
 
@@ -487,7 +487,7 @@ may be implemented through a formal solver such as Z3.
 The important architectural distinction is that the LLM requests a logical
 operation while the underlying solver remains an engine implementation detail.
 
-18. Visualization
+## 18. Visualization
 
 visualization.py provides mathematical visualization capabilities.
 
@@ -519,7 +519,7 @@ figure
 The visualization engine may use Matplotlib while the higher-level tool
 remains backend-independent.
 
-19. Numerical Analysis
+## 19. Numerical Analysis
 
 numerical_analysis.py provides diagnostics and methods for understanding
 numerical computation.
@@ -551,7 +551,7 @@ conditioning
 
 when those quantities are available.
 
-20. Verification Tool
+## 20. Verification Tool
 
 verification.py provides the high-level interface to Numerawis'
 independent verification subsystem.
@@ -591,7 +591,7 @@ numerically_verified
 The exact verdict depends on the evidence available and the verification
 strategy.
 
-21. Structured Results
+## 21. Structured Results
 
 Numerawis tools should return structured results rather than exposing raw
 backend return values whenever the operation crosses the MCP/tool boundary.
@@ -627,7 +627,7 @@ diagnostics;
 assumptions;
 warnings;
 verification evidence when applicable.
-22. Exact vs Approximate Results
+## 22. Exact vs Approximate Results
 
 Tools should distinguish exact mathematical results from numerical
 approximations.
@@ -655,7 +655,7 @@ numerical:
 The result metadata should preserve this distinction whenever the operation
 supports it.
 
-23. Numerical Uncertainty
+## 23. Numerical Uncertainty
 
 Numerical operations may produce errors arising from:
 
@@ -685,7 +685,7 @@ The exact representation depends on the operation.
 The tool should not manufacture a false error estimate merely to fill a
 schema field.
 
-24. Assumptions
+## 24. Assumptions
 
 Symbolic operations may depend on assumptions.
 
@@ -708,7 +708,7 @@ Conceptually:
 The purpose is to prevent the LLM from interpreting a conditional symbolic
 result as an unconditional mathematical statement.
 
-25. Warnings
+## 25. Warnings
 
 Warnings should communicate meaningful computational limitations.
 
@@ -726,7 +726,7 @@ Warnings should not be used as a substitute for exceptions.
 An operation that cannot produce a valid result should return an appropriate
 failure rather than hiding the problem in a warning.
 
-26. Tool Independence
+## 26. Tool Independence
 
 Tools should remain as independent as practical.
 
@@ -752,7 +752,7 @@ must also be used.
 Different mathematical tasks may use different engines or combine multiple
 engines.
 
-27. Multi-Engine Operations
+## 27. Multi-Engine Operations
 
 Some operations benefit from multiple computational approaches.
 
@@ -788,7 +788,7 @@ claim
           │
           ▼
        verdict
-28. Tool Registration
+## 28. Tool Registration
 
 The MCP server is responsible for exposing the appropriate high-level
 operations.
@@ -814,7 +814,7 @@ directly.
 
 This keeps the MCP interface aligned with mathematical intent.
 
-29. Input Validation
+## 29. Input Validation
 
 Tool inputs should be validated before reaching a backend.
 
@@ -834,7 +834,7 @@ unhandled backend exception.
 Parsing and model validation should be reused where appropriate rather than
 duplicated independently in every tool.
 
-30. Error Boundaries
+## 30. Error Boundaries
 
 Backend exceptions should not normally leak directly through the MCP
 interface.
@@ -858,7 +858,7 @@ MCP response
 This allows the caller to receive consistent errors even when different
 mathematical engines use different exception hierarchies.
 
-31. Reproducibility
+## 31. Reproducibility
 
 Tools involving randomness should support reproducible execution when
 appropriate.
@@ -889,7 +889,7 @@ result
 A stochastic result without its relevant experimental configuration can be
 difficult to reproduce or audit.
 
-32. Verification Should Challenge Results
+## 32. Verification Should Challenge Results
 
 The verification tool should not merely call the same calculation pathway
 again.
@@ -913,7 +913,7 @@ counterexample search.
 The purpose is to provide independent evidence rather than superficial
 repetition.
 
-33. Tool Development Workflow
+## 33. Tool Development Workflow
 
 When adding a new mathematical capability, use the following sequence:
 
@@ -952,11 +952,11 @@ When adding a new mathematical capability, use the following sequence:
 This workflow preserves the separation between mathematical intent,
 implementation, and verification.
 
-34. Testing Tools
+## 34. Testing Tools
 
 Each tool should have tests at the appropriate level.
 
-Unit tests
+### Unit tests
 
 Test:
 
@@ -966,7 +966,8 @@ boundary conditions;
 deterministic results;
 error handling;
 result structure.
-Integration tests
+
+### Integration tests
 
 Test:
 
@@ -983,7 +984,8 @@ engine
     │
     ▼
 structured result
-Verification tests
+
+### Verification tests
 
 For operations that produce mathematical claims, test whether independent
 verification correctly distinguishes:
@@ -991,12 +993,13 @@ verification correctly distinguishes:
 verified
 refuted
 inconclusive
-Example tests
+
+### Example tests
 
 Examples should remain executable documentation and should expose a clear
 entry point.
 
-35. Performance Considerations
+## 35. Performance Considerations
 
 The tool layer should avoid unnecessary conversions between representations.
 
@@ -1028,7 +1031,7 @@ matrices.
 For expensive operations, the tool should expose useful diagnostics such as
 iteration count, convergence status, or timing where appropriate.
 
-36. Safety Considerations
+## 36. Safety Considerations
 
 Mathematical tools are not automatically safe merely because they perform
 mathematics.
@@ -1049,7 +1052,7 @@ execution boundaries.
 A tool should not silently accept parameters that can cause unbounded
 resource consumption.
 
-37. Tool Layer Contract
+## 37. Tool Layer Contract
 
 The high-level tool layer should satisfy these general properties:
 
@@ -1080,7 +1083,7 @@ The tool is therefore more than a thin alias around a library function.
 It is the boundary at which mathematical intent becomes a controlled,
 structured computational operation.
 
-38. Relationship to the Verification Layer
+## 38. Relationship to the Verification Layer
 
 The tools layer performs mathematical operations.
 
@@ -1111,7 +1114,7 @@ verification
 
 This separation should remain intact as the project grows.
 
-39. Summary
+## 39. Summary
 
 The Numerawis tool layer provides the mathematical interface through which an
 LLM interacts with the computational environment.
