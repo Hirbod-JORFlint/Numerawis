@@ -29,3 +29,21 @@ initial release
 - Add monte_carlo_mean MCP wrapper.
 - Total MCP tools: 90.
 - Total tests: 711 (all passing).
+
+## Fix verify_claim and tool descriptions
+
+- Fix `verify_claim` to auto-parse equation claims containing `=` (e.g.
+  `'x^2 + 2*x + 1 = (x + 1)^2'`) and derive symbolic difference expression,
+  free variables, and numerical verification function automatically.
+- Fix orchestrator to call correct verifier methods (`verify_identity`,
+  `verify_equality`, `verify_residual`) instead of non-existent
+  `verify`/`verify_claim`/`check` methods.
+- Fix `SymbolicVerifier._parse_expression` to use `.symbolic` attribute of
+  `ParsedExpression` (previously used non-existent `.expression` attribute).
+- Fix numerical callable to accept positional arguments from
+  `NumericalVerifier` and return numeric residual values instead of booleans.
+- Add default sampling bounds for numerical verification when no explicit
+  points are supplied.
+- Update MCP `verify_claim` description to document all parameters including
+  `domain`, `variables`, and auto-parsing behavior.
+- All 711 tests pass.
