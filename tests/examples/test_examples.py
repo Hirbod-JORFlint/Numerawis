@@ -18,7 +18,6 @@ from types import ModuleType
 
 import pytest
 
-
 EXAMPLE_MODULES = (
     "examples.basic_calculation",
     "examples.symbolic_reasoning",

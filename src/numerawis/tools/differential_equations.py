@@ -10,7 +10,6 @@ import numpy as np
 from numerawis.engines.scipy import ScipyEngine
 from numerawis.models.errors import ModelValidationError
 
-
 ODEFunction = Callable[[float, np.ndarray], np.ndarray]
 EventFunction = Callable[[float, np.ndarray], float]
 
@@ -494,3 +493,58 @@ class DifferentialEquationsTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: DifferentialEquationsTool | None = None
+
+
+def get_differential_equations_tool() -> DifferentialEquationsTool:
+    """Return the lazily initialized default differential-equations tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = DifferentialEquationsTool()
+
+    return _default_tool
+
+
+def solve_ode(
+    function: ODEFunction,
+    t_span: tuple[float, float],
+    initial_state: Sequence[float],
+    *,
+    method: str = "RK45",
+    t_eval: Sequence[float] | None = None,
+    relative_tolerance: float = 1e-6,
+    absolute_tolerance: float | Sequence[float] = 1e-9,
+    max_step: float = float("inf"),
+    first_step: float | None = None,
+    dense_output: bool = False,
+    events: Sequence[EventFunction] | None = None,
+) -> dict[str, Any]:
+    """Solve an initial-value problem numerically."""
+    return get_differential_equations_tool().solve_ode(
+        function,
+        t_span,
+        initial_state,
+        method=method,
+        t_eval=t_eval,
+        relative_tolerance=relative_tolerance,
+        absolute_tolerance=absolute_tolerance,
+        max_step=max_step,
+        first_step=first_step,
+        dense_output=dense_output,
+        events=events,
+    )
+
+
+__all__ = [
+    "DifferentialEquationsTool",
+    "get_differential_equations_tool",
+    "solve_ode",
+]

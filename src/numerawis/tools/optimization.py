@@ -10,7 +10,6 @@ import numpy as np
 from numerawis.engines.scipy import ScipyEngine
 from numerawis.models.errors import ModelValidationError
 
-
 Objective = Callable[[np.ndarray], float]
 Residual = Callable[[np.ndarray], np.ndarray]
 
@@ -103,6 +102,51 @@ class OptimizationTool:
                 "numerical": True,
                 "converged": result["success"],
             },
+        )
+
+    def optimize(
+        self,
+        objective: Objective,
+        initial_guess: Sequence[float],
+        *,
+        method: str | None = None,
+        bounds: Sequence[tuple[float | None, float | None]] | None = None,
+        constraints: Sequence[dict[str, Any]] = (),
+        options: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Optimize an objective function.
+
+        This is the canonical optimization entry point. It dispatches to the
+        local minimizer, which is the standard numerical optimization
+        workflow.
+
+        Parameters
+        ----------
+        objective:
+            Objective function to minimize.
+        initial_guess:
+            Initial parameter vector.
+        method:
+            Optional SciPy optimization method.
+        bounds:
+            Optional parameter bounds.
+        constraints:
+            Optional constraints.
+        options:
+            Optional optimizer options.
+
+        Returns
+        -------
+        dict[str, Any]
+            Structured optimization result.
+        """
+        return self.minimize(
+            objective,
+            initial_guess,
+            method=method,
+            bounds=bounds,
+            constraints=constraints,
+            options=options,
         )
 
     def minimize_scalar(
@@ -674,3 +718,48 @@ class OptimizationTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: OptimizationTool | None = None
+
+
+def get_optimization_tool() -> OptimizationTool:
+    """Return the lazily initialized default optimization tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = OptimizationTool()
+
+    return _default_tool
+
+
+def optimize(
+    objective: Objective,
+    initial_guess: Sequence[float],
+    *,
+    method: str | None = None,
+    bounds: Sequence[tuple[float | None, float | None]] | None = None,
+    constraints: Sequence[dict[str, Any]] = (),
+    options: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Optimize an objective function."""
+    return get_optimization_tool().optimize(
+        objective,
+        initial_guess,
+        method=method,
+        bounds=bounds,
+        constraints=constraints,
+        options=options,
+    )
+
+
+__all__ = [
+    "OptimizationTool",
+    "get_optimization_tool",
+    "optimize",
+]

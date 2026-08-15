@@ -15,7 +15,6 @@ from types import ModuleType
 
 import pytest
 
-
 MODULE_NAME = "numerawis.engines.statistics"
 
 
@@ -153,7 +152,7 @@ def test_statistics_engine_constructors_have_inspectable_signatures() -> None:
 
 def test_statistics_engine_instantiates_when_no_arguments_are_required() -> None:
     """Argument-free statistics engines should be constructible."""
-    for name, engine_class in _engine_classes().items():
+    for _name, engine_class in _engine_classes().items():
         signature = inspect.signature(engine_class)
 
         required_parameters = [

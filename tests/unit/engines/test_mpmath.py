@@ -15,7 +15,6 @@ from types import ModuleType
 
 import pytest
 
-
 MODULE_NAME = "numerawis.engines.mpmath"
 
 
@@ -143,7 +142,7 @@ def test_mpmath_engine_constructor_is_inspectable() -> None:
 
 def test_mpmath_engine_instantiates_when_no_arguments_are_required() -> None:
     """An argument-free engine should be constructible."""
-    for name, engine_class in _engine_classes().items():
+    for _name, engine_class in _engine_classes().items():
         signature = inspect.signature(engine_class)
 
         required_parameters = [
@@ -229,8 +228,6 @@ def test_mpmath_engine_source_is_available() -> None:
 
 def test_mpmath_engine_is_backend_oriented() -> None:
     """The module should identify itself as an engine adapter."""
-    module = _module()
-
     classes = _engine_classes()
 
     assert classes

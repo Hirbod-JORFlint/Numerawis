@@ -12,14 +12,13 @@ evidence for the verification orchestrator.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import mpmath as mp
 
 from numerawis.models.errors import ModelValidationError
-
 
 PrecisionCallable = Callable[..., Any]
 

@@ -252,3 +252,79 @@ class ArithmeticTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: ArithmeticTool | None = None
+
+
+def get_arithmetic_tool() -> ArithmeticTool:
+    """Return the lazily initialized default arithmetic tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = ArithmeticTool()
+
+    return _default_tool
+
+
+def calculate(
+    expression: str,
+    *,
+    precision: int | None = None,
+) -> dict[str, Any]:
+    """Evaluate an arithmetic expression."""
+    return get_arithmetic_tool().calculate(
+        expression,
+        precision=precision,
+    )
+
+
+def add(left: str, right: str) -> dict[str, Any]:
+    """Add two mathematical expressions."""
+    return get_arithmetic_tool().add(
+        left,
+        right,
+    )
+
+
+def subtract(left: str, right: str) -> dict[str, Any]:
+    """Subtract one mathematical expression from another."""
+    return get_arithmetic_tool().subtract(
+        left,
+        right,
+    )
+
+
+def multiply(left: str, right: str) -> dict[str, Any]:
+    """Multiply two mathematical expressions."""
+    return get_arithmetic_tool().multiply(
+        left,
+        right,
+    )
+
+
+def divide(
+    numerator: str,
+    denominator: str,
+) -> dict[str, Any]:
+    """Divide two mathematical expressions."""
+    return get_arithmetic_tool().divide(
+        numerator,
+        denominator,
+    )
+
+
+__all__ = [
+    "ArithmeticTool",
+    "add",
+    "calculate",
+    "divide",
+    "get_arithmetic_tool",
+    "multiply",
+    "subtract",
+]

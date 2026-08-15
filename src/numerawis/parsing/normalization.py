@@ -29,7 +29,6 @@ from numerawis.models.expressions import (
 )
 from numerawis.parsing.expressions import parse_expression
 
-
 NormalizationLevel = Literal[
     "basic",
     "canonical",

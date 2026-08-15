@@ -15,7 +15,6 @@ from types import ModuleType
 
 import pytest
 
-
 MODULE_NAME = "numerawis.tools.differential_equations"
 
 

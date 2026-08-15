@@ -433,3 +433,99 @@ class CalculusTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: CalculusTool | None = None
+
+
+def get_calculus_tool() -> CalculusTool:
+    """Return the lazily initialized default calculus tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = CalculusTool()
+
+    return _default_tool
+
+
+def differentiate(
+    expression: str,
+    variable: str,
+    *,
+    order: int = 1,
+    simplify: bool = True,
+) -> dict[str, Any]:
+    """Differentiate an expression."""
+    return get_calculus_tool().differentiate(
+        expression,
+        variable,
+        order=order,
+        simplify=simplify,
+    )
+
+
+def integrate(
+    expression: str,
+    variable: str,
+    *,
+    lower: str | int | float | None = None,
+    upper: str | int | float | None = None,
+    simplify: bool = True,
+) -> dict[str, Any]:
+    """Integrate an expression."""
+    return get_calculus_tool().integrate(
+        expression,
+        variable,
+        lower=lower,
+        upper=upper,
+        simplify=simplify,
+    )
+
+
+def limit(
+    expression: str,
+    variable: str,
+    point: str | int | float,
+    *,
+    direction: str = "+-",
+    simplify: bool = True,
+) -> dict[str, Any]:
+    """Compute a limit."""
+    return get_calculus_tool().limit(
+        expression,
+        variable,
+        point,
+        direction=direction,
+        simplify=simplify,
+    )
+
+
+def series(
+    expression: str,
+    variable: str,
+    *,
+    point: str | int | float = 0,
+    order: int = 6,
+) -> dict[str, Any]:
+    """Compute a power series expansion."""
+    return get_calculus_tool().series(
+        expression,
+        variable,
+        point=point,
+        order=order,
+    )
+
+
+__all__ = [
+    "CalculusTool",
+    "differentiate",
+    "get_calculus_tool",
+    "integrate",
+    "limit",
+    "series",
+]

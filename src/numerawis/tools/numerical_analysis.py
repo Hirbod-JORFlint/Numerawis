@@ -21,7 +21,6 @@ from scipy import optimize as scipy_optimize
 
 from numerawis.models.errors import ModelValidationError
 
-
 ScalarFunction = Callable[[float], float]
 
 
@@ -344,7 +343,8 @@ class NumericalAnalysisTools:
                     "quadrature_error_estimate": True,
                 },
                 assumptions=[
-                    "The integrand is numerically evaluable on the integration interval."
+                    "The integrand is numerically evaluable on the "
+                    "integration interval."
                 ],
             )
 
@@ -881,7 +881,8 @@ class NumericalAnalysisTools:
             )
         elif condition > 1e8:
             warning = (
-                "The matrix is ill-conditioned; numerical sensitivity may be significant."
+                "The matrix is ill-conditioned; numerical sensitivity "
+                "may be significant."
             )
         else:
             warning = None

@@ -7,8 +7,8 @@ testing SymPy itself.
 
 from __future__ import annotations
 
-import sympy as sp
 import pytest
+import sympy as sp
 
 from numerawis.engines.sympy import SympyEngine
 from numerawis.models.errors import ValidationError

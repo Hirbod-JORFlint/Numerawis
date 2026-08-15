@@ -7,14 +7,13 @@ numerical evidence remains an independent verification channel.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 
 from numerawis.models.errors import ModelValidationError
-
 
 NumericExpression = Callable[..., Any]
 ScalarOrArray = float | np.ndarray
@@ -1323,7 +1322,6 @@ def find_counterexample(
 
 
 __all__ = [
-    "NumericalExpression",
     "NumericalVerificationResult",
     "NumericalVerifier",
     "compare",

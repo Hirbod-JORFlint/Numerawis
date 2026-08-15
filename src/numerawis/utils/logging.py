@@ -11,7 +11,6 @@ import logging
 import sys
 from typing import TextIO
 
-
 LOGGER_NAME = "numerawis"
 
 DEFAULT_LOG_FORMAT = (

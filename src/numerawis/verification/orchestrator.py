@@ -907,7 +907,7 @@ class VerificationOrchestrator:
                         filtered_kwargs
                     )
                 except TypeError:
-                    raise first_error
+                    raise first_error from None
 
             if not isinstance(
                 result,

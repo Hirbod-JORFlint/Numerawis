@@ -13,9 +13,10 @@ canonical symbolic relation representation.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 import sympy as sp
 
@@ -182,7 +183,7 @@ class Equation:
         relation: Relation = Relation.EQUAL,
         domain: EquationDomain | None = None,
         assumptions: Iterable[str] = (),
-    ) -> "Equation":
+    ) -> Equation:
         """Construct an equation from textual expressions.
 
         Parameters
@@ -225,7 +226,7 @@ class Equation:
         source: str | None = None,
         domain: EquationDomain | None = None,
         assumptions: Iterable[str] = (),
-    ) -> "Equation":
+    ) -> Equation:
         """Construct an equation from a SymPy relational object.
 
         Parameters
@@ -393,7 +394,7 @@ class Equation:
     def with_relation(
         self,
         relation: Relation,
-    ) -> "Equation":
+    ) -> Equation:
         """Return a copy with a different relation operator."""
         return Equation(
             lhs=self.lhs,
@@ -409,7 +410,7 @@ class Equation:
             str | sp.Symbol,
             Any,
         ],
-    ) -> "Equation":
+    ) -> Equation:
         """Substitute values into both sides of the relation.
 
         Parameters

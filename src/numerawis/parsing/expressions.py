@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from tokenize import TokenError
 from typing import Any
 
 import sympy as sp
@@ -31,7 +32,6 @@ from numerawis.models.expressions import (
     ParsedExpression,
     expression_from_symbolic,
 )
-
 
 _TRANSFORMATIONS = (
     *standard_transformations,
@@ -172,6 +172,7 @@ def parse_expression(
         )
     except (
         SyntaxError,
+        TokenError,
         TypeError,
         ValueError,
         NameError,

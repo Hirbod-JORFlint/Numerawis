@@ -93,7 +93,7 @@ class ExecutionLimits:
             )
 
     @classmethod
-    def conservative(cls) -> "ExecutionLimits":
+    def conservative(cls) -> ExecutionLimits:
         """Return conservative defaults for LLM-generated code."""
         return cls(
             timeout_seconds=10.0,
@@ -106,7 +106,7 @@ class ExecutionLimits:
         )
 
     @classmethod
-    def unrestricted(cls) -> "ExecutionLimits":
+    def unrestricted(cls) -> ExecutionLimits:
         """Return limits suitable for trusted local execution.
 
         This does not disable the subprocess boundary or output/input
@@ -125,7 +125,7 @@ class ExecutionLimits:
     def with_timeout(
         self,
         timeout_seconds: float,
-    ) -> "ExecutionLimits":
+    ) -> ExecutionLimits:
         """Return a copy with a different wall-clock timeout."""
         return ExecutionLimits(
             timeout_seconds=timeout_seconds,

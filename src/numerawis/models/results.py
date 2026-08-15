@@ -279,7 +279,7 @@ class ComputationResult:
         | Mapping[str, Any]
         | None = None,
         metadata: Mapping[str, Any] | None = None,
-    ) -> "ComputationResult":
+    ) -> ComputationResult:
         """Construct a successful computation result.
 
         Parameters
@@ -336,7 +336,7 @@ class ComputationResult:
         | Mapping[str, Any]
         | None = None,
         metadata: Mapping[str, Any] | None = None,
-    ) -> "ComputationResult":
+    ) -> ComputationResult:
         """Construct a partially successful result.
 
         A partial result is appropriate when useful computational evidence
@@ -366,7 +366,7 @@ class ComputationResult:
         error: Any = None,
         warnings: tuple[str, ...] = (),
         metadata: Mapping[str, Any] | None = None,
-    ) -> "ComputationResult":
+    ) -> ComputationResult:
         """Construct a failed computation result.
 
         Parameters
@@ -411,7 +411,7 @@ class ComputationResult:
         | Mapping[str, Any]
         | None = None,
         metadata: Mapping[str, Any] | None = None,
-    ) -> "ComputationResult":
+    ) -> ComputationResult:
         """Construct an inconclusive result."""
         return cls(
             status=ResultStatus.INCONCLUSIVE,
@@ -486,7 +486,7 @@ class ComputationResult:
     def with_warning(
         self,
         warning: str,
-    ) -> "ComputationResult":
+    ) -> ComputationResult:
         """Return a copy with an additional warning.
 
         Parameters
@@ -522,7 +522,7 @@ class ComputationResult:
     def with_assumption(
         self,
         assumption: str,
-    ) -> "ComputationResult":
+    ) -> ComputationResult:
         """Return a copy with an additional validity assumption."""
         normalized = _normalize_string(
             assumption,

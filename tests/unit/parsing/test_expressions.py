@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import sympy as sp
 import pytest
+import sympy as sp
 
 from numerawis.models.errors import ValidationError
 from numerawis.parsing.expressions import (

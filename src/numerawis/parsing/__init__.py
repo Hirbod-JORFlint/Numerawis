@@ -23,9 +23,7 @@ backend packages.
 
 from __future__ import annotations
 
-from numerawis.parsing import expressions
-from numerawis.parsing import latex
-from numerawis.parsing import normalization
+from numerawis.parsing import expressions, latex, normalization
 from numerawis.parsing.expressions import (
     ParsedExpression,
     parse_expression,

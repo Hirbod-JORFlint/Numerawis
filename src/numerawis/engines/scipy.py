@@ -6,9 +6,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
-from scipy import integrate
-from scipy import optimize
-from scipy import stats
+from scipy import integrate, optimize, stats
 
 ArrayLike = Sequence[float] | np.ndarray
 Objective = Callable[[np.ndarray], float]

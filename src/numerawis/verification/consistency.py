@@ -27,7 +27,6 @@ from typing import Any
 
 from numerawis.models.errors import ModelValidationError
 
-
 # Canonical evidence states understood by the consistency layer.
 _PASS_STATES = frozenset(
     {

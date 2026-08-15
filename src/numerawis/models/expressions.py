@@ -11,8 +11,9 @@ them.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
 
 import sympy as sp
 
@@ -142,7 +143,7 @@ class ParsedExpression:
     def substitute(
         self,
         substitutions: Mapping[str | sp.Symbol, Any],
-    ) -> "ParsedExpression":
+    ) -> ParsedExpression:
         """Create a new expression after symbolic substitution.
 
         Parameters

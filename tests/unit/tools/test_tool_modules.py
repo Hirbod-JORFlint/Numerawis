@@ -23,7 +23,6 @@ from types import ModuleType
 
 import pytest
 
-
 TOOL_MODULES: tuple[str, ...] = (
     "arithmetic",
     "symbolic",

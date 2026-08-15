@@ -31,7 +31,7 @@ class StatisticsEngine:
     Notes
     -----
     ``statsmodels`` is used for model-based inference, while SciPy provides
-    distributional and classical statistical tests. Results are normalized
+    distributional and classical statistical procedures. Results are normalized
     into dictionaries suitable for serialization by higher Numerawis layers.
     """
 
@@ -647,28 +647,28 @@ class StatisticsEngine:
                 name: float(value)
                 for name, value in zip(
                     parameter_names,
-                    fitted.params,
+                    fitted.params, strict=False,
                 )
             },
             "standard_errors": {
                 name: float(value)
                 for name, value in zip(
                     parameter_names,
-                    fitted.bse,
+                    fitted.bse, strict=False,
                 )
             },
             "t_statistics": {
                 name: float(value)
                 for name, value in zip(
                     parameter_names,
-                    fitted.tvalues,
+                    fitted.tvalues, strict=False,
                 )
             },
             "p_values": {
                 name: float(value)
                 for name, value in zip(
                     parameter_names,
-                    fitted.pvalues,
+                    fitted.pvalues, strict=False,
                 )
             },
             "confidence_intervals": {
@@ -678,7 +678,7 @@ class StatisticsEngine:
                 ]
                 for name, interval in zip(
                     parameter_names,
-                    fitted.conf_int(),
+                    fitted.conf_int(), strict=False,
                 )
             },
             "r_squared": float(fitted.rsquared),

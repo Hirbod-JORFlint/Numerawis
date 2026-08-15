@@ -11,14 +11,18 @@ when richer SMT capabilities are required.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import Enum
-import re
 from typing import Any
 
 
 class LogicError(ValueError):
     """Base exception for logical expression errors."""
+
+    def __init__(self, message: str = "") -> None:
+        """Initialize the error with a message."""
+        super().__init__(message)
 
 
 class LogicSyntaxError(LogicError):
@@ -50,7 +54,7 @@ class LogicalExpression:
     """
 
     operator: LogicOperator | None = None
-    operands: tuple["LogicalExpression", ...] = ()
+    operands: tuple[LogicalExpression, ...] = ()
     atom: str | None = None
 
     def __post_init__(self) -> None:
@@ -1312,10 +1316,39 @@ class LogicTool:
         }
 
 
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: LogicTool | None = None
+
+
+def get_logic_tool() -> LogicTool:
+    """Return the lazily initialized default logic tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = LogicTool()
+
+    return _default_tool
+
+
+def check_sat(
+    expression: str | LogicalExpression,
+) -> dict[str, Any]:
+    """Determine whether a propositional formula is satisfiable."""
+    return get_logic_tool().check_sat(
+        expression,
+    )
+
+
 __all__ = [
     "LogicError",
     "LogicOperator",
     "LogicSyntaxError",
     "LogicalExpression",
     "LogicTool",
+    "check_sat",
+    "get_logic_tool",
 ]

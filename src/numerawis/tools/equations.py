@@ -312,3 +312,40 @@ class EquationTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: EquationTool | None = None
+
+
+def get_equation_tool() -> EquationTool:
+    """Return the lazily initialized default equation tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = EquationTool()
+
+    return _default_tool
+
+
+def solve_equation(
+    equation: str,
+    *,
+    variable: str | None = None,
+) -> dict[str, Any]:
+    """Solve a symbolic equation."""
+    return get_equation_tool().solve_equation(
+        equation,
+        variable=variable,
+    )
+
+
+__all__ = [
+    "EquationTool",
+    "get_equation_tool",
+    "solve_equation",
+]

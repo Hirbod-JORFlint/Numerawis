@@ -270,3 +270,35 @@ class LinearAlgebraTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: LinearAlgebraTool | None = None
+
+
+def get_linear_algebra_tool() -> LinearAlgebraTool:
+    """Return the lazily initialized default linear-algebra tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = LinearAlgebraTool()
+
+    return _default_tool
+
+
+def eigenvalues(matrix: list[list[Any]]) -> dict[str, Any]:
+    """Compute the eigenvalues of a matrix."""
+    return get_linear_algebra_tool().eigenvalues(
+        matrix,
+    )
+
+
+__all__ = [
+    "LinearAlgebraTool",
+    "eigenvalues",
+    "get_linear_algebra_tool",
+]

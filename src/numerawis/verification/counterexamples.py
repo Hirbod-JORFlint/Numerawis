@@ -29,7 +29,6 @@ from typing import Any
 
 from numerawis.models.errors import ModelValidationError
 
-
 Point = Any
 Predicate = Callable[..., Any]
 Sampler = Callable[..., Any]
@@ -656,12 +655,16 @@ class CounterexampleSearcher:
             )
 
         if sampler is None:
-            sampler = (
-                lambda generator: generator.uniform(
+            def default_sampler(
+                generator: random.Random,
+            ) -> Point:
+                """Sample uniformly from the unit cube."""
+                return generator.uniform(
                     -1.0,
                     1.0,
                 )
-            )
+
+            sampler = default_sampler
 
         def generated() -> Iterable[Point]:
             while True:
@@ -686,7 +689,7 @@ class CounterexampleSearcher:
             try:
                 return sampler()
             except TypeError:
-                raise first_error
+                raise first_error from None
 
     # ------------------------------------------------------------------
     # Predicate interpretation
@@ -1246,7 +1249,7 @@ class CounterexampleSearcher:
                         point
                     )
                 except TypeError:
-                    raise first_error
+                    raise first_error from None
 
         return function(
             point

@@ -17,7 +17,6 @@ from typing import Any, TypeVar
 
 from numerawis.models.errors import ValidationError
 
-
 T = TypeVar("T")
 
 
@@ -681,6 +680,7 @@ def validate_same_length(
         for label, length in zip(
             labels,
             lengths,
+            strict=True,
         )
     )
 

@@ -799,7 +799,7 @@ class SymbolicVerifier:
 
             raise ModelValidationError(
                 "The expression parser returned an unsupported representation."
-            )
+            ) from None
         except Exception as exc:
             raise ModelValidationError(
                 f"Unable to parse symbolic expression: {exc}"

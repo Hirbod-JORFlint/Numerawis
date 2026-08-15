@@ -243,6 +243,231 @@ class SymbolicTool:
             },
         )
 
+    def differentiate(
+        self,
+        expression: str,
+        variable: str,
+        *,
+        order: int = 1,
+    ) -> dict[str, Any]:
+        """Differentiate a symbolic expression.
+
+        Parameters
+        ----------
+        expression:
+            Mathematical expression.
+        variable:
+            Differentiation variable.
+        order:
+            Optional differentiation order.
+
+        Returns
+        -------
+        dict[str, Any]
+            Structured derivative result.
+        """
+        self._validate_expression(expression)
+
+        if not isinstance(variable, str) or not variable.strip():
+            raise ModelValidationError(
+                "variable must be a non-empty string."
+            )
+
+        result = self.engine.differentiate(
+            expression,
+            variable,
+            order=order,
+        )
+
+        return self._result(
+            result=str(result),
+            method="sympy.diff",
+        )
+
+    def integrate(
+        self,
+        expression: str,
+        variable: str,
+        *,
+        lower: Any | None = None,
+        upper: Any | None = None,
+    ) -> dict[str, Any]:
+        """Integrate a symbolic expression.
+
+        Parameters
+        ----------
+        expression:
+            Mathematical expression.
+        variable:
+            Integration variable.
+        lower:
+            Optional lower integration bound.
+        upper:
+            Optional upper integration bound.
+
+        Returns
+        -------
+        dict[str, Any]
+            Structured integral result.
+        """
+        self._validate_expression(expression)
+
+        if not isinstance(variable, str) or not variable.strip():
+            raise ModelValidationError(
+                "variable must be a non-empty string."
+            )
+
+        result = self.engine.integrate(
+            expression,
+            variable,
+            lower=lower,
+            upper=upper,
+        )
+
+        return self._result(
+            result=str(result),
+            method="sympy.integrate",
+        )
+
+    def limit(
+        self,
+        expression: str,
+        variable: str,
+        point: Any,
+        *,
+        direction: str = "+-",
+    ) -> dict[str, Any]:
+        """Compute a symbolic limit.
+
+        Parameters
+        ----------
+        expression:
+            Mathematical expression.
+        variable:
+            Limit variable.
+        point:
+            Limit point.
+        direction:
+            Optional one-sided direction.
+
+        Returns
+        -------
+        dict[str, Any]
+            Structured limit result.
+        """
+        self._validate_expression(expression)
+
+        if not isinstance(variable, str) or not variable.strip():
+            raise ModelValidationError(
+                "variable must be a non-empty string."
+            )
+
+        result = self.engine.limit(
+            expression,
+            variable,
+            point,
+            direction=direction,
+        )
+
+        return self._result(
+            result=str(result),
+            method="sympy.limit",
+        )
+
+    def series(
+        self,
+        expression: str,
+        variable: str,
+        *,
+        point: Any = 0,
+        order: int = 6,
+    ) -> dict[str, Any]:
+        """Expand a symbolic expression as a power series.
+
+        Parameters
+        ----------
+        expression:
+            Mathematical expression.
+        variable:
+            Expansion variable.
+        point:
+            Expansion point.
+        order:
+            Expansion order.
+
+        Returns
+        -------
+        dict[str, Any]
+            Structured series result.
+        """
+        self._validate_expression(expression)
+
+        if not isinstance(variable, str) or not variable.strip():
+            raise ModelValidationError(
+                "variable must be a non-empty string."
+            )
+
+        result = self.engine.series(
+            expression,
+            variable,
+            point=point,
+            order=order,
+        )
+
+        return self._result(
+            result=str(result),
+            method="sympy.series",
+        )
+
+    def solve(
+        self,
+        expression: str,
+        variable: str,
+    ) -> dict[str, Any]:
+        """Solve a symbolic equation for a variable.
+
+        Parameters
+        ----------
+        expression:
+            Equation or expression equal to zero.
+        variable:
+            Variable to solve for.
+
+        Returns
+        -------
+        dict[str, Any]
+            Structured solution result.
+        """
+        self._validate_expression(expression)
+
+        if not isinstance(variable, str) or not variable.strip():
+            raise ModelValidationError(
+                "variable must be a non-empty string."
+            )
+
+        result = self.engine.solve(
+            expression,
+            variable,
+        )
+
+        if isinstance(result, dict):
+            serialized = {
+                str(key): str(item)
+                for key, item in result.items()
+            }
+        elif isinstance(result, (list, tuple, set)):
+            serialized = [
+                str(item)
+                for item in result
+            ]
+        else:
+            serialized = str(result)
+
+        return self._result(
+            result=serialized,
+            method="sympy.solve",
+        )
+
     @staticmethod
     def _validate_expression(expression: str) -> None:
         """Validate an expression string."""
@@ -278,3 +503,132 @@ class SymbolicTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: SymbolicTool | None = None
+
+
+def get_symbolic_tool() -> SymbolicTool:
+    """Return the lazily initialized default symbolic tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = SymbolicTool()
+
+    return _default_tool
+
+
+def simplify(expression: str) -> dict[str, Any]:
+    """Simplify a symbolic expression."""
+    return get_symbolic_tool().simplify(expression)
+
+
+def expand(expression: str) -> dict[str, Any]:
+    """Expand products and powers in an expression."""
+    return get_symbolic_tool().expand(expression)
+
+
+def factor(expression: str) -> dict[str, Any]:
+    """Factor an algebraic expression."""
+    return get_symbolic_tool().factor(expression)
+
+
+def substitute(
+    expression: str,
+    substitutions: dict[str, str],
+) -> dict[str, Any]:
+    """Perform symbolic substitution."""
+    return get_symbolic_tool().substitute(
+        expression,
+        substitutions,
+    )
+
+
+def differentiate(
+    expression: str,
+    variable: str,
+    *,
+    order: int = 1,
+) -> dict[str, Any]:
+    """Differentiate a symbolic expression."""
+    return get_symbolic_tool().differentiate(
+        expression,
+        variable,
+        order=order,
+    )
+
+
+def integrate(
+    expression: str,
+    variable: str,
+    *,
+    lower: Any | None = None,
+    upper: Any | None = None,
+) -> dict[str, Any]:
+    """Integrate a symbolic expression."""
+    return get_symbolic_tool().integrate(
+        expression,
+        variable,
+        lower=lower,
+        upper=upper,
+    )
+
+
+def limit(
+    expression: str,
+    variable: str,
+    point: Any,
+    *,
+    direction: str = "+-",
+) -> dict[str, Any]:
+    """Compute a symbolic limit."""
+    return get_symbolic_tool().limit(
+        expression,
+        variable,
+        point,
+        direction=direction,
+    )
+
+
+def series(
+    expression: str,
+    variable: str,
+    *,
+    point: Any = 0,
+    order: int = 6,
+) -> dict[str, Any]:
+    """Expand a symbolic expression as a power series."""
+    return get_symbolic_tool().series(
+        expression,
+        variable,
+        point=point,
+        order=order,
+    )
+
+
+def solve(expression: str, variable: str) -> dict[str, Any]:
+    """Solve a symbolic equation for a variable."""
+    return get_symbolic_tool().solve(
+        expression,
+        variable,
+    )
+
+
+__all__ = [
+    "SymbolicTool",
+    "differentiate",
+    "expand",
+    "factor",
+    "get_symbolic_tool",
+    "integrate",
+    "limit",
+    "series",
+    "simplify",
+    "solve",
+    "substitute",
+]

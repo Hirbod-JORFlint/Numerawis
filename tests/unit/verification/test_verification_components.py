@@ -147,9 +147,11 @@ def test_precision_reference_case() -> None:
 
 def test_counterexample_reference_case() -> None:
     """The test fixture contains an explicit counterexample."""
-    candidate = (
-        lambda x: x**2 >= x
-    )
+    def candidate(
+        x: float,
+    ) -> bool:
+        """Reference predicate with a known counterexample."""
+        return x**2 >= x
 
     counterexample = 0.5
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from numerawis.engines.mpmath import MpmathEngine
 from numerawis.engines.matplotlib import MatplotlibEngine
+from numerawis.engines.mpmath import MpmathEngine
 from numerawis.engines.numpy import NumpyEngine
 from numerawis.engines.scipy import ScipyEngine
 from numerawis.engines.statistics import StatisticsEngine

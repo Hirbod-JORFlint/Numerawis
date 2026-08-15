@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from math import exp, isfinite, sqrt
 from random import Random
-from statistics import fmean, mean, pvariance
+from statistics import fmean, pvariance
 from typing import Any
 
 

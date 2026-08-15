@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from math import acos, atan2, cos, degrees, hypot, pi, sin, sqrt
+from math import acos, atan2, cos, degrees, pi, sin, sqrt
 from typing import Any
 
 from numerawis.models.errors import ModelValidationError
@@ -36,7 +36,7 @@ class GeometryTool:
 
         squared_distance = sum(
             (x - y) ** 2
-            for x, y in zip(a, b)
+            for x, y in zip(a, b, strict=False)
         )
         value = sqrt(squared_distance)
 
@@ -62,7 +62,7 @@ class GeometryTool:
 
         value = [
             (x + y) / 2.0
-            for x, y in zip(a, b)
+            for x, y in zip(a, b, strict=False)
         ]
 
         return self._result(
@@ -86,7 +86,7 @@ class GeometryTool:
 
         value = [
             y - x
-            for x, y in zip(a, b)
+            for x, y in zip(a, b, strict=False)
         ]
 
         return self._result(
@@ -112,7 +112,7 @@ class GeometryTool:
 
         value = sum(
             x * y
-            for x, y in zip(a, b)
+            for x, y in zip(a, b, strict=False)
         )
 
         return self._result(
@@ -204,7 +204,7 @@ class GeometryTool:
 
         cosine = sum(
             x * y
-            for x, y in zip(a, b)
+            for x, y in zip(a, b, strict=False)
         ) / (norm_a * norm_b)
 
         cosine = max(
@@ -273,12 +273,12 @@ class GeometryTool:
             verification={
                 "orthogonal_to_a": (
                     abs(
-                        sum(x * y for x, y in zip(value, a))
+                        sum(x * y for x, y in zip(value, a, strict=False))
                     ) <= 1e-12
                 ),
                 "orthogonal_to_b": (
                     abs(
-                        sum(x * y for x, y in zip(value, b))
+                        sum(x * y for x, y in zip(value, b, strict=False))
                     ) <= 1e-12
                 ),
             },

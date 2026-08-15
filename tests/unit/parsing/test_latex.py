@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
+from sympy.parsing.latex.errors import LaTeXParsingError
 
 from numerawis.parsing import latex
 
@@ -119,7 +120,7 @@ def test_empty_latex_is_rejected(
     parser = _find_parser()
 
     with pytest.raises(
-        Exception,
+        LaTeXParsingError,
     ):
         parser(
             source

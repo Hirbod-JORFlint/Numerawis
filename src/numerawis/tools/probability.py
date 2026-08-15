@@ -7,6 +7,18 @@ from typing import Any
 
 from numerawis.engines import SympyEngine
 from numerawis.models.errors import ModelValidationError
+from numerawis.utils.random import create_rng
+
+_DISTRIBUTION_SAMPLERS: dict[str, str] = {
+    "normal": "normal",
+    "gaussian": "normal",
+    "uniform": "uniform",
+    "binomial": "binomial",
+    "poisson": "poisson",
+    "exponential": "exponential",
+    "beta": "beta",
+    "gamma": "gamma",
+}
 
 
 class ProbabilityTool:
@@ -462,6 +474,122 @@ class ProbabilityTool:
             verification={"symbolic": True},
         )
 
+    def sample_distribution(
+        self,
+        distribution: str,
+        *,
+        size: int = 100,
+        seed: int | None = None,
+        **parameters: Any,
+    ) -> dict[str, Any]:
+        """Draw reproducible samples from a named distribution.
+
+        Parameters
+        ----------
+        distribution:
+            Distribution name. Supported: ``normal``, ``uniform``,
+            ``binomial``, ``poisson``, ``exponential``, ``beta``,
+            ``gamma``.
+        size:
+            Number of samples to draw.
+        seed:
+            Optional integer seed for reproducibility.
+        parameters:
+            Distribution-specific parameters such as ``mean``, ``std``,
+            ``n``/``p``, ``lam``, ``scale``, ``a``/``b``, or ``shape``.
+
+        Returns
+        -------
+        dict[str, Any]
+            Structured sampling result.
+        """
+        if not isinstance(distribution, str) or not distribution.strip():
+            raise ModelValidationError(
+                "distribution must be a non-empty string."
+            )
+
+        normalized = distribution.strip().lower()
+
+        sampler = _DISTRIBUTION_SAMPLERS.get(
+            normalized
+        )
+
+        if sampler is None:
+            raise ModelValidationError(
+                f"Unsupported distribution: {distribution!r}."
+            )
+
+        if (
+            isinstance(size, bool)
+            or not isinstance(size, int)
+            or size < 1
+        ):
+            raise ModelValidationError(
+                "size must be a positive integer."
+            )
+
+        rng = create_rng(
+            seed
+        )
+
+        if sampler == "normal":
+            samples = rng.normal(
+                loc=parameters.get("mean", 0.0),
+                scale=parameters.get("std", 1.0),
+                size=size,
+            )
+        elif sampler == "uniform":
+            samples = rng.uniform(
+                low=parameters.get("low", 0.0),
+                high=parameters.get("high", 1.0),
+                size=size,
+            )
+        elif sampler == "binomial":
+            samples = rng.binomial(
+                n=parameters["n"],
+                p=parameters["p"],
+                size=size,
+            )
+        elif sampler == "poisson":
+            samples = rng.poisson(
+                lam=parameters["lam"],
+                size=size,
+            )
+        elif sampler == "exponential":
+            samples = rng.exponential(
+                scale=parameters.get("scale", 1.0),
+                size=size,
+            )
+        elif sampler == "beta":
+            samples = rng.beta(
+                a=parameters["a"],
+                b=parameters["b"],
+                size=size,
+            )
+        else:
+            samples = rng.gamma(
+                shape=parameters.get("shape", 1.0),
+                scale=parameters.get("scale", 1.0),
+                size=size,
+            )
+
+        return self._result(
+            result={
+                "distribution": normalized,
+                "size": size,
+                "seed": seed,
+                "samples": [
+                    float(value)
+                    for value in samples
+                ],
+            },
+            method=f"numpy.random.{sampler}",
+            precision="floating-point",
+            verification={
+                "numerical": True,
+            },
+        )
+
     def _validate_distribution_inputs(
         self,
         values: list[Any],
@@ -566,3 +694,44 @@ class ProbabilityTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+
+
+# ----------------------------------------------------------------------
+# Public module-level interface
+# ----------------------------------------------------------------------
+
+
+_default_tool: ProbabilityTool | None = None
+
+
+def get_probability_tool() -> ProbabilityTool:
+    """Return the lazily initialized default probability tool."""
+    global _default_tool
+
+    if _default_tool is None:
+        _default_tool = ProbabilityTool()
+
+    return _default_tool
+
+
+def sample_distribution(
+    distribution: str,
+    *,
+    size: int = 100,
+    seed: int | None = None,
+    **parameters: Any,
+) -> dict[str, Any]:
+    """Draw reproducible samples from a named distribution."""
+    return get_probability_tool().sample_distribution(
+        distribution,
+        size=size,
+        seed=seed,
+        **parameters,
+    )
+
+
+__all__ = [
+    "ProbabilityTool",
+    "get_probability_tool",
+    "sample_distribution",
+]

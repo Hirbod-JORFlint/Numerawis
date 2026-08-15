@@ -14,8 +14,8 @@ import pytest
 
 from numerawis.server.registry import (
     RegisteredTool,
-    ToolRegistry,
     ToolRegistrationError,
+    ToolRegistry,
 )
 
 
