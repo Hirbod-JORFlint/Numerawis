@@ -508,7 +508,13 @@ class VerificationOrchestrator:
         self,
         request: VerificationRequest,
     ) -> dict[str, Any]:
-        """Run the symbolic verification stage."""
+        """Run the symbolic verification stage.
+
+        Uses ``SymbolicVerifier.verify_identity`` when the expression is
+        a difference expression (should simplify to zero), or
+        ``SymbolicVerifier.verify_equality`` when the expression contains
+        an equation.
+        """
         if request.expression is None:
             return self._stage_not_available(
                 "No symbolic expression was supplied."
@@ -516,23 +522,50 @@ class VerificationOrchestrator:
 
         verifier = self.symbolic_verifier
 
+        # The expression may itself be an equation string like
+        # "LHS = RHS".  Detect this and route to the appropriate
+        # verifier method.
+        expr_str = (
+            str(request.expression)
+            if not isinstance(request.expression, str)
+            else request.expression
+        )
+
+        eq_split = _split_top_level_equation(expr_str)
+
+        if eq_split is not None:
+            lhs_text, rhs_text = eq_split
+
+            return self._call_first_supported(
+                verifier,
+                ("verify_equality",),
+                left=lhs_text,
+                right=rhs_text,
+            )
+
+        # Fallback: treat the expression as something that should
+        # simplify to zero (identity check).
+        variable = None
+
+        if request.variables and len(request.variables) == 1:
+            variable = request.variables[0]
+
         return self._call_first_supported(
             verifier,
-            (
-                "verify",
-                "verify_claim",
-                "check",
-            ),
-            expression=request.expression,
-            variables=request.variables,
-            claim=request.claim,
+            ("verify_identity",),
+            expression=expr_str,
+            variable=variable,
         )
 
     def _verify_numerical(
         self,
         request: VerificationRequest,
     ) -> dict[str, Any]:
-        """Run the numerical verification stage."""
+        """Run the numerical verification stage.
+
+        Uses ``NumericalVerifier.verify_residual`` to test whether the
+        supplied numerical function evaluates close to zero.
+        """
         if request.numerical_function is None:
             return self._stage_not_available(
                 "No numerical function was supplied."
@@ -540,16 +573,35 @@ class VerificationOrchestrator:
 
         verifier = self.numerical_verifier
 
+        # verify_residual requires either explicit points or bounds for
+        # random sampling.  When the caller did not supply points, we
+        # use a default bounded domain for random testing.
+        numerical_points = request.numerical_points
+
+        if numerical_points is None:
+            num_vars = (
+                len(request.variables)
+                if request.variables
+                else 1
+            )
+            bounds = [
+                (-10.0, 10.0)
+                for _ in range(num_vars)
+            ]
+
+            return self._call_first_supported(
+                verifier,
+                ("verify_residual",),
+                residual=request.numerical_function,
+                bounds=bounds,
+                samples=1000,
+            )
+
         return self._call_first_supported(
             verifier,
-            (
-                "verify",
-                "verify_claim",
-                "check",
-            ),
-            function=request.numerical_function,
-            points=request.numerical_points,
-            claim=request.claim,
+            ("verify_residual",),
+            residual=request.numerical_function,
+            points=numerical_points,
         )
 
     def _verify_counterexamples(
@@ -1053,6 +1105,41 @@ def verify_claim(
 # ----------------------------------------------------------------------
 # Private helpers
 # ----------------------------------------------------------------------
+
+
+def _split_top_level_equation(
+    text: str,
+) -> tuple[str, str] | None:
+    """Split ``text`` on the last top-level ``=`` sign.
+
+    Returns ``(lhs, rhs)`` or ``None`` when no top-level ``=`` is found.
+    """
+    depth = 0
+    positions: list[int] = []
+
+    for idx, ch in enumerate(text):
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "=" and depth == 0:
+            if idx + 1 < len(text) and text[idx + 1] == "=":
+                continue
+            if idx > 0 and text[idx - 1] == "=":
+                continue
+            positions.append(idx)
+
+    if not positions:
+        return None
+
+    pos = positions[-1]
+    lhs = text[:pos].strip()
+    rhs = text[pos + 1 :].strip()
+
+    if not lhs or not rhs:
+        return None
+
+    return (lhs, rhs)
 
 
 def _stage_is_verified(

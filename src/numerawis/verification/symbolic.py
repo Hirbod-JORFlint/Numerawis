@@ -783,9 +783,29 @@ class SymbolicVerifier:
             )
 
         try:
-            return self._engine.parse(
+            parsed = self._engine.parse(
                 expression
-            ).expression
+            )
+
+            # ParsedExpression stores the SymPy object in ``symbolic``.
+            if hasattr(
+                parsed,
+                "symbolic",
+            ) and isinstance(
+                parsed.symbolic,
+                sp.Basic,
+            ):
+                return parsed.symbolic
+
+            if isinstance(
+                parsed,
+                sp.Basic,
+            ):
+                return parsed
+
+            raise ModelValidationError(
+                "The expression parser returned an unsupported representation."
+            ) from None
         except AttributeError:
             parsed = self._engine.parse(
                 expression
