@@ -714,6 +714,35 @@ def get_probability_tool() -> ProbabilityTool:
     return _default_tool
 
 
+def bayes_theorem(
+    prior: Any,
+    likelihood: Any,
+    evidence: Any,
+) -> dict[str, Any]:
+    """Apply Bayes' theorem: P(A|B) = P(B|A)*P(A) / P(B).
+
+    Parameters
+    ----------
+    prior:
+        Prior probability P(A). Can be a float or a symbolic expression.
+    likelihood:
+        Likelihood P(B|A). Can be a float or a symbolic expression.
+    evidence:
+        Marginal evidence P(B). Must be nonzero. Can be a float or a
+        symbolic expression.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured posterior probability result.
+    """
+    return get_probability_tool().bayes_theorem(
+        prior,
+        likelihood,
+        evidence,
+    )
+
+
 def sample_distribution(
     distribution: str,
     *,
@@ -732,6 +761,7 @@ def sample_distribution(
 
 __all__ = [
     "ProbabilityTool",
+    "bayes_theorem",
     "get_probability_tool",
     "sample_distribution",
 ]

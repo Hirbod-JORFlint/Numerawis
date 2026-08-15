@@ -64,11 +64,11 @@ from numerawis.tools.number_theory import (
 )
 from numerawis.tools.numerical_analysis import (
     condition_number,
+    differentiate as numerical_differentiate,
     find_root,
     get_numerical_analysis_tool,
+    integrate as numerical_integrate,
     interpolate,
-    numerical_differentiate as numerical_analysis_differentiate,
-    numerical_integrate as numerical_analysis_integrate,
     richardson_extrapolation,
     stability_analysis,
 )
@@ -218,8 +218,8 @@ __all__ = [
     "find_root",
     "get_numerical_analysis_tool",
     "interpolate",
-    "numerical_analysis_differentiate",
-    "numerical_analysis_integrate",
+    "numerical_differentiate",
+    "numerical_integrate",
     "richardson_extrapolation",
     "stability_analysis",
     # Verification

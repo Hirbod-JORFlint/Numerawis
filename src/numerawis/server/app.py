@@ -44,6 +44,7 @@ from numerawis.tools import (
     factor,
     find_root,
     gcd,
+    distance,
     interpolate,
     is_prime,
     lcm,
@@ -52,8 +53,8 @@ from numerawis.tools import (
     monte_carlo_integral,
     monte_carlo_mean,
     multiply,
-    numerical_analysis_differentiate,
-    numerical_analysis_integrate,
+    numerical_differentiate,
+    numerical_integrate,
     optimize,
     permutations,
     plot_convergence,
@@ -62,6 +63,7 @@ from numerawis.tools import (
     plot_heatmap,
     plot_histogram,
     plot_lines,
+    compare_series,
     plot_scatter,
     prime_factors,
     richardson_extrapolation,
@@ -708,7 +710,7 @@ class NumerawisServer:
             # ------------------------------------------------------------------
             (
                 "numerical_differentiate",
-                numerical_analysis_differentiate,
+                numerical_differentiate,
                 (
                     "Approximate the derivative of a function at a point using "
                     "finite differences. "
@@ -723,7 +725,7 @@ class NumerawisServer:
             ),
             (
                 "numerical_integrate",
-                numerical_analysis_integrate,
+                numerical_integrate,
                 (
                     "Approximate a definite integral numerically using "
                     "composite methods (e.g. trapezoidal rule). "
@@ -934,11 +936,18 @@ class NumerawisServer:
         )
 
         for name, tool, description in builtin_tools:
-            self.register_tool(
-                name,
-                tool,
-                description=description,
-            )
+            try:
+                self.register_tool(
+                    name,
+                    tool,
+                    description=description,
+                )
+            except ToolRegistrationError:
+                # Some tools have parameter types (e.g. Callable, ndarray)
+                # that cannot be converted to JSON Schema for MCP.
+                # These tools remain available through the Python API
+                # but are not exposed as MCP tools.
+                pass
 
     def run(
         self,
