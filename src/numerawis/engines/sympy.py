@@ -58,23 +58,28 @@ class SympyEngine:
 
     def simplify(
         self,
-        expression: str | sp.Basic,
+        expression: str | sp.Basic | int | float,
     ) -> sp.Basic:
         """Simplify a symbolic expression.
 
         Parameters
         ----------
         expression:
-            Textual or symbolic expression.
+            Textual, symbolic, or numeric expression.
 
         Returns
         -------
         sympy.Basic
             Simplified symbolic expression.
         """
-        symbolic = self._coerce_expression(
-            expression
-        )
+        if isinstance(expression, (int, float)):
+            symbolic = self._coerce_value(expression)
+        elif isinstance(expression, sp.Basic):
+            symbolic = expression
+        else:
+            symbolic = self._coerce_expression(
+                expression
+            )
 
         return sp.simplify(
             symbolic
@@ -623,6 +628,179 @@ class SympyEngine:
         return sp.Symbol(
             variable.strip()
         )
+
+    def coerce_symbol(
+        self,
+        variable: str | sp.Symbol,
+    ) -> sp.Symbol:
+        """Public wrapper to coerce input into a SymPy symbol.
+
+        Parameters
+        ----------
+        variable:
+            String or SymPy symbol.
+
+        Returns
+        -------
+        sympy.Symbol
+            SymPy symbol.
+        """
+        return self._coerce_symbol(variable)
+
+    def coerce_value(
+        self,
+        value: Any,
+    ) -> Any:
+        """Public wrapper to coerce input into a SymPy value.
+
+        Parameters
+        ----------
+        value:
+            Value to convert.
+
+        Returns
+        -------
+        Any
+            SymPy-compatible value.
+        """
+        return self._coerce_value(value)
+
+    def cancel(
+        self,
+        expression: str | sp.Basic,
+    ) -> sp.Basic:
+        """Cancel common factors in a rational expression."""
+        symbolic = self._coerce_expression(expression)
+        return sp.cancel(symbolic)
+
+    def apart(
+        self,
+        expression: str | sp.Basic,
+        *,
+        variable: str | None = None,
+    ) -> sp.Basic:
+        """Perform partial-fraction decomposition."""
+        symbolic = self._coerce_expression(expression)
+        if variable is not None:
+            sym = self._coerce_symbol(variable)
+            return sp.apart(symbolic, sym)
+        return sp.apart(symbolic)
+
+    def together(
+        self,
+        expression: str | sp.Basic,
+    ) -> sp.Basic:
+        """Combine rational terms into a common denominator."""
+        symbolic = self._coerce_expression(expression)
+        return sp.together(symbolic)
+
+    def symbols(
+        self,
+        expression: str | sp.Basic,
+    ) -> set[sp.Symbol]:
+        """Extract free symbolic variables from an expression."""
+        symbolic = self._coerce_expression(expression)
+        return symbolic.free_symbols
+
+    def to_latex(
+        self,
+        expression: str | sp.Basic,
+    ) -> str:
+        """Convert a symbolic expression to LaTeX."""
+        symbolic = self._coerce_expression(expression)
+        return sp.latex(symbolic)
+
+    def matrix(
+        self,
+        data: list[list[Any]],
+    ) -> sp.Matrix:
+        """Create a SymPy Matrix from nested lists."""
+        return sp.Matrix(data)
+
+    def matrix_shape(
+        self,
+        data: list[list[Any]],
+    ) -> tuple[int, int]:
+        """Return (rows, columns) of a matrix."""
+        mat = self.matrix(data)
+        return mat.rows, mat.cols
+
+    def determinant(
+        self,
+        data: list[list[Any]],
+    ) -> Any:
+        """Compute the determinant of a square matrix."""
+        return self.matrix(data).det()
+
+    def inverse(
+        self,
+        data: list[list[Any]],
+    ) -> sp.Matrix:
+        """Compute the inverse of a nonsingular matrix."""
+        return self.matrix(data).inv()
+
+    def solve_linear_system(
+        self,
+        matrix_data: list[list[Any]],
+        vector_data: list[Any],
+    ) -> Any:
+        """Solve the linear system A x = b."""
+        A = self.matrix(matrix_data)
+        b = sp.Matrix(vector_data)
+        return A.solve(b)
+
+    def eigenvalues(
+        self,
+        data: list[list[Any]],
+    ) -> dict[Any, int]:
+        """Compute eigenvalues and algebraic multiplicities."""
+        return self.matrix(data).eigenvals()
+
+    def eigenvectors(
+        self,
+        data: list[list[Any]],
+    ) -> list:
+        """Compute eigenvalues and eigenvector bases."""
+        return self.matrix(data).eigenvects()
+
+    def rank(
+        self,
+        data: list[list[Any]],
+    ) -> int:
+        """Compute the rank of a matrix."""
+        return self.matrix(data).rank()
+
+    def trace(
+        self,
+        data: list[list[Any]],
+    ) -> Any:
+        """Compute the trace of a square matrix."""
+        return self.matrix(data).trace()
+
+    def transpose(
+        self,
+        data: list[list[Any]],
+    ) -> sp.Matrix:
+        """Transpose a matrix."""
+        return self.matrix(data).T
+
+    def matrix_multiply(
+        self,
+        left: list[list[Any]],
+        right: list[list[Any]],
+    ) -> sp.Matrix:
+        """Multiply two compatible matrices."""
+        return self.matrix(left) * self.matrix(right)
+
+    def binomial_pmf(
+        self,
+        n: int,
+        variable: str,
+        p: Any,
+    ) -> Any:
+        """Return the symbolic binomial PMF."""
+        k = self._coerce_symbol(variable)
+        return sp.binomial(n, k) * p**k * (1 - p) ** (n - k)
 
     @staticmethod
     def _coerce_value(

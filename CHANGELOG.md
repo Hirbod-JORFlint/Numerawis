@@ -18,3 +18,14 @@ initial release
 - Register all new tools with the MCP server with comprehensive parameter
   descriptions so LLMs understand the mathematical operations and their inputs.
 - Total MCP tools exposed: 54 → 89.
+
+## v0.2.0
+
+- Add comprehensive behavioral tests for all newly exposed MCP tools (30 tests).
+- Add missing methods to SympyEngine: cancel, apart, together, symbols,
+  to_latex, matrix operations (determinant, inverse, eigenvalues, etc.),
+  coerce_symbol, coerce_value, binomial_pmf.
+- Fix SympyEngine.simplify to accept numeric inputs (int/float).
+- Add monte_carlo_mean MCP wrapper.
+- Total MCP tools: 90.
+- Total tests: 711 (all passing).

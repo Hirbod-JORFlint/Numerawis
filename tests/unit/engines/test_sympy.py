@@ -297,7 +297,7 @@ def test_invalid_expression_type_raises_validation_error(
 ) -> None:
     """Unsupported expression types should use the canonical error."""
     with pytest.raises(ValidationError):
-        engine.simplify(123)  # type: ignore[arg-type]
+        engine.simplify([1, 2, 3])  # type: ignore[arg-type]
 
 
 def test_invalid_variable_raises_validation_error(
