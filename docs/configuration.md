@@ -1008,6 +1008,62 @@ tools supply mathematical parameters.
 This prevents infrastructure configuration from leaking into the public
 mathematical API.
 
+### MCP Client Registration
+
+To connect Numerawis from an MCP client, register the server so that the
+client launches the `serve` subcommand over stdio:
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "command": "numerawis",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+If the `numerawis` entry point is not on the client's `PATH`, launch it as a
+Python module instead:
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "command": "python",
+      "args": ["-m", "numerawis", "serve"]
+    }
+  }
+}
+```
+
+Config file locations and key names vary by client:
+
+* Claude Desktop — `claude_desktop_config.json`; key `mcpServers`.
+* Claude Code — `claude mcp add` or a project `.mcp.json`; key `mcpServers`.
+* Cursor — `.cursor/mcp.json`; key `mcpServers`.
+* VS Code / Visual Studio — `.vscode/mcp.json` / `.mcp.json`; key `servers`
+  with `"type": "stdio"`.
+* Zed — `settings.json`; key `context_servers`.
+* Continue — `~/.continue/config.json`; `mcpServers` as an array, or a JSON
+  file in `.continue/mcpServers/`.
+* Windsurf — `~/.codeium/windsurf/mcp_config.json`; key `mcpServers`.
+* Cline — `cline_mcp_settings.json` (or `~/.cline/mcp.json` for the CLI);
+  key `mcpServers`.
+
+Complete JSON templates for each client are provided in the
+"MCP Client Configuration" section of the project README.
+
+For clients that support remote servers, Numerawis can be served over
+Streamable HTTP:
+
+```bash
+numerawis serve --transport streamable-http --host 127.0.0.1 --port 8000
+```
+
+The default endpoint is `http://127.0.0.1:8000/mcp`.
+
 ---
 
 # 32. Recommended Production Policy

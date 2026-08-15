@@ -461,6 +461,219 @@ for configuration details.
 
 ---
 
+# MCP Client Configuration
+
+Numerawis is a standard MCP server. Once installed, it can be registered with
+any MCP-capable client. Local clients launch the server over **stdio**, which
+is the default transport and requires no extra flags.
+
+The examples below register the server under the name `numerawis`. If the
+`numerawis` command is not on the client's `PATH`, use the Python fallback
+instead:
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "command": "python",
+      "args": ["-m", "numerawis", "serve"]
+    }
+  }
+}
+```
+
+or replace `"command": "numerawis"` with the absolute path to the `numerawis`
+executable.
+
+## Common JSON template
+
+Most clients accept the Claude-style `mcpServers` format:
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "command": "numerawis",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+## Claude Desktop
+
+File: `%APPDATA%\Claude\claude_desktop_config.json` on Windows, or
+`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS.
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "command": "numerawis",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+## Claude Code
+
+Register from the CLI:
+
+```bash
+claude mcp add numerawis --scope user -- numerawis serve
+```
+
+or add a project-level `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "command": "numerawis",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+## Cursor
+
+Project file: `.cursor/mcp.json`.
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "command": "numerawis",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+## Visual Studio Code (Copilot)
+
+File: `.vscode/mcp.json`. VS Code uses `servers` instead of `mcpServers` and
+requires the `type` field:
+
+```json
+{
+  "servers": {
+    "numerawis": {
+      "type": "stdio",
+      "command": "numerawis",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+## Visual Studio
+
+File: `.mcp.json` in the solution folder, using the same `servers` shape as
+VS Code.
+
+## Zed
+
+Add to `settings.json` (`~/.config/zed/settings.json` on macOS/Linux,
+`%APPDATA%\Zed\settings.json` on Windows). Zed uses `context_servers` instead
+of `mcpServers`:
+
+```json
+{
+  "context_servers": {
+    "numerawis": {
+      "command": "numerawis",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+## Continue
+
+Add an entry to the `mcpServers` list in `~/.continue/config.json`:
+
+```json
+{
+  "mcpServers": [
+    {
+      "name": "numerawis",
+      "command": "numerawis",
+      "args": ["serve"]
+    }
+  ]
+}
+```
+
+Continue can also read a Claude-style JSON file placed in the workspace
+`.continue/mcpServers/` directory.
+
+## Windsurf
+
+File: `%USERPROFILE%\.codeium\windsurf\mcp_config.json` on Windows, or
+`~/.codeium/windsurf/mcp_config.json` on macOS/Linux.
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "command": "numerawis",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+## Cline
+
+In VS Code, Cline stores servers in `cline_mcp_settings.json` (open it via the
+Cline panel → MCP Servers → Configure). The standalone CLI reads
+`~/.cline/mcp.json`. Cline supports the standard shape plus `disabled` and
+`autoApprove`:
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "command": "numerawis",
+      "args": ["serve"],
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}
+```
+
+## Remote (Streamable HTTP)
+
+Some clients (for example Claude Desktop, Cursor, Windsurf, Zed, and Cline) can
+connect to a remote MCP endpoint. Start Numerawis with the
+`streamable-http` transport:
+
+```bash
+numerawis serve --transport streamable-http --host 127.0.0.1 --port 8000
+```
+
+then register the endpoint `http://127.0.0.1:8000/mcp` in the client's remote
+server configuration. Field names vary by client — for example:
+
+```json
+{
+  "mcpServers": {
+    "numerawis": {
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}
+```
+
+Windsurf uses `serverUrl`, while Zed places the remote entry under
+`context_servers` with a `url` field.
+
+---
+
 # Development
 
 Create a virtual environment:
