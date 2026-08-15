@@ -48,6 +48,23 @@ initial release
   `domain`, `variables`, and auto-parsing behavior.
 - All 711 tests pass.
 
+## Fix counterexample search in verify_claim
+
+- Add `_build_counterexample_predicate` to auto-generate a counterexample
+  search predicate from parsed equation claims. Previously the counterexample
+  stage always reported "No counterexample predicate was supplied" because
+  no predicate was ever created from the claim string.
+- The predicate evaluates the absolute difference between LHS and RHS at
+  random sample points, returning a numeric violation score that the
+  `CounterexampleSearcher` interprets correctly.
+- Update `verify_claim` MCP function to pass the auto-generated counterexample
+  predicate to the verification orchestrator.
+- Counterexample search now actively refutes false claims (e.g.
+  `(a + b)^2 = a^2 + b^2` found counterexample on first sample) and
+  correctly reports no counterexample for true claims (e.g.
+  `a*(b + c) = a*b + a*c` evaluated 1000 samples with no violations).
+- All 711 tests pass.
+
 ## Fix verify_claim edge cases and improve LLM notation support
 
 - Add `_preprocess_mathematical_notation` helper in `tools/verification.py` to

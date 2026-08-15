@@ -379,6 +379,53 @@ def _build_numerical_verifier(
     return _numerical_check
 
 
+def _build_counterexample_predicate(
+    lhs: sp.Basic,
+    rhs: sp.Basic,
+    symbols: list[sp.Symbol],
+) -> Any:
+    """Create a callable predicate for counterexample search.
+
+    The returned function evaluates the absolute difference between lhs
+    and rhs at given points.  A nonzero result indicates a counterexample.
+    The predicate returns a numeric value so the counterexample searcher
+    can use its built-in numeric violation interpretation.
+    """
+
+    def _predicate(*args: float, **kwargs: float) -> float:
+        values: dict[str, float] = {}
+
+        for idx, sym in enumerate(symbols):
+            name = sym.name
+
+            if idx < len(args):
+                values[name] = float(args[idx])
+            elif name in kwargs:
+                values[name] = float(kwargs[name])
+
+        subs = {
+            sym: sp.Float(values[sym.name])
+            for sym in symbols
+            if sym.name in values
+        }
+
+        try:
+            left_val = lhs.subs(subs)
+            right_val = rhs.subs(subs)
+
+            diff = left_val - right_val
+
+            if diff.is_number:
+                return float(abs(diff))
+        except Exception:
+            pass
+
+        # Return a large value to indicate failure (counterexample).
+        return float("inf")
+
+    return _predicate
+
+
 def _derive_verification_components(
     claim: str,
     *,
@@ -445,9 +492,16 @@ def _derive_verification_components(
     )
 
     numerical_fn = None
+    counterexample_fn = None
 
     if free_syms:
         numerical_fn = _build_numerical_verifier(
+            lhs_expr,
+            rhs_expr,
+            free_syms,
+        )
+
+        counterexample_fn = _build_counterexample_predicate(
             lhs_expr,
             rhs_expr,
             free_syms,
@@ -457,6 +511,7 @@ def _derive_verification_components(
         "expression": derived_expression,
         "variables": derived_variables,
         "numerical_function": numerical_fn,
+        "counterexample_predicate": counterexample_fn,
     }
 
 
@@ -814,6 +869,9 @@ def verify_claim(
         expression=derived["expression"],
         variables=derived["variables"],
         numerical_function=derived["numerical_function"],
+        counterexample_predicate=derived.get(
+            "counterexample_predicate"
+        ),
         run_symbolic=run_symbolic,
         run_numerical=run_numerical,
         run_counterexamples=run_counterexamples,
