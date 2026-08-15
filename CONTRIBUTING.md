@@ -16,7 +16,7 @@ Create a virtual environment:
 
 ```bash
 python -m venv .venv
-````
+```
 
 Activate it.
 
@@ -841,5 +841,3 @@ Before considering a change complete:
 
 The goal is not merely to add functionality, but to preserve Numerawis as a
 coherent computational mathematics and verification system.
-
-````

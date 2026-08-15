@@ -30,7 +30,7 @@ The project is intentionally organized into layers:
               ▼            ▼            ▼
             NumPy        SciPy        SymPy
             mpmath         Z3       Matplotlib
-````
+```
 
 The central architectural principle is that the LLM should interact primarily
 with meaningful mathematical operations rather than low-level numerical

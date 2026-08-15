@@ -21,7 +21,7 @@ LLM mathematical reasoning
           │
           ▼
  independent computational evidence
-````
+```
 
 The verification system therefore acts as a bridge between mathematical
 intuition and externally generated computational evidence.

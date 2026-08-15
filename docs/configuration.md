@@ -33,8 +33,8 @@ The high-level architecture is:
         │                           random
         │                             │
         ▼                             ▼
-     MCP API                    reproducibility
-````
+                     MCP API                    reproducibility
+```
 
 ---
 
