@@ -1116,7 +1116,69 @@ verification
 
 This separation should remain intact as the project grows.
 
-## 39. Summary
+## 39. Module-Level Tool API
+
+Each tool module exposes a small, predictable public surface in addition to
+its tool class:
+
+a lazy singleton accessor named `get_*_tool()` that returns the module's
+default tool instance;
+
+module-level function wrappers that delegate to that instance;
+
+an explicit `__all__` so wildcard imports stay predictable.
+
+For example:
+
+```text
+from numerawis.tools.arithmetic import calculate
+from numerawis.tools.equations import solve_equation
+from numerawis.tools.linear_algebra import eigenvalues
+from numerawis.tools.probability import sample_distribution
+from numerawis.tools.differential_equations import solve_ode
+from numerawis.tools.logic import check_sat
+```
+
+The accessors are:
+
+```text
+arithmetic              get_arithmetic_tool()
+symbolic                get_symbolic_tool()
+calculus                get_calculus_tool()
+equations               get_equation_tool()
+linear_algebra          get_linear_algebra_tool()
+probability             get_probability_tool()
+optimization            get_optimization_tool()
+differential_equations  get_differential_equations_tool()
+logic                   get_logic_tool()
+verification            get_verification_tool()
+```
+
+The module-level wrappers are thin facades over the corresponding tool
+methods:
+
+```text
+arithmetic              calculate, add, subtract, multiply, divide
+symbolic                simplify, expand, factor, substitute,
+                        differentiate, integrate, limit, series, solve
+calculus                differentiate, integrate, limit, series
+equations               solve_equation
+linear_algebra          eigenvalues
+probability             sample_distribution
+optimization            optimize
+differential_equations  solve_ode
+logic                   check_sat
+verification            verify_claim
+```
+
+The top-level `numerawis.tools` package re-exports a minimal set for
+convenience:
+
+```text
+from numerawis.tools import add, subtract, multiply, divide, verify_claim
+```
+
+## 40. Summary
 
 The Numerawis tool layer provides the mathematical interface through which an
 LLM interacts with the computational environment.
