@@ -25,9 +25,57 @@ from numerawis.server.registry import (
 )
 from numerawis.tools import (
     add,
+    bayes_theorem,
+    bootstrap_mean,
+    calculate,
+    calculus_differentiate,
+    calculus_integrate,
+    calculus_limit,
+    calculus_series,
+    check_sat,
+    circle,
+    combinations,
+    condition_number,
+    correlation,
     divide,
+    eigenvalues,
+    expand,
+    factorial,
+    factor,
+    find_root,
+    gcd,
+    interpolate,
+    is_prime,
+    lcm,
+    mean,
+    modular_power,
+    monte_carlo_integral,
+    monte_carlo_mean,
     multiply,
+    numerical_analysis_differentiate,
+    numerical_analysis_integrate,
+    optimize,
+    permutations,
+    plot_convergence,
+    plot_error,
+    plot_function,
+    plot_heatmap,
+    plot_histogram,
+    plot_lines,
+    plot_scatter,
+    prime_factors,
+    richardson_extrapolation,
+    sample_distribution,
+    simplify,
+    solve_equation,
+    solve_ode,
+    sphere,
+    stability_analysis,
+    statistics_variance,
     subtract,
+    substitute,
+    summary,
+    triangle_area,
     verify_claim,
 )
 
@@ -157,35 +205,730 @@ class NumerawisServer:
             ) from exc
 
     def _register_builtin_tools(self) -> None:
-        """Register the currently implemented public mathematical tools."""
-        builtin_tools = (
+        """Register all public mathematical tools with MCP.
+
+        Each tool is registered with a unique MCP name and a description
+        that helps the LLM understand the mathematical operation it
+        performs, including the parameters it accepts.
+        """
+        builtin_tools: tuple[tuple[str, Callable[..., Any], str], ...] = (
+            # ------------------------------------------------------------------
+            # Arithmetic
+            # ------------------------------------------------------------------
+            (
+                "calculate",
+                calculate,
+                (
+                    "Evaluate an arithmetic expression and return the result. "
+                    "Parameters: expression (str) – the mathematical expression "
+                    "to evaluate, e.g. '2 + 3 * 4'; precision (int, optional) "
+                    "– decimal digits for arbitrary-precision evaluation. "
+                    "Returns a structured result with status, result value, "
+                    "method, and precision info."
+                ),
+            ),
             (
                 "add",
                 add,
-                "Add two numbers.",
+                (
+                    "Add two mathematical expressions together. "
+                    "Parameters: left (str) – first expression; "
+                    "right (str) – second expression. "
+                    "Returns the sum as a structured result."
+                ),
             ),
             (
                 "subtract",
                 subtract,
-                "Subtract the second number from the first.",
+                (
+                    "Subtract the second mathematical expression from the first. "
+                    "Parameters: left (str) – expression to subtract from; "
+                    "right (str) – expression to subtract. "
+                    "Returns the difference as a structured result."
+                ),
             ),
             (
                 "multiply",
                 multiply,
-                "Multiply two numbers.",
+                (
+                    "Multiply two mathematical expressions. "
+                    "Parameters: left (str) – first expression; "
+                    "right (str) – second expression. "
+                    "Returns the product as a structured result."
+                ),
             ),
             (
                 "divide",
                 divide,
-                "Divide the first number by the second.",
+                (
+                    "Divide two mathematical expressions. "
+                    "Parameters: numerator (str) – dividend expression; "
+                    "denominator (str) – divisor expression. "
+                    "Returns the quotient as a structured result."
+                ),
             ),
+            # ------------------------------------------------------------------
+            # Symbolic Mathematics
+            # ------------------------------------------------------------------
+            (
+                "simplify",
+                simplify,
+                (
+                    "Simplify a symbolic mathematical expression to its "
+                    "simplest form. "
+                    "Parameters: expression (str) – the expression to simplify, "
+                    "e.g. 'x**2 + 2*x + 1'. "
+                    "Returns the simplified expression as a structured result."
+                ),
+            ),
+            (
+                "expand",
+                expand,
+                (
+                    "Expand products and powers in a symbolic expression. "
+                    "Parameters: expression (str) – the expression to expand, "
+                    "e.g. '(x + 1)**2'. "
+                    "Returns the expanded form as a structured result."
+                ),
+            ),
+            (
+                "factor",
+                factor,
+                (
+                    "Factor an algebraic expression into its constituent factors. "
+                    "Parameters: expression (str) – the expression to factor, "
+                    "e.g. 'x**2 - 1'. "
+                    "Returns the factored form as a structured result."
+                ),
+            ),
+            (
+                "substitute",
+                substitute,
+                (
+                    "Perform symbolic substitution in an expression, replacing "
+                    "specified variables with given expressions. "
+                    "Parameters: expression (str) – the expression; "
+                    "substitutions (dict[str,str]) – mapping from variable names "
+                    "to replacement expressions, e.g. {'x': '2'}. "
+                    "Returns the substituted expression as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Calculus
+            # ------------------------------------------------------------------
+            (
+                "differentiate",
+                calculus_differentiate,
+                (
+                    "Compute the symbolic derivative of an expression with "
+                    "respect to a variable. "
+                    "Parameters: expression (str) – the expression to "
+                    "differentiate, e.g. 'x**3 + x'; variable (str) – the "
+                    "differentiation variable, e.g. 'x'; order (int, optional, "
+                    "default 1) – differentiation order. "
+                    "Returns the derivative as a structured result."
+                ),
+            ),
+            (
+                "integrate",
+                calculus_integrate,
+                (
+                    "Compute the symbolic indefinite or definite integral of "
+                    "an expression. "
+                    "Parameters: expression (str) – the expression to integrate, "
+                    "e.g. 'x**2'; variable (str) – the integration variable; "
+                    "lower (str|int|float, optional) – lower bound for definite "
+                    "integral; upper (str|int|float, optional) – upper bound. "
+                    "Returns the integral as a structured result."
+                ),
+            ),
+            (
+                "limit",
+                calculus_limit,
+                (
+                    "Compute the symbolic limit of an expression as a variable "
+                    "approaches a point. "
+                    "Parameters: expression (str) – the expression; "
+                    "variable (str) – the limit variable; "
+                    "point (str|int|float) – the point to approach, e.g. '0' "
+                    "or 'oo'; direction (str, optional, default '+-') – one-sided "
+                    "direction '+', '-', or '+-'. "
+                    "Returns the limit as a structured result."
+                ),
+            ),
+            (
+                "series",
+                calculus_series,
+                (
+                    "Compute the Taylor or Laurent series expansion of an "
+                    "expression around a point. "
+                    "Parameters: expression (str) – the expression to expand; "
+                    "variable (str) – the expansion variable; "
+                    "point (str|int|float, optional, default 0) – expansion "
+                    "point; order (int, optional, default 6) – expansion order. "
+                    "Returns the series as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Equation Solving
+            # ------------------------------------------------------------------
+            (
+                "solve_equation",
+                solve_equation,
+                (
+                    "Solve a symbolic equation for a variable. The equation "
+                    "should be an expression equal to zero, e.g. "
+                    "'x**2 - 5*x + 6 = 0'. "
+                    "Parameters: equation (str) – the equation to solve; "
+                    "variable (str, optional) – variable to solve for. "
+                    "Returns candidate solutions as a structured result."
+                ),
+            ),
+            (
+                "solve_ode",
+                solve_ode,
+                (
+                    "Solve an ordinary differential equation (ODE) given as a "
+                    "string expression. Supports symbolic solving and numerical "
+                    "trajectory evaluation. "
+                    "Parameters: equation (str) – the ODE expression; "
+                    "variable (str) – the dependent variable; "
+                    "independent_variable (str, optional) – independent variable "
+                    "defaults to 'x'; initial_conditions (dict, optional) – "
+                    "initial values; t_span (tuple, optional) – integration "
+                    "interval for numerical solving; t_eval (list, optional) – "
+                    "specific evaluation points. "
+                    "Returns the solution as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Linear Algebra
+            # ------------------------------------------------------------------
+            (
+                "eigenvalues",
+                eigenvalues,
+                (
+                    "Compute the eigenvalues of a square matrix. "
+                    "Parameters: matrix (list[list]) – a square matrix given "
+                    "as a list of lists of numbers or expressions. "
+                    "Returns the eigenvalues as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Probability
+            # ------------------------------------------------------------------
+            (
+                "sample_distribution",
+                sample_distribution,
+                (
+                    "Draw random samples from a named probability distribution. "
+                    "Parameters: distribution (str) – distribution name, e.g. "
+                    "'normal', 'uniform', 'binomial', 'poisson', 'exponential', "
+                    "'beta', 'gamma'; size (int) – number of samples; "
+                    "seed (int, optional) – random seed for reproducibility; "
+                    "plus distribution-specific keyword parameters (e.g. "
+                    "mean, std, low, high, n, p, lam). "
+                    "Returns the samples and distribution metadata as a "
+                    "structured result."
+                ),
+            ),
+            (
+                "bayes_theorem",
+                bayes_theorem,
+                (
+                    "Apply Bayes' theorem to compute the posterior probability. "
+                    "Parameters: p_event (float) – prior probability of the "
+                    "event; p_evidence (float) – marginal probability of the "
+                    "evidence; p_evidence_given_event (float) – probability of "
+                    "the evidence given the event. "
+                    "Returns the posterior probability as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Statistics
+            # ------------------------------------------------------------------
+            (
+                "statistics_mean",
+                mean,
+                (
+                    "Compute the arithmetic mean of a list of numbers. "
+                    "Parameters: values (list[float]) – the data values. "
+                    "Returns the mean as a structured result."
+                ),
+            ),
+            (
+                "statistics_variance",
+                statistics_variance,
+                (
+                    "Compute the variance of a list of numbers. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "ddof (int, optional) – degrees of freedom adjustment "
+                    "(0 for population, 1 for sample). "
+                    "Returns the variance as a structured result."
+                ),
+            ),
+            (
+                "statistics_correlation",
+                correlation,
+                (
+                    "Compute the Pearson correlation coefficient between two "
+                    "lists of numbers. "
+                    "Parameters: x (list[float]) – first data set; "
+                    "y (list[float]) – second data set. "
+                    "Returns the correlation as a structured result."
+                ),
+            ),
+            (
+                "statistics_summary",
+                summary,
+                (
+                    "Compute a compact descriptive-statistics summary including "
+                    "mean, median, standard deviation, min, max, and other "
+                    "quantiles. "
+                    "Parameters: values (list[float]) – the data values. "
+                    "Returns a dictionary of summary statistics as a structured "
+                    "result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Optimization
+            # ------------------------------------------------------------------
+            (
+                "optimize",
+                optimize,
+                (
+                    "Minimize or maximize a mathematical objective function. "
+                    "Supports bounded and unbounded optimization, scalar and "
+                    "vector objectives, and various optimization methods. "
+                    "Parameters: expression (str) – the objective expression to "
+                    "minimize; variable (str) – the optimization variable; "
+                    "bounds (dict, optional) – variable bounds, e.g. "
+                    "{'x': [-5, 5]}; method (str, optional) – optimization "
+                    "method. "
+                    "Returns the optimal value, optimal point, and convergence "
+                    "info as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Number Theory
+            # ------------------------------------------------------------------
+            (
+                "gcd",
+                gcd,
+                (
+                    "Compute the greatest common divisor of two integers. "
+                    "Parameters: a (int) – first integer; b (int) – second "
+                    "integer. "
+                    "Returns the GCD as a structured result."
+                ),
+            ),
+            (
+                "lcm",
+                lcm,
+                (
+                    "Compute the least common multiple of two integers. "
+                    "Parameters: a (int) – first integer; b (int) – second "
+                    "integer. "
+                    "Returns the LCM as a structured result."
+                ),
+            ),
+            (
+                "is_prime",
+                is_prime,
+                (
+                    "Determine whether a positive integer is a prime number. "
+                    "Parameters: n (int) – the integer to test. "
+                    "Returns True if prime, False otherwise, as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "prime_factors",
+                prime_factors,
+                (
+                    "Return the prime factorization of a positive integer. "
+                    "Parameters: n (int) – the integer to factor. "
+                    "Returns the prime factors as a structured result."
+                ),
+            ),
+            (
+                "modular_power",
+                modular_power,
+                (
+                    "Compute (base^exponent) mod modulus efficiently. "
+                    "Parameters: base (int) – the base; exponent (int) – the "
+                    "exponent; modulus (int) – the modulus. "
+                    "Returns the modular power as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Combinatorics
+            # ------------------------------------------------------------------
+            (
+                "factorial",
+                factorial,
+                (
+                    "Compute the factorial of a non-negative integer n! = "
+                    "n * (n-1) * ... * 1. "
+                    "Parameters: n (int) – the non-negative integer. "
+                    "Returns the factorial as a structured result."
+                ),
+            ),
+            (
+                "permutations",
+                permutations,
+                (
+                    "Compute the number of ordered arrangements (permutations) "
+                    "of r items chosen from n items. "
+                    "Parameters: n (int) – total items; r (int, optional) – "
+                    "items to arrange (defaults to n). "
+                    "Returns the permutation count as a structured result."
+                ),
+            ),
+            (
+                "combinations",
+                combinations,
+                (
+                    "Compute the number of unordered selections (combinations) "
+                    "of r items chosen from n items. "
+                    "Parameters: n (int) – total items; r (int) – items to "
+                    "select. "
+                    "Returns the combination count as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Geometry
+            # ------------------------------------------------------------------
+            (
+                "distance",
+                distance,
+                (
+                    "Compute the Euclidean distance between two points in any "
+                    "dimension. "
+                    "Parameters: p1 (list[float]) – first point coordinates; "
+                    "p2 (list[float]) – second point coordinates. "
+                    "Returns the distance as a structured result."
+                ),
+            ),
+            (
+                "triangle_area",
+                triangle_area,
+                (
+                    "Compute the area of a triangle defined by three vertices. "
+                    "Parameters: a (list[float]) – first vertex; "
+                    "b (list[float]) – second vertex; "
+                    "c (list[float]) – third vertex. "
+                    "Returns the area as a structured result."
+                ),
+            ),
+            (
+                "circle_properties",
+                circle,
+                (
+                    "Compute geometric properties of a circle (area, "
+                    "circumference, diameter) given its radius. "
+                    "Parameters: radius (float) – the circle radius. "
+                    "Returns circle properties as a structured result."
+                ),
+            ),
+            (
+                "sphere_properties",
+                sphere,
+                (
+                    "Compute geometric properties of a sphere (surface area, "
+                    "volume, diameter) given its radius. "
+                    "Parameters: radius (float) – the sphere radius. "
+                    "Returns sphere properties as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Simulation
+            # ------------------------------------------------------------------
+            (
+                "monte_carlo_mean",
+                monte_carlo_mean,
+                (
+                    "Estimate the mean of a function using Monte Carlo "
+                    "sampling. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – random variable; bounds (list) – "
+                    "[lower, upper] integration bounds; "
+                    "n_samples (int) – number of Monte Carlo samples; "
+                    "seed (int, optional) – random seed for reproducibility. "
+                    "Returns the estimated mean and standard error as a "
+                    "structured result."
+                ),
+            ),
+            (
+                "monte_carlo_integral",
+                monte_carlo_integral,
+                (
+                    "Estimate a definite integral using Monte Carlo sampling. "
+                    "Parameters: expression (str) – integrand expression; "
+                    "variable (str) – integration variable; "
+                    "lower (float) – lower bound; upper (float) – upper bound; "
+                    "n_samples (int) – number of samples; "
+                    "seed (int, optional) – random seed for reproducibility. "
+                    "Returns the estimated integral and standard error as a "
+                    "structured result."
+                ),
+            ),
+            (
+                "bootstrap_mean",
+                bootstrap_mean,
+                (
+                    "Estimate the mean and confidence interval of a dataset "
+                    "using bootstrap resampling. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "n_bootstrap (int) – number of bootstrap resamples; "
+                    "confidence (float, optional, default 0.95) – confidence "
+                    "level; seed (int, optional) – random seed. "
+                    "Returns the bootstrap mean estimate and confidence interval "
+                    "as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Logic
+            # ------------------------------------------------------------------
+            (
+                "check_sat",
+                check_sat,
+                (
+                    "Check whether a Boolean logical expression is satisfiable "
+                    "(i.e., whether there exists a variable assignment that "
+                    "makes it true). "
+                    "Parameters: expression (str) – the logical expression "
+                    "using operators AND, OR, NOT, IMPLIES, IFF, and "
+                    "propositional variables, e.g. 'p AND (q OR NOT p)'. "
+                    "Returns satisfiability status as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Numerical Analysis
+            # ------------------------------------------------------------------
+            (
+                "numerical_differentiate",
+                numerical_analysis_differentiate,
+                (
+                    "Approximate the derivative of a function at a point using "
+                    "finite differences. "
+                    "Parameters: expression (str) – the function expression; "
+                    "variable (str) – differentiation variable; "
+                    "point (float) – evaluation point; "
+                    "order (int, optional, default 1) – derivative order; "
+                    "step (float, optional) – finite difference step size. "
+                    "Returns the numerical derivative with error estimate as a "
+                    "structured result."
+                ),
+            ),
+            (
+                "numerical_integrate",
+                numerical_analysis_integrate,
+                (
+                    "Approximate a definite integral numerically using "
+                    "composite methods (e.g. trapezoidal rule). "
+                    "Parameters: expression (str) – integrand expression; "
+                    "variable (str) – integration variable; "
+                    "lower (float) – lower bound; upper (float) – upper bound; "
+                    "steps (int, optional) – number of subintervals. "
+                    "Returns the numerical integral with error estimate as a "
+                    "structured result."
+                ),
+            ),
+            (
+                "find_root",
+                find_root,
+                (
+                    "Find a root of a function numerically near an initial "
+                    "guess. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – variable; "
+                    "initial_guess (float) – starting point for root finding; "
+                    "tolerance (float, optional) – convergence tolerance. "
+                    "Returns the root and convergence info as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "interpolate",
+                interpolate,
+                (
+                    "Interpolate a value from a set of known data points. "
+                    "Supports linear and polynomial interpolation. "
+                    "Parameters: x (list[float]) – known x values; "
+                    "y (list[float]) – known y values; "
+                    "x_new (float) – point to interpolate at; "
+                    "method (str, optional, default 'linear') – interpolation "
+                    "method. "
+                    "Returns the interpolated value as a structured result."
+                ),
+            ),
+            (
+                "condition_number",
+                condition_number,
+                (
+                    "Compute the condition number of a matrix, which measures "
+                    "sensitivity to input perturbations. A high condition "
+                    "number indicates an ill-conditioned matrix. "
+                    "Parameters: matrix (list[list[float]]) – the matrix. "
+                    "Returns the condition number as a structured result."
+                ),
+            ),
+            (
+                "stability_analysis",
+                stability_analysis,
+                (
+                    "Analyze the numerical stability of a finite-difference "
+                    "scheme by examining amplification factors. "
+                    "Parameters: amplification_expression (str) – expression "
+                    "for the amplification factor; "
+                    "courant_numbers (list[float]) – Courant numbers to test; "
+                    "wavenumbers (list[float], optional) – wavenumbers to test. "
+                    "Returns stability diagnostics as a structured result."
+                ),
+            ),
+            (
+                "richardson_extrapolation",
+                richardson_extrapolation,
+                (
+                    "Apply Richardson extrapolation to improve the accuracy of "
+                    "a numerical approximation by combining results at "
+                    "different step sizes. "
+                    "Parameters: results (list[float]) – approximations at "
+                    "decreasing step sizes; "
+                    "step_ratios (list[float]) – ratios between successive "
+                    "step sizes. "
+                    "Returns the extrapolated result as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Visualization
+            # ------------------------------------------------------------------
+            (
+                "plot_function",
+                plot_function,
+                (
+                    "Plot a mathematical function over a specified range and "
+                    "save the figure to a file. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – plot variable; "
+                    "x_min (float) – minimum x value; x_max (float) – maximum "
+                    "x value; title (str, optional) – plot title; "
+                    "output_path (str, optional) – file path for the saved "
+                    "figure. "
+                    "Returns file path and metadata as a structured result."
+                ),
+            ),
+            (
+                "plot_scatter",
+                plot_scatter,
+                (
+                    "Create a scatter plot from two lists of values and save "
+                    "the figure to a file. "
+                    "Parameters: x (list[float]) – x values; "
+                    "y (list[float]) – y values; title (str, optional); "
+                    "output_path (str, optional) – file path for the saved "
+                    "figure. "
+                    "Returns file path and metadata as a structured result."
+                ),
+            ),
+            (
+                "plot_histogram",
+                plot_histogram,
+                (
+                    "Create a histogram from a list of values and save the "
+                    "figure to a file. "
+                    "Parameters: values (list[float]) – data values; "
+                    "bins (int, optional) – number of bins; title (str, optional); "
+                    "output_path (str, optional) – file path for the saved "
+                    "figure. "
+                    "Returns file path and metadata as a structured result."
+                ),
+            ),
+            (
+                "plot_lines",
+                plot_lines,
+                (
+                    "Plot multiple line series on a single figure. "
+                    "Parameters: x (list[float]) – common x values; "
+                    "series (list[list[float]]) – list of y-value series; "
+                    "labels (list[str], optional) – series labels; "
+                    "title (str, optional); "
+                    "output_path (str, optional) – file path for the saved "
+                    "figure. "
+                    "Returns file path and metadata as a structured result."
+                ),
+            ),
+            (
+                "plot_heatmap",
+                plot_heatmap,
+                (
+                    "Create a heatmap from a 2D matrix and save the figure. "
+                    "Parameters: matrix (list[list[float]]) – 2D data matrix; "
+                    "title (str, optional); "
+                    "output_path (str, optional) – file path for the saved "
+                    "figure. "
+                    "Returns file path and metadata as a structured result."
+                ),
+            ),
+            (
+                "compare_series",
+                compare_series,
+                (
+                    "Plot multiple series for visual comparison and save the "
+                    "figure. "
+                    "Parameters: x (list[float]) – common x values; "
+                    "series (list[list[float]]) – series to compare; "
+                    "labels (list[str], optional) – series labels; "
+                    "title (str, optional); "
+                    "output_path (str, optional). "
+                    "Returns file path and metadata as a structured result."
+                ),
+            ),
+            (
+                "plot_error",
+                plot_error,
+                (
+                    "Plot the error (difference between two series) and save "
+                    "the figure. "
+                    "Parameters: x (list[float]) – x values; "
+                    "y_actual (list[float]) – actual values; "
+                    "y_approx (list[float]) – approximate values; "
+                    "title (str, optional); "
+                    "output_path (str, optional). "
+                    "Returns file path and metadata as a structured result."
+                ),
+            ),
+            (
+                "plot_convergence",
+                plot_convergence,
+                (
+                    "Plot the convergence of a numerical method as a function "
+                    "of a parameter (e.g. step count or resolution). "
+                    "Parameters: parameter_values (list[float]) – x-axis values; "
+                    "errors (list[float]) – corresponding errors; "
+                    "title (str, optional); "
+                    "output_path (str, optional). "
+                    "Returns file path and metadata as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Verification
+            # ------------------------------------------------------------------
             (
                 "verify_claim",
                 verify_claim,
                 (
-                    "Independently verify a mathematical claim "
-                    "using symbolic, numerical, precision, and "
-                    "counterexample methods."
+                    "Independently verify a mathematical claim using symbolic, "
+                    "numerical, precision, and counterexample methods. "
+                    "Parameters: claim (str) – the mathematical claim to "
+                    "verify, e.g. 'x**2 - 4 = (x-2)*(x+2)'; "
+                    "expression (str, optional) – expression to verify; "
+                    "expected (str, optional) – expected result; "
+                    "variable (str, optional) – variable involved. "
+                    "Returns a structured verification result with verdict "
+                    "(verified/refuted/inconclusive/numerically_verified) and "
+                    "supporting evidence."
                 ),
             ),
         )
