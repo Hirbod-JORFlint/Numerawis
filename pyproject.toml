@@ -13,7 +13,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [
-    { name = "Numerawis Contributors" },
+    { name = "Hirbod-JORFlint" },
 ]
 keywords = [
     "mathematics",
@@ -29,7 +29,7 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: GNU Affero General Public License v3",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.10",
@@ -65,9 +65,9 @@ numerawis = "numerawis.__main__:main"
 
 
 [project.urls]
-Documentation = "https://github.com/numerawis/numerawis#readme"
-Issues = "https://github.com/numerawis/numerawis/issues"
-Source = "https://github.com/numerawis/numerawis"
+Documentation = "https://github.com/Hirbod-JORFlint/Numerawis#readme"
+Issues = "https://github.com/Hirbod-JORFlint/Numerawis/issues"
+Source = "https://github.com/Hirbod-JORFlint/Numerawis"
 
 
 [tool.hatch.build.targets.wheel]

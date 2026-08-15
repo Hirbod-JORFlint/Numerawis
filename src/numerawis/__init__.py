@@ -14,7 +14,7 @@ from __future__ import annotations
 
 __version__ = "0.1.0"
 __author__ = "Hirbod-JORFlint"
-__license__ = "MIT"
+__license__ = "AGPL-3.0-or-later"
 
 __all__ = [
     "__author__",

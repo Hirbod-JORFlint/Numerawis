@@ -1,8 +1,14 @@
 # Numerawis
 
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+
 Numerawis is a Python-based **Model Context Protocol (MCP) server for
 computational mathematics, scientific computing, and mathematical
 verification**.
+
+- **Author:** [Hirbod-JORFlint](https://github.com/Hirbod-JORFlint)
+- **Repository:** <https://github.com/Hirbod-JORFlint/Numerawis>
+- **Issues:** <https://github.com/Hirbod-JORFlint/Numerawis/issues>
 
 It is designed to give large language models access to an executable
 mathematical workspace rather than requiring them to rely exclusively on
@@ -46,7 +52,7 @@ specialized mathematical backend
       |
       v
 structured computational evidence
-````
+```
 
 The LLM interacts primarily with meaningful mathematical operations rather than
 directly with low-level NumPy, SciPy, SymPy, or other backend APIs.
@@ -770,11 +776,23 @@ integration validation as the project evolves.
 
 # License
 
-Numerawis is distributed under the license contained in:
+Numerawis is distributed under the **GNU Affero General Public License v3.0
+(AGPL-3.0)** — the strictest of the common copyleft open-source licenses.
+
+Key obligations of the AGPL-3.0 include:
+
+* any modified version that runs as a network service must offer users the
+  corresponding source code (section 13);
+* derivative works must be released under the same license (copyleft);
+* no warranty is provided;
+* liability is limited to the extent permitted by law.
+
+The full license text is contained in:
 
 ```text
 LICENSE
 ```
 
-Refer to that file for the authoritative licensing terms.
+Refer to that file for the authoritative licensing terms. A copy is also
+available at <https://www.gnu.org/licenses/agpl-3.0.html>.
 
