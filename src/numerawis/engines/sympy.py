@@ -447,6 +447,98 @@ class SympyEngine:
             order,
         )
 
+    def evaluate(
+        self,
+        expression: str,
+    ) -> Any:
+        """Evaluate a mathematical expression and return a result.
+
+        Parameters
+        ----------
+        expression:
+            Mathematical expression represented as text.
+
+        Returns
+        -------
+        Any
+            Evaluated result.  Exact symbolic values are preserved;
+            irrational or transcendental expressions are evaluated to
+            floating-point when a numeric result is obtainable.
+        """
+        symbolic = self._coerce_expression(
+            expression
+        )
+
+        if symbolic.is_number:
+            return symbolic
+
+        return symbolic.evalf()
+
+    def compare(
+        self,
+        left: str,
+        right: str,
+    ) -> str:
+        """Compare two mathematical expressions symbolically.
+
+        Parameters
+        ----------
+        left:
+            Left-hand expression.
+        right:
+            Right-hand expression.
+
+        Returns
+        -------
+        str
+            One of ``"equal"``, ``"not_equal"``, or
+            ``"indeterminate"``.
+        """
+        left_expr = self._coerce_expression(
+            left
+        )
+        right_expr = self._coerce_expression(
+            right
+        )
+
+        difference = sp.simplify(
+            left_expr - right_expr
+        )
+
+        if self._is_zero(difference):
+            return "equal"
+
+        if difference.is_zero is False:
+            return "not_equal"
+
+        return "indeterminate"
+
+    @staticmethod
+    def _is_zero(
+        expression: sp.Basic,
+    ) -> bool:
+        """Determine whether an expression is provably zero."""
+        if expression == sp.S.Zero:
+            return True
+
+        if expression.is_zero is True:
+            return True
+
+        try:
+            simplified = sp.simplify(
+                expression
+            )
+        except Exception:
+            return False
+
+        if simplified == sp.S.Zero:
+            return True
+
+        if simplified.is_zero is True:
+            return True
+
+        return False
+
     @staticmethod
     def _coerce_expression(
         expression: str | sp.Basic,

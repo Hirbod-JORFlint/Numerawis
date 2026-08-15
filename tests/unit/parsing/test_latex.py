@@ -6,13 +6,20 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from sympy.parsing.latex.errors import LaTeXParsingError
 
-from numerawis.parsing import latex
+from numerawis.models.errors import ModelValidationError
+
+
+antlr4 = pytest.importorskip(
+    "antlr4",
+    reason="antlr4-python3-runtime is required for LaTeX parsing tests",
+)
 
 
 def _public_callables() -> dict[str, Callable[..., Any]]:
     """Return public callables exported by the LaTeX module."""
+    from numerawis.parsing import latex
+
     return {
         name: value
         for name, value in vars(latex).items()
@@ -24,6 +31,7 @@ def _public_callables() -> dict[str, Callable[..., Any]]:
 def _find_parser() -> Callable[..., Any]:
     """Locate the conventional public LaTeX parsing callable."""
     candidates = (
+        "parse_latex_expression",
         "parse_latex",
         "parse",
         "latex_to_expression",
@@ -46,11 +54,15 @@ def _find_parser() -> Callable[..., Any]:
 
 def test_latex_module_is_importable() -> None:
     """The LaTeX parsing module should be importable."""
+    from numerawis.parsing import latex
+
     assert latex is not None
 
 
 def test_latex_module_has_documentation() -> None:
     """The LaTeX parser should document its module-level purpose."""
+    from numerawis.parsing import latex
+
     assert isinstance(
         latex.__doc__,
         str,
@@ -120,7 +132,7 @@ def test_empty_latex_is_rejected(
     parser = _find_parser()
 
     with pytest.raises(
-        LaTeXParsingError,
+        ModelValidationError,
     ):
         parser(
             source

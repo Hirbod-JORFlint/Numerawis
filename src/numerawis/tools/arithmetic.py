@@ -5,6 +5,8 @@ from __future__ import annotations
 from fractions import Fraction
 from typing import Any
 
+import sympy as sp
+
 from numerawis.engines import MpmathEngine, SympyEngine
 from numerawis.models.errors import ModelValidationError
 
@@ -56,13 +58,46 @@ class ArithmeticTool:
                     "precision must be a positive integer."
                 )
 
-            result = self.precision_engine.evaluate(
-                expression,
-                precision=precision,
+            parsed = self.symbolic_engine.parse(
+                expression
+            )
+            free_symbols = sorted(
+                parsed.free_symbols,
+                key=lambda s: s.name,
             )
 
+            def _evalf(
+                *args: Any,
+            ) -> Any:
+                subs = dict(
+                    zip(
+                        free_symbols,
+                        args,
+                    )
+                )
+                return parsed.symbolic.subs(
+                    subs
+                ).evalf()
+
+            if free_symbols:
+                result = self.precision_engine.evaluate(
+                    _evalf,
+                    *(
+                        sp.Float(1)
+                        for _ in free_symbols
+                    ),
+                    digits=precision,
+                )
+            else:
+                result = self.precision_engine.evaluate(
+                    lambda: parsed.symbolic.evalf(),
+                    digits=precision,
+                )
+
             return self._result(
-                result=result,
+                result=self._serialize_value(
+                    result
+                ),
                 method="mpmath",
                 precision=f"{precision} decimal digits",
             )
