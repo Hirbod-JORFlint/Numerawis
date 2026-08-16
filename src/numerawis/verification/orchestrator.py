@@ -608,17 +608,44 @@ class VerificationOrchestrator:
         self,
         request: VerificationRequest,
     ) -> dict[str, Any]:
-        """Run the counterexample-search stage."""
+        """Run the counterexample-search stage.
+
+        When no explicit sampler is provided, the search uses the same
+        [-10, 10] default bounds as the numerical verification stage to
+        ensure the search domain is consistent.
+        """
         if request.counterexample_predicate is None:
             return self._stage_not_available(
                 "No counterexample predicate was supplied."
             )
 
+        import random as _random
+
+        sampler = request.counterexample_sampler
+
+        if sampler is None and request.variables:
+            num_vars = len(request.variables)
+            default_bounds = (-10.0, 10.0)
+
+            def _default_sampler(
+                rng: _random.Random,
+            ) -> tuple[float, ...]:
+                return tuple(
+                    rng.uniform(
+                        default_bounds[0],
+                        default_bounds[1],
+                    )
+                    for _ in range(num_vars)
+                )
+
+            sampler = _default_sampler
+
         result = self.counterexample_searcher.search(
             request.counterexample_predicate,
-            sampler=request.counterexample_sampler,
+            sampler=sampler,
             domain=request.counterexample_domain,
             claim=request.claim,
+            violation_tolerance=1e-10, # set to zero for strict detection
         )
 
         return result
@@ -775,7 +802,19 @@ class VerificationOrchestrator:
         stages: Mapping[str, Any],
         consistency: Mapping[str, Any],
     ) -> str:
-        """Determine the conservative final mathematical verdict."""
+        """Determine the conservative final mathematical verdict.
+
+        The verdict logic considers evidence from all available stages
+        in priority order:
+
+        1. Counterexample discovery always refutes.
+        2. Cross-method consistency analysis provides the primary signal.
+        3. When only one method ran (``limited_support``), the verdict
+           falls back to the explicit stage result — a definitive symbolic
+           verification or refutation is still conclusive even without
+           independent numerical confirmation (e.g. for constant-only
+           claims where numerical sampling is impossible).
+        """
         counterexample = stages.get(
             "counterexamples"
         )
@@ -826,9 +865,60 @@ class VerificationOrchestrator:
             "limited_support",
             "insufficient_agreement",
         }:
+            # When only one verification method produced evidence
+            # (e.g. constant-only claims where numerical testing is
+            # impossible), trust the explicit stage result if it is
+            # definitive.  A symbolic proof or disproof is still
+            # conclusive even without independent numerical confirmation.
+            if _stage_is_verified(
+                stages.get(
+                    "symbolic"
+                )
+            ):
+                return "verified"
+
+            if _stage_is_refuted(
+                stages.get(
+                    "symbolic"
+                )
+            ):
+                return "refuted"
+
+            # Also check numerical stage when symbolic is inconclusive
+            # but numerical is definitive.
+            if _stage_is_refuted(
+                stages.get(
+                    "numerical"
+                )
+            ):
+                return "refuted"
+
+            if _stage_is_verified(
+                stages.get(
+                    "numerical"
+                )
+            ):
+                return "numerically_supported"
+
             return "inconclusive"
 
         if consistency_result == "insufficient_evidence":
+            # Even with insufficient evidence from consistency analysis,
+            # check if any individual stage produced a definitive result.
+            if _stage_is_verified(
+                stages.get(
+                    "symbolic"
+                )
+            ):
+                return "verified"
+
+            if _stage_is_refuted(
+                stages.get(
+                    "symbolic"
+                )
+            ):
+                return "refuted"
+
             return "inconclusive"
 
         # Fall back to explicit formal evidence if consistency analysis did

@@ -85,6 +85,10 @@ def _safe_sympify(
     * ``i`` as the imaginary unit when used as a standalone symbol in
       mathematical context (converted to ``I``)
     * Implicit multiplication like ``2x`` (converted to ``2*x``)
+    * ``Integral(...)`` and ``Derivative(...)`` expressions
+    * ``diff(...)`` for derivative notation
+    * ``integrate(...)`` for integral notation
+    * ``Limit(...)`` for limit notation
 
     Returns ``None`` when parsing fails rather than raising.
     """
@@ -105,9 +109,38 @@ def _safe_sympify(
             return None
 
     if isinstance(result, sp.Basic):
-        return result
+        return _evaluate_calculus_expressions(result)
 
     return None
+
+
+def _evaluate_calculus_expressions(
+    expr: sp.Basic,
+) -> sp.Basic:
+    """Evaluate unevaluated calculus expressions (Integrals, Derivatives, Limits).
+
+    This recursively walks the expression tree and evaluates any unevaluated
+    ``Integral``, ``Derivative``, or ``Limit`` objects using SymPy's ``doit()``
+    method.  This allows claims like ``Integral(x**2, (x, 0, 1)) = 1/3`` to
+    be compared correctly by evaluating the integral to ``1/3`` first.
+
+    When ``doit()`` fails or returns the expression unchanged, the original
+    expression is preserved.
+    """
+    if not any(
+        expr.has(cls)
+        for cls in (sp.Integral, sp.Derivative, sp.Limit)
+    ):
+        return expr
+
+    try:
+        evaluated = expr.doit()
+        if isinstance(evaluated, sp.Basic):
+            return evaluated
+    except Exception:
+        pass
+
+    return expr
 
 
 # Mathematical function names that should NOT be treated as symbols.

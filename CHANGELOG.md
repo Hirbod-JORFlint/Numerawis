@@ -48,6 +48,30 @@ initial release
   `domain`, `variables`, and auto-parsing behavior.
 - All 711 tests pass.
 
+## Fix verify_claim integral/derivative support, edge cases, and counterexample tolerance
+
+- Add `_evaluate_calculus_expressions` helper in `tools/verification.py` to
+  automatically evaluate unevaluated `Integral`, `Derivative`, and `Limit`
+  expressions using SymPy's `.doit()` method. Claims like
+  `Integral(x**2, (x, 0, 1)) = 1/3` now correctly evaluate the integral
+  before comparison.
+- Fix verdict logic in `VerificationOrchestrator._determine_verdict` for
+  edge cases where only one verification method can run (e.g. constant-only
+  claims where numerical sampling is impossible). Previously such claims
+  received "inconclusive" even when the symbolic stage definitively verified
+  or refuted them. Now the verdict correctly falls back to the explicit
+  stage result under `limited_support` and `insufficient_evidence`
+  consistency outcomes.
+- Fix counterexample search false positives by setting a default
+  `violation_tolerance=1e-10` in the orchestrator's counterexample stage,
+  accounting for floating-point noise in the predicate evaluation.
+- Improve counterexample search domain by using [-10, 10] default bounds
+  (matching the numerical stage) instead of the previous [-1, 1] unit cube
+  when no explicit sampler is provided.
+- Update `verify_claim` MCP tool description to document calculus notation
+  support (`Integral(...)`, `Derivative(...)`, `diff(...)`, `integrate(...)`).
+- All 711 tests pass.
+
 ## Fix counterexample search in verify_claim
 
 - Add `_build_counterexample_predicate` to auto-generate a counterexample

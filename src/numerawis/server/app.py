@@ -1380,11 +1380,14 @@ class NumerawisServer:
                     "Supports natural mathematical notation: ^ for exponentiation, "
                     "abs() for absolute value, e for Euler's number, "
                     "sin/cos/tan/log/sqrt and other standard functions. "
+                    "Also supports calculus notation: Integral(f, (x, a, b)) "
+                    "for definite integrals, Derivative(f, x) for derivatives, "
+                    "diff(f, x) and integrate(f, x) are evaluated automatically. "
                     "Mathematical constants (pi, E, I) are recognized and "
                     "not treated as free variables. "
                     "Returns a structured verification result with verdict "
                     "(verified/refuted/inconclusive/numerically_verified) and "
-                    "supporting evidence."
+                    "supporting evidence from each verification stage."
                 ),
             ),
         )
