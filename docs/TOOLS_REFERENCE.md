@@ -1,6 +1,6 @@
 # Numerawis MCP Tools Reference
 
-A complete reference of all **133** MCP tools exposed by the Numerawis mathematical computation server.
+A complete reference of all **138** MCP tools exposed by the Numerawis mathematical computation server.
 
 ---
 
@@ -200,6 +200,14 @@ A complete reference of all **133** MCP tools exposed by the Numerawis mathemati
 - **`euler_totient`** -- Compute Euler's totient function φ(n), which counts integers from 1 to n coprime to n. Parameters: n (int) – positive integer. Returns φ(n).
 - **`moebius_mu`** -- Compute the Möbius function μ(n): 0 if n has a squared prime factor, (-1)^k if n is a product of k distinct primes. Parameters: n (int) – positive integer. Returns μ(n) and square-free status.
 
+## High-Level Analysis
+
+- **`analyze_expression`** -- Produce a structured mathematical profile of an expression. Parameters: expression (str) – expression to analyze, e.g. 'x**2 - 5*x + 6'; variable (str, optional) – primary variable, inferred when the expression has one free symbol; numeric (bool, optional, default False) – whether numerical characteristics are computed. Returns classification, degree, domain restrictions, zeros, singularities, derivative, series, limits, and optional numerical characteristics.
+- **`analyze_matrix`** -- Produce a structured mathematical profile of a matrix. Parameters: matrix (list[list]) – matrix as a list of rows of numbers or expressions; variable (str, optional, default 'lambda') – symbol for the characteristic polynomial. Returns dimensions, rank, determinant, trace, symmetry, invertibility, eigenvalues, eigenvectors, characteristic polynomial, transpose, and numeric diagnostics (condition number, norms, definiteness) for numeric square matrices.
+- **`analyze_function`** -- Produce a structured profile of a single-variable function. Parameters: expression (str) – function expression, e.g. 'x**3 - 3*x + 2'; variable (str) – independent variable; start (float, optional) – lower sampling bound; end (float, optional) – upper sampling bound; numeric (bool, optional, default False) – whether numerical sampling and monotonicity analysis are performed. Returns domain, parity, derivatives, critical points, extrema, singularities, asymptotes, limits, series, and optional numeric sampling.
+- **`analyze_distribution`** -- Produce a structured profile of a probability distribution. Parameters: distribution (str) – distribution name ('normal', 'uniform', 'exponential', 'gamma', 'beta', 'chi_square', 'student_t', 'lognormal', 'weibull', 'binomial', 'poisson'); parameters (dict[str, float], optional) – distribution parameters; observations (list[float], optional) – observed data for descriptive statistics and moment comparison. Returns density formula, moments, entropy, and optional observation diagnostics.
+- **`analyze_dynamical_system`** -- Analyze an autonomous ODE system given as right-hand sides dx_i/dt = f_i. Parameters: equations (list[str]) – one RHS expression per state variable; variables (list[str]) – state variable names; initial_state (list[float], optional) – initial state vector; t_span (list[float], optional) – integration interval (t_start, t_end). Returns equilibria, symbolic Jacobian, local stability at each equilibrium, and an optional numerical trajectory.
+
 ---
 
-*Total: 133 tools*
+*Total: 138 tools*

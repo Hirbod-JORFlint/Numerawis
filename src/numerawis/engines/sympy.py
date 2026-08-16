@@ -452,6 +452,32 @@ class SympyEngine:
             order,
         )
 
+    def remove_series_order(
+        self,
+        series: sp.Basic,
+    ) -> sp.Basic:
+        """Remove the big-``O`` remainder term from a series.
+
+        Parameters
+        ----------
+        series:
+            Series expansion produced by :meth:`series`.
+
+        Returns
+        -------
+        sympy.Basic
+            Polynomial part of the series with the ``O(...)`` term
+            removed.  If the input has no order term, it is returned
+            unchanged.
+        """
+        if isinstance(
+            series,
+            sp.Order,
+        ):
+            return sp.S.Zero
+
+        return series.removeO()
+
     def evaluate(
         self,
         expression: str,

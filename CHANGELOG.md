@@ -144,3 +144,39 @@ initial release
   (^, abs(), e, sin/cos/tan/log/sqrt, mathematical constants) so LLMs
   understand what notation is accepted.
 - All 711 tests pass.
+
+## Add high-level analysis tools
+
+- Add a new tool module (`tools/analysis.py`) implementing the core
+  reasoning layer:
+  - `analyze_expression` – structured expression profile: classification,
+    degree, domain restrictions, zeros, singularities, derivative, series,
+    limits, and optional numerical characteristics.
+  - `analyze_matrix` – structured matrix profile: dimensions, rank,
+    determinant, trace, symmetry, invertibility, eigenvalues/eigenvectors,
+    characteristic polynomial, transpose, and numeric diagnostics
+    (condition number, Frobenius norm, definiteness).
+  - `analyze_function` – structured function profile: domain, parity,
+    derivatives, critical points, extrema classification, singularities,
+    asymptotes, limits, Taylor series, monotonicity intervals, and
+    numerical sampling.
+  - `analyze_distribution` – structured distribution profile supporting
+    normal, uniform, exponential, gamma, beta, chi_square, student_t,
+    lognormal, weibull, binomial, and poisson: density formula, moments,
+    entropy, and optional descriptive statistics plus moment comparison
+    for observed data.
+  - `analyze_dynamical_system` – equilibria, symbolic Jacobian, local
+    stability classification at each equilibrium, and optional numerical
+    trajectory integration.
+- Fix missing `SympyEngine.remove_series_order` method that previously
+  caused `taylor_polynomial` and series-based analysis to fail with an
+  `AttributeError`.
+- Fix `_integrate_system` to use the instance `ScipyEngine` (the method was
+  erroneously a classmethod) and to extract the final trajectory state from
+  the list-returned solution.
+- Register all five analysis tools with the MCP server with comprehensive
+  parameter descriptions.
+- Total MCP tools exposed: 133 + 5 = 138.
+- Add 32 unit tests for the analysis tools and extend the tool-module and
+  registration tests.
+- All 754 tests pass.

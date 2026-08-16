@@ -10,6 +10,15 @@ high-level operation. Internal callers may additionally use
 
 from __future__ import annotations
 
+from numerawis.tools.analysis import (
+    AnalysisTool,
+    analyze_distribution,
+    analyze_dynamical_system,
+    analyze_expression,
+    analyze_function,
+    analyze_matrix,
+    get_analysis_tool,
+)
 from numerawis.tools.arithmetic import (
     add,
     calculate,
@@ -222,6 +231,14 @@ from numerawis.tools.visualization import (
 )
 
 __all__ = [
+    # Analysis
+    "AnalysisTool",
+    "analyze_distribution",
+    "analyze_dynamical_system",
+    "analyze_expression",
+    "analyze_function",
+    "analyze_matrix",
+    "get_analysis_tool",
     # Arithmetic
     "ArithmeticTool",
     "add",

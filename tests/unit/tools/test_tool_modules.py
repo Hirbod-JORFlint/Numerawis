@@ -25,6 +25,7 @@ import pytest
 
 TOOL_MODULES: tuple[str, ...] = (
     "arithmetic",
+    "analysis",
     "symbolic",
     "equations",
     "calculus",
@@ -54,6 +55,7 @@ EXPECTED_OPERATIONS: tuple[str, ...] = (
     "solve_ode",
     "check_sat",
     "verify_claim",
+    "analyze_expression",
 )
 
 

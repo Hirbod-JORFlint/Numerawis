@@ -25,6 +25,11 @@ from numerawis.server.registry import (
 )
 from numerawis.tools import (
     add,
+    analyze_distribution,
+    analyze_dynamical_system,
+    analyze_expression,
+    analyze_function,
+    analyze_matrix,
     bayes_theorem,
     binomial_distribution,
     binomial_mean,
@@ -41,24 +46,25 @@ from numerawis.tools import (
     circle,
     combinations,
     compare_expressions,
+    compare_series,
     condition_number,
     conditional_probability,
     correlation,
     covariance,
     determinant,
-    discrete_variance,
     directional_derivative,
+    discrete_variance,
+    distance,
     divide,
     eigenvalues,
     eigenvectors,
-    expectation,
     expand,
+    expectation,
     expression_symbols,
     expression_to_latex,
-    factorial,
     factor,
+    factorial,
     gcd,
-    distance,
     gradient,
     hessian,
     interpolate,
@@ -71,7 +77,6 @@ from numerawis.tools import (
     matrix_rank,
     mean,
     modular_power,
-    monte_carlo_mean,
     multiply,
     permutations,
     plot_convergence,
@@ -80,7 +85,6 @@ from numerawis.tools import (
     plot_heatmap,
     plot_histogram,
     plot_lines,
-    compare_series,
     plot_scatter,
     prime_factors,
     probability_mass_check,
@@ -93,8 +97,8 @@ from numerawis.tools import (
     stability_analysis,
     stationary_points,
     statistics_variance,
-    subtract,
     substitute,
+    subtract,
     summary,
     symbolic_apart,
     symbolic_cancel,
@@ -107,12 +111,14 @@ from numerawis.tools import (
 )
 from numerawis.tools.algebraic import (
     algebraic_simplify,
-    continued_fraction as algebraic_continued_fraction,
     euler_totient,
     exact_compare,
     minimal_polynomial,
     moebius_mu,
     rational_approximation,
+)
+from numerawis.tools.algebraic import (
+    continued_fraction as algebraic_continued_fraction,
 )
 from numerawis.tools.complex_analysis import (
     classify_singularity,
@@ -123,8 +129,10 @@ from numerawis.tools.complex_analysis import (
     find_singularities,
     horizontal_asymptotes,
     oblique_asymptotes,
-    residue as complex_residue,
     vertical_asymptotes,
+)
+from numerawis.tools.complex_analysis import (
+    residue as complex_residue,
 )
 from numerawis.tools.graph_theory import (
     all_pairs_shortest_paths,
@@ -141,15 +149,35 @@ from numerawis.tools.graph_theory import (
 )
 from numerawis.tools.mcp_wrappers import (
     find_root as mcp_find_root,
+)
+from numerawis.tools.mcp_wrappers import (
     global_optimize as mcp_global_optimize,
+)
+from numerawis.tools.mcp_wrappers import (
     grid_search as mcp_grid_search,
+)
+from numerawis.tools.mcp_wrappers import (
     least_squares as mcp_least_squares,
+)
+from numerawis.tools.mcp_wrappers import (
     minimize_scalar as mcp_minimize_scalar,
+)
+from numerawis.tools.mcp_wrappers import (
     monte_carlo_integral as mcp_monte_carlo_integral,
+)
+from numerawis.tools.mcp_wrappers import (
     monte_carlo_mean as mcp_monte_carlo_mean,
+)
+from numerawis.tools.mcp_wrappers import (
     numerical_differentiate as mcp_numerical_differentiate,
+)
+from numerawis.tools.mcp_wrappers import (
     numerical_integrate as mcp_numerical_integrate,
+)
+from numerawis.tools.mcp_wrappers import (
     optimize as mcp_optimize,
+)
+from numerawis.tools.mcp_wrappers import (
     solve_ode as mcp_solve_ode,
 )
 from numerawis.tools.sequences_series import (
@@ -1965,6 +1993,87 @@ class NumerawisServer:
                     "primes. "
                     "Parameters: n (int) – positive integer. "
                     "Returns μ(n) and square-free status."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # High-Level Analysis Tools
+            # ------------------------------------------------------------------
+            (
+                "analyze_expression",
+                analyze_expression,
+                (
+                    "Produce a structured mathematical profile of an expression. "
+                    "Parameters: expression (str) – the expression to analyze, "
+                    "e.g. 'x**2 - 5*x + 6'; variable (str, optional) – primary "
+                    "variable, inferred when the expression has one free symbol; "
+                    "numeric (bool, optional, default False) – whether numerical "
+                    "characteristics should be computed. "
+                    "Returns classification, degree, domain restrictions, zeros, "
+                    "singularities, derivative, series, limits, and optional "
+                    "numerical characteristics."
+                ),
+            ),
+            (
+                "analyze_matrix",
+                analyze_matrix,
+                (
+                    "Produce a structured mathematical profile of a matrix. "
+                    "Parameters: matrix (list[list]) – the matrix as a list of "
+                    "rows of numbers or expressions; variable (str, optional, "
+                    "default 'lambda') – symbol used for the characteristic "
+                    "polynomial. "
+                    "Returns dimensions, rank, determinant, trace, symmetry, "
+                    "invertibility, eigenvalues, eigenvectors, characteristic "
+                    "polynomial, transpose, and numeric diagnostics for numeric "
+                    "square matrices."
+                ),
+            ),
+            (
+                "analyze_function",
+                analyze_function,
+                (
+                    "Produce a structured profile of a single-variable function. "
+                    "Parameters: expression (str) – the function expression, e.g. "
+                    "'x**3 - 3*x + 2'; variable (str) – the independent variable; "
+                    "start (float, optional) – lower bound for numerical sampling; "
+                    "end (float, optional) – upper bound for numerical sampling; "
+                    "numeric (bool, optional, default False) – whether numerical "
+                    "sampling and monotonicity analysis are performed. "
+                    "Returns domain, parity, derivatives, critical points, "
+                    "extrema, singularities, asymptotes, limits, series, and "
+                    "optional numeric sampling."
+                ),
+            ),
+            (
+                "analyze_distribution",
+                analyze_distribution,
+                (
+                    "Produce a structured profile of a probability distribution. "
+                    "Parameters: distribution (str) – distribution name, e.g. "
+                    "'normal', 'binomial', 'poisson', 'exponential', 'gamma', "
+                    "'beta', 'chi_square', 'student_t', 'uniform', 'lognormal', "
+                    "'weibull'; parameters (dict[str, float], optional) – "
+                    "distribution parameters; observations (list[float], "
+                    "optional) – observed data for descriptive statistics and "
+                    "moment comparison. "
+                    "Returns density formula, moments, entropy, and optional "
+                    "observation diagnostics."
+                ),
+            ),
+            (
+                "analyze_dynamical_system",
+                analyze_dynamical_system,
+                (
+                    "Analyze an autonomous system of ordinary differential "
+                    "equations given as right-hand sides dx_i/dt = f_i. "
+                    "Parameters: equations (list[str]) – one RHS expression per "
+                    "state variable; variables (list[str]) – state variable "
+                    "names; initial_state (list[float], optional) – initial "
+                    "state vector for trajectory integration; t_span "
+                    "(list[float], optional) – integration interval "
+                    "(t_start, t_end). "
+                    "Returns equilibria, symbolic Jacobian, local stability at "
+                    "each equilibrium, and an optional numerical trajectory."
                 ),
             ),
         )

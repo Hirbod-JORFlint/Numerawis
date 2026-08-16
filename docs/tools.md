@@ -104,7 +104,8 @@ tools/
 ├── logic.py
 ├── visualization.py
 ├── numerical_analysis.py
-└── verification.py
+├── verification.py
+└── analysis.py
 
 Each module groups operations according to mathematical purpose rather than
 backend library.
@@ -591,7 +592,64 @@ numerically_verified
 The exact verdict depends on the evidence available and the verification
 strategy.
 
-## 21. Structured Results
+## 21. High-Level Analysis Tools
+
+analysis.py provides structured, evidence-oriented analysis workflows that
+compose lower-level primitives into coherent mathematical profiles.
+
+Unlike primitive tools that perform a single operation, analysis tools
+orchestrate existing symbolic and numerical engines and return a complete
+profile with explicit assumptions, warnings, and verification notes.
+
+The available analysis tools are:
+
+```text
+analyze_expression
+    Classification, degree, domain restrictions, zeros, singularities,
+    derivative, series, limits, and optional numerical characteristics of
+    an expression.
+    Parameters: expression (str); variable (str, optional); numeric
+    (bool, optional, default False).
+
+analyze_matrix
+    Dimensions, rank, determinant, trace, symmetry, invertibility,
+    eigenvalues, eigenvectors, characteristic polynomial, transpose, and
+    numeric diagnostics (condition number, norms, definiteness) for
+    numeric square matrices.
+    Parameters: matrix (list[list]); variable (str, optional, default
+    'lambda').
+
+analyze_function
+    Domain, parity, first/second derivatives, critical points, extrema
+    classification, singularities, asymptotes, limits, Taylor series, and
+    optional numerical sampling and monotonicity intervals.
+    Parameters: expression (str); variable (str); start (float,
+    optional); end (float, optional); numeric (bool, optional, default
+    False).
+
+analyze_distribution
+    Density/PMF formula, moments (mean, variance, skewness, kurtosis),
+    entropy, and optional descriptive statistics plus moment comparison
+    for observed data.
+    Parameters: distribution (str); parameters (dict[str, float],
+    optional); observations (list[float], optional).
+    Supported distributions: normal, uniform, exponential, gamma, beta,
+    chi_square, student_t, lognormal, weibull, binomial, poisson.
+
+analyze_dynamical_system
+    Equilibria, symbolic Jacobian, local stability at each equilibrium,
+    and an optional numerical trajectory for an autonomous ODE system.
+    Parameters: equations (list[str]); variables (list[str]);
+    initial_state (list[float], optional); t_span (list[float],
+    optional).
+```
+
+Analysis results use the standard Numerawis result envelope and clearly
+distinguish symbolic (exact) properties from numerical diagnostics. Local
+stability conclusions are statements about the linearization, not global
+stability proofs.
+
+## 22. Structured Results
 
 Numerawis tools should return structured results rather than exposing raw
 backend return values whenever the operation crosses the MCP/tool boundary.
@@ -628,7 +686,7 @@ assumptions;
 warnings;
 verification evidence when applicable.
 
-## 22. Exact vs Approximate Results
+## 23. Exact vs Approximate Results
 
 Tools should distinguish exact mathematical results from numerical
 approximations.
@@ -656,7 +714,7 @@ numerical:
 The result metadata should preserve this distinction whenever the operation
 supports it.
 
-## 23. Numerical Uncertainty
+## 24. Numerical Uncertainty
 
 Numerical operations may produce errors arising from:
 
@@ -686,7 +744,7 @@ The exact representation depends on the operation.
 The tool should not manufacture a false error estimate merely to fill a
 schema field.
 
-## 24. Assumptions
+## 25. Assumptions
 
 Symbolic operations may depend on assumptions.
 
@@ -709,7 +767,7 @@ Conceptually:
 The purpose is to prevent the LLM from interpreting a conditional symbolic
 result as an unconditional mathematical statement.
 
-## 25. Warnings
+## 26. Warnings
 
 Warnings should communicate meaningful computational limitations.
 
@@ -727,7 +785,7 @@ Warnings should not be used as a substitute for exceptions.
 An operation that cannot produce a valid result should return an appropriate
 failure rather than hiding the problem in a warning.
 
-## 26. Tool Independence
+## 27. Tool Independence
 
 Tools should remain as independent as practical.
 
@@ -753,7 +811,7 @@ must also be used.
 Different mathematical tasks may use different engines or combine multiple
 engines.
 
-## 27. Multi-Engine Operations
+## 28. Multi-Engine Operations
 
 Some operations benefit from multiple computational approaches.
 
@@ -790,7 +848,7 @@ claim
           ▼
        verdict
 
-## 28. Tool Registration
+## 29. Tool Registration
 
 The MCP server is responsible for exposing the appropriate high-level
 operations.
@@ -816,7 +874,7 @@ directly.
 
 This keeps the MCP interface aligned with mathematical intent.
 
-## 29. Input Validation
+## 30. Input Validation
 
 Tool inputs should be validated before reaching a backend.
 
@@ -836,7 +894,7 @@ unhandled backend exception.
 Parsing and model validation should be reused where appropriate rather than
 duplicated independently in every tool.
 
-## 30. Error Boundaries
+## 31. Error Boundaries
 
 Backend exceptions should not normally leak directly through the MCP
 interface.
@@ -860,7 +918,7 @@ MCP response
 This allows the caller to receive consistent errors even when different
 mathematical engines use different exception hierarchies.
 
-## 31. Reproducibility
+## 32. Reproducibility
 
 Tools involving randomness should support reproducible execution when
 appropriate.
@@ -891,7 +949,7 @@ result
 A stochastic result without its relevant experimental configuration can be
 difficult to reproduce or audit.
 
-## 32. Verification Should Challenge Results
+## 33. Verification Should Challenge Results
 
 The verification tool should not merely call the same calculation pathway
 again.
@@ -915,7 +973,7 @@ counterexample search.
 The purpose is to provide independent evidence rather than superficial
 repetition.
 
-## 33. Tool Development Workflow
+## 34. Tool Development Workflow
 
 When adding a new mathematical capability, use the following sequence:
 
@@ -954,7 +1012,7 @@ When adding a new mathematical capability, use the following sequence:
 This workflow preserves the separation between mathematical intent,
 implementation, and verification.
 
-## 34. Testing Tools
+## 35. Testing Tools
 
 Each tool should have tests at the appropriate level.
 
@@ -1001,7 +1059,7 @@ inconclusive
 Examples should remain executable documentation and should expose a clear
 entry point.
 
-## 35. Performance Considerations
+## 36. Performance Considerations
 
 The tool layer should avoid unnecessary conversions between representations.
 
@@ -1033,7 +1091,7 @@ matrices.
 For expensive operations, the tool should expose useful diagnostics such as
 iteration count, convergence status, or timing where appropriate.
 
-## 36. Safety Considerations
+## 37. Safety Considerations
 
 Mathematical tools are not automatically safe merely because they perform
 mathematics.
@@ -1054,7 +1112,7 @@ execution boundaries.
 A tool should not silently accept parameters that can cause unbounded
 resource consumption.
 
-## 37. Tool Layer Contract
+## 38. Tool Layer Contract
 
 The high-level tool layer should satisfy these general properties:
 
@@ -1085,7 +1143,7 @@ The tool is therefore more than a thin alias around a library function.
 It is the boundary at which mathematical intent becomes a controlled,
 structured computational operation.
 
-## 38. Relationship to the Verification Layer
+## 39. Relationship to the Verification Layer
 
 The tools layer performs mathematical operations.
 
@@ -1116,7 +1174,7 @@ verification
 
 This separation should remain intact as the project grows.
 
-## 39. Module-Level Tool API
+## 40. Module-Level Tool API
 
 Each tool module exposes a small, predictable public surface in addition to
 its tool class:
@@ -1152,6 +1210,7 @@ optimization            get_optimization_tool()
 differential_equations  get_differential_equations_tool()
 logic                   get_logic_tool()
 verification            get_verification_tool()
+analysis                get_analysis_tool()
 ```
 
 The module-level wrappers are thin facades over the corresponding tool
@@ -1180,6 +1239,9 @@ visualization           plot_function, plot_scatter, plot_histogram,
                         plot_lines, plot_heatmap, compare_series,
                         plot_error, plot_convergence
 verification            verify_claim
+analysis                analyze_expression, analyze_matrix,
+                        analyze_function, analyze_distribution,
+                        analyze_dynamical_system
 ```
 
 The top-level `numerawis.tools` package re-exports all module-level
@@ -1202,10 +1264,12 @@ from numerawis.tools import (
     plot_function, plot_scatter, plot_histogram, plot_lines, plot_heatmap,
     compare_series, plot_error, plot_convergence,
     verify_claim,
+    analyze_expression, analyze_matrix, analyze_function,
+    analyze_distribution, analyze_dynamical_system,
 )
 ```
 
-## 40. MCP Wrappers
+## 41. MCP Wrappers
 
 The `mcp_wrappers/` module provides MCP-compatible wrapper functions for
 tools whose underlying implementations accept `Callable` parameters.
@@ -1264,7 +1328,7 @@ numerical_differentiate function as expression string
 numerical_integrate    integrand as expression string
 ```
 
-## 41. MCP Tool Registration
+## 42. MCP Tool Registration
 
 The server layer registers all mathematical tools as MCP tools with
 descriptive parameter documentation.
@@ -1282,7 +1346,7 @@ booleans) are registered directly. Tools that require `Callable` or
 `ndarray` parameters are wrapped through `mcp_wrappers` to provide
 MCP-compatible interfaces.
 
-The current MCP tool set covers 133 tools across all mathematical
+The current MCP tool set covers 138 tools across all mathematical
 domains:
 
 ```text
@@ -1308,9 +1372,12 @@ Visualization:         plot_function, plot_scatter, plot_histogram,
                        plot_lines, plot_heatmap, compare_series,
                        plot_error, plot_convergence
 Verification:          verify_claim
+Analysis:              analyze_expression, analyze_matrix,
+                       analyze_function, analyze_distribution,
+                       analyze_dynamical_system
 ```
 
-## 42. Summary
+## 43. Summary
 
 The Numerawis tool layer provides the mathematical interface through which an
 LLM interacts with the computational environment.
