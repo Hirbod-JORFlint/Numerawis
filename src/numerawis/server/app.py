@@ -105,6 +105,40 @@ from numerawis.tools import (
     triangle_area,
     verify_claim,
 )
+from numerawis.tools.algebraic import (
+    algebraic_simplify,
+    continued_fraction as algebraic_continued_fraction,
+    euler_totient,
+    exact_compare,
+    minimal_polynomial,
+    moebius_mu,
+    rational_approximation,
+)
+from numerawis.tools.complex_analysis import (
+    classify_singularity,
+    complex_conjugate,
+    complex_polar_form,
+    complex_roots,
+    complex_simplify,
+    find_singularities,
+    horizontal_asymptotes,
+    oblique_asymptotes,
+    residue as complex_residue,
+    vertical_asymptotes,
+)
+from numerawis.tools.graph_theory import (
+    all_pairs_shortest_paths,
+    centrality_degree,
+    connected_components,
+    graph_coloring,
+    is_bipartite,
+    is_tree,
+    maximum_flow,
+    minimum_spanning_tree,
+    shortest_path,
+    strongly_connected_components,
+    topological_sort,
+)
 from numerawis.tools.mcp_wrappers import (
     find_root as mcp_find_root,
     global_optimize as mcp_global_optimize,
@@ -117,6 +151,25 @@ from numerawis.tools.mcp_wrappers import (
     numerical_integrate as mcp_numerical_integrate,
     optimize as mcp_optimize,
     solve_ode as mcp_solve_ode,
+)
+from numerawis.tools.sequences_series import (
+    asymptotic_behavior,
+    recurrence_generate,
+    recurrence_solve,
+    sequence_convergence,
+    sequence_generate,
+    sequence_limit,
+    series_convergence,
+    series_sum,
+)
+from numerawis.tools.tensor import (
+    einsum,
+    kronecker_product,
+    tensor_contract,
+    tensor_dot,
+    tensor_norm,
+    tensor_product,
+    tensor_transpose,
 )
 
 
@@ -1409,6 +1462,509 @@ class NumerawisServer:
                     "Returns a structured verification result with verdict "
                     "(verified/refuted/inconclusive/numerically_verified) and "
                     "supporting evidence from each verification stage."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Graph Theory
+            # ------------------------------------------------------------------
+            (
+                "shortest_path",
+                shortest_path,
+                (
+                    "Find the shortest path between two nodes in a graph "
+                    "using BFS (unweighted) or Dijkstra (weighted). "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] edge pairs; "
+                    "source (str|int) – starting node; "
+                    "target (str|int) – destination node; "
+                    "directed (bool, optional, default False); "
+                    "weighted (bool, optional, default False); "
+                    "weights (dict, optional) – edge weight lookup. "
+                    "Returns path, length, and existence status."
+                ),
+            ),
+            (
+                "all_pairs_shortest_paths",
+                all_pairs_shortest_paths,
+                (
+                    "Compute shortest-path distances between all pairs of "
+                    "nodes using BFS. "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] edge pairs; "
+                    "directed (bool, optional, default False). "
+                    "Returns distance matrix and graph diameter."
+                ),
+            ),
+            (
+                "minimum_spanning_tree",
+                minimum_spanning_tree,
+                (
+                    "Find the minimum spanning tree using Kruskal's algorithm "
+                    "with union-find. "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] edge pairs; "
+                    "edge_weights (dict) – weight lookup {u: {v: w}}. "
+                    "Returns MST edges, total weight, and edge count."
+                ),
+            ),
+            (
+                "maximum_flow",
+                maximum_flow,
+                (
+                    "Compute maximum flow in a network using the Edmonds-Karp "
+                    "(BFS-based Ford-Fulkerson) algorithm. "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] edge pairs; "
+                    "capacities (dict) – {u: {v: capacity}}; "
+                    "source (str|int) – source node; "
+                    "sink (str|int) – sink node. "
+                    "Returns max flow value and flow edge details."
+                ),
+            ),
+            (
+                "connected_components",
+                connected_components,
+                (
+                    "Find connected (or weakly connected for directed) "
+                    "components of a graph. "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] edge pairs; "
+                    "directed (bool, optional, default False). "
+                    "Returns component lists and count."
+                ),
+            ),
+            (
+                "strongly_connected_components",
+                strongly_connected_components,
+                (
+                    "Find strongly connected components of a directed graph "
+                    "using Tarjan's algorithm. "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] directed edge pairs. "
+                    "Returns SCC lists and count."
+                ),
+            ),
+            (
+                "topological_sort",
+                topological_sort,
+                (
+                    "Return a topological ordering of a DAG using Kahn's "
+                    "algorithm. Raises error if graph has a cycle. "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] directed edge pairs. "
+                    "Returns the topological ordering list."
+                ),
+            ),
+            (
+                "is_bipartite",
+                is_bipartite,
+                (
+                    "Check whether a graph is bipartite using BFS 2-coloring. "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] edge pairs. "
+                    "Returns bipartiteness and partition if bipartite."
+                ),
+            ),
+            (
+                "graph_coloring",
+                graph_coloring,
+                (
+                    "Find a greedy graph coloring (not necessarily optimal). "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] edge pairs; "
+                    "max_colors (int, optional, default 10). "
+                    "Returns node-color mapping and number of colors."
+                ),
+            ),
+            (
+                "centrality_degree",
+                centrality_degree,
+                (
+                    "Compute degree centrality for every node in a graph. "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] edge pairs; "
+                    "directed (bool, optional, default False). "
+                    "Returns centrality mapping and most central node."
+                ),
+            ),
+            (
+                "is_tree",
+                is_tree,
+                (
+                    "Check whether a graph is a tree (connected + n-1 edges). "
+                    "Parameters: nodes (list) – node labels; "
+                    "edges (list[list]) – [u, v] edge pairs; "
+                    "directed (bool, optional, default False). "
+                    "Returns boolean and reason."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Sequences and Series
+            # ------------------------------------------------------------------
+            (
+                "sequence_generate",
+                sequence_generate,
+                (
+                    "Generate terms of a sequence defined by a formula. "
+                    "Parameters: expression (str) – formula, e.g. 'n**2 + 1'; "
+                    "variable (str) – index variable; "
+                    "start (int) – first index (inclusive); "
+                    "end (int) – last index (inclusive). "
+                    "Returns terms, indices, and count."
+                ),
+            ),
+            (
+                "sequence_limit",
+                sequence_limit,
+                (
+                    "Compute the limit of a sequence as its index goes to "
+                    "infinity. "
+                    "Parameters: expression (str) – closed-form expression; "
+                    "variable (str) – the index variable. "
+                    "Returns limit value and convergence status."
+                ),
+            ),
+            (
+                "sequence_convergence",
+                sequence_convergence,
+                (
+                    "Analyze the convergence of a sequence including "
+                    "limit, monotonicity, and boundedness. "
+                    "Parameters: expression (str) – closed-form expression; "
+                    "variable (str) – the index variable. "
+                    "Returns convergence analysis."
+                ),
+            ),
+            (
+                "series_convergence",
+                series_convergence,
+                (
+                    "Analyze the convergence of a series using the ratio "
+                    "test. "
+                    "Parameters: expression (str) – general term a_n; "
+                    "variable (str) – the index variable; "
+                    "lower (int, optional, default 1) – starting index. "
+                    "Returns ratio limit and convergence verdict."
+                ),
+            ),
+            (
+                "series_sum",
+                series_sum,
+                (
+                    "Compute the symbolic sum of a finite or infinite series. "
+                    "Parameters: expression (str) – general term; "
+                    "variable (str) – summation index; "
+                    "lower (int, optional, default 0) – lower bound; "
+                    "upper (int, optional) – upper bound (None for infinite). "
+                    "Returns sum value and whether it is finite."
+                ),
+            ),
+            (
+                "recurrence_solve",
+                recurrence_solve,
+                (
+                    "Solve a linear recurrence relation using SymPy's rsolve. "
+                    "Parameters: recurrence_expr (str) – equation, e.g. "
+                    "'f(n) - f(n-1) - f(n-2) = 0'; "
+                    "variable (str) – the index variable; "
+                    "initial_conditions (dict, optional) – e.g. "
+                    "{'f(0)': '0', 'f(1)': '1'}. "
+                    "Returns closed-form solution."
+                ),
+            ),
+            (
+                "recurrence_generate",
+                recurrence_generate,
+                (
+                    "Generate terms of a sequence from a recurrence relation "
+                    "and initial values. "
+                    "Parameters: recurrence_terms (list[str]) – initial terms; "
+                    "rule (str) – recurrence rule, e.g. '2*f(n-1) + f(n-2)'; "
+                    "variable (str) – index variable; "
+                    "start (int) – first index; end (int) – last index. "
+                    "Returns generated terms and indices."
+                ),
+            ),
+            (
+                "asymptotic_behavior",
+                asymptotic_behavior,
+                (
+                    "Analyze the asymptotic growth behavior of an expression "
+                    "as its variable goes to infinity. "
+                    "Parameters: expression (str) – closed-form expression; "
+                    "variable (str) – the variable going to infinity. "
+                    "Returns leading term and growth rate classification."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Complex Analysis
+            # ------------------------------------------------------------------
+            (
+                "complex_simplify",
+                complex_simplify,
+                (
+                    "Simplify a complex expression and extract real and "
+                    "imaginary parts. "
+                    "Parameters: expression (str) – complex expression, e.g. "
+                    "'(1+2*I)*(3-I)'. "
+                    "Returns simplified form, real part, and imaginary part."
+                ),
+            ),
+            (
+                "complex_conjugate",
+                complex_conjugate,
+                (
+                    "Compute the complex conjugate and modulus of a complex "
+                    "expression. "
+                    "Parameters: expression (str) – e.g. '3 + 4*I'. "
+                    "Returns conjugate and modulus."
+                ),
+            ),
+            (
+                "complex_polar_form",
+                complex_polar_form,
+                (
+                    "Convert a complex number to polar form r*exp(i*theta). "
+                    "Parameters: expression (str) – e.g. '1 + sqrt(3)*I'. "
+                    "Returns modulus, argument, and polar representation."
+                ),
+            ),
+            (
+                "complex_roots",
+                complex_roots,
+                (
+                    "Find all roots of a polynomial in the complex plane. "
+                    "Parameters: expression (str) – e.g. 'z**3 - 1'; "
+                    "variable (str) – e.g. 'z'. "
+                    "Returns roots with exact, numeric, and modulus info."
+                ),
+            ),
+            (
+                "complex_residue",
+                complex_residue,
+                (
+                    "Compute the residue of a complex function at a point. "
+                    "Parameters: expression (str) – e.g. '1/(z**2 + 1)'; "
+                    "variable (str) – e.g. 'z'; "
+                    "point (str, optional, default '0'). "
+                    "Returns residue value."
+                ),
+            ),
+            (
+                "find_singularities",
+                find_singularities,
+                (
+                    "Find singularities (poles) of a complex function by "
+                    "analyzing the denominator. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – the complex variable. "
+                    "Returns list of singularities."
+                ),
+            ),
+            (
+                "classify_singularity",
+                classify_singularity,
+                (
+                    "Classify the type of singularity at a given point "
+                    "(removable, pole, or essential) using Laurent series. "
+                    "Parameters: expression (str) – function with singularity; "
+                    "variable (str) – the complex variable; "
+                    "point (str, optional, default '0'). "
+                    "Returns classification, order, and residue."
+                ),
+            ),
+            (
+                "vertical_asymptotes",
+                vertical_asymptotes,
+                (
+                    "Find vertical asymptotes of a real-valued function by "
+                    "solving the denominator. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – the variable. "
+                    "Returns list of vertical asymptote locations."
+                ),
+            ),
+            (
+                "horizontal_asymptotes",
+                horizontal_asymptotes,
+                (
+                    "Find horizontal asymptotes by computing limits at ±∞. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – the variable. "
+                    "Returns list of horizontal asymptote equations."
+                ),
+            ),
+            (
+                "oblique_asymptotes",
+                oblique_asymptotes,
+                (
+                    "Find oblique (slant) asymptotes for rational functions "
+                    "by computing lim f(x)/x and lim (f(x) - mx). "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – the variable. "
+                    "Returns list of oblique asymptote equations."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Tensor Operations
+            # ------------------------------------------------------------------
+            (
+                "tensor_product",
+                tensor_product,
+                (
+                    "Compute the outer (tensor) product of two vectors or "
+                    "matrices: result_{ij} = a_i * b_j. "
+                    "Parameters: left (list[list[float]]) – first tensor; "
+                    "right (list[list[float]]) – second tensor. "
+                    "Returns the outer product matrix and shape."
+                ),
+            ),
+            (
+                "tensor_contract",
+                tensor_contract,
+                (
+                    "Compute the trace (contraction) of a matrix along "
+                    "specified axes. "
+                    "Parameters: data (list[list[float]]) – the tensor; "
+                    "axes (list[int]) – pair of axes to contract. "
+                    "Returns trace value and shape."
+                ),
+            ),
+            (
+                "tensor_transpose",
+                tensor_transpose,
+                (
+                    "Transpose a tensor, optionally along specified axes. "
+                    "Parameters: data (list[list[float]]) – the tensor; "
+                    "axes (list[int], optional) – new axis order. "
+                    "Returns transposed data and shape."
+                ),
+            ),
+            (
+                "kronecker_product",
+                kronecker_product,
+                (
+                    "Compute the Kronecker (tensor) product of two matrices, "
+                    "producing a block matrix A⊗B where each block is "
+                    "A[i,j]*B. "
+                    "Parameters: left (list[list[float]]) – first matrix; "
+                    "right (list[list[float]]) – second matrix. "
+                    "Returns the Kronecker product matrix and shape."
+                ),
+            ),
+            (
+                "einsum",
+                einsum,
+                (
+                    "Perform Einstein summation for tensor operations. "
+                    "Parameters: expression (str) – einsum string, e.g. "
+                    "'ij,jk->ik' for matrix multiplication; "
+                    "operands (list[list[list[float]]]) – list of tensors. "
+                    "Returns the result tensor and shape."
+                ),
+            ),
+            (
+                "tensor_norm",
+                tensor_norm,
+                (
+                    "Compute the norm of a tensor. "
+                    "Parameters: data (list[list[float]]) – the tensor; "
+                    "order (str|int, optional, default 'fro') – norm type "
+                    "('fro', 1, 2, 'inf'). "
+                    "Returns the norm value."
+                ),
+            ),
+            (
+                "tensor_dot",
+                tensor_dot,
+                (
+                    "Compute the dot product (vectors) or matrix product "
+                    "(matrices) of two tensors. "
+                    "Parameters: left (list[list[float]]) – first operand; "
+                    "right (list[list[float]]) – second operand. "
+                    "Returns the result and shape."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Algebraic / Exact Number Tools
+            # ------------------------------------------------------------------
+            (
+                "rational_approximation",
+                rational_approximation,
+                (
+                    "Find the best rational approximation to a real number "
+                    "with bounded denominator. "
+                    "Parameters: value (str) – numeric expression, e.g. "
+                    "'3.14159' or 'sqrt(2)'; "
+                    "max_denominator (int, optional, default 1000). "
+                    "Returns fraction, numerator, denominator, and error."
+                ),
+            ),
+            (
+                "algebraic_continued_fraction",
+                algebraic_continued_fraction,
+                (
+                    "Compute the continued-fraction representation of a "
+                    "number, including partial quotients and convergents. "
+                    "Parameters: value (str) – numeric expression, e.g. "
+                    "'sqrt(2)' or 'pi'; "
+                    "max_terms (int, optional, default 20). "
+                    "Returns partial quotients, convergents, and period info."
+                ),
+            ),
+            (
+                "minimal_polynomial",
+                minimal_polynomial,
+                (
+                    "Compute the minimal polynomial (lowest-degree monic "
+                    "integer polynomial) of an algebraic number. "
+                    "Parameters: expression (str) – e.g. 'sqrt(2) + 1'; "
+                    "variable (str, optional, default 'x'). "
+                    "Returns polynomial, degree, and coefficients."
+                ),
+            ),
+            (
+                "exact_compare",
+                exact_compare,
+                (
+                    "Compare two mathematical expressions exactly using "
+                    "symbolic methods. "
+                    "Parameters: left (str) – first expression; "
+                    "right (str) – second expression. "
+                    "Returns comparison ('equal', 'less', 'greater', "
+                    "'incomparable') and symbolic difference."
+                ),
+            ),
+            (
+                "algebraic_simplify",
+                algebraic_simplify,
+                (
+                    "Simplify an expression involving algebraic numbers "
+                    "(radicals, surds) to canonical form. "
+                    "Parameters: expression (str) – e.g. 'sqrt(8) + sqrt(2)'. "
+                    "Returns simplified and radical forms, plus algebraic/"
+                    "rational classification."
+                ),
+            ),
+            (
+                "euler_totient",
+                euler_totient,
+                (
+                    "Compute Euler's totient function φ(n), which counts "
+                    "integers from 1 to n coprime to n. "
+                    "Parameters: n (int) – positive integer. "
+                    "Returns φ(n)."
+                ),
+            ),
+            (
+                "moebius_mu",
+                moebius_mu,
+                (
+                    "Compute the Möbius function μ(n): 0 if n has a squared "
+                    "prime factor, (-1)^k if n is a product of k distinct "
+                    "primes. "
+                    "Parameters: n (int) – positive integer. "
+                    "Returns μ(n) and square-free status."
                 ),
             ),
         )

@@ -48,6 +48,39 @@ initial release
   `domain`, `variables`, and auto-parsing behavior.
 - All 711 tests pass.
 
+## Phase 4 — Discrete and Advanced Mathematics
+
+- Add graph-theory tool module (`tools/graph_theory.py`) with BFS/Dijkstra
+  shortest path, all-pairs shortest paths, Kruskal MST, Edmonds-Karp maximum
+  flow, connected components, Tarjan strongly connected components, Kahn
+  topological sort, bipartite checking, greedy graph coloring, degree
+  centrality, and tree checking. Pure Python implementation, no external
+  graph library required.
+- Add sequences/series tool module (`tools/sequences_series.py`) with
+  sequence generation, sequence limit/convergence analysis, series sum
+  (finite and infinite), ratio test convergence analysis, recurrence
+  solving via SymPy rsolve, recurrence generation, and asymptotic behavior
+  analysis.
+- Add complex analysis tool module (`tools/complex_analysis.py`) with
+  complex simplification, conjugate/modulus, polar form conversion, complex
+  root finding, residue computation, singularity detection and
+  classification (removable/pole/essential), and vertical/horizontal/oblique
+  asymptote finding.
+- Add tensor operations tool module (`tools/tensor.py`) with outer (tensor)
+  product, tensor contraction (trace), tensor transpose, Kronecker product,
+  Einstein summation (einsum), tensor norm, and tensor dot product. NumPy
+  backend for numerical computation.
+- Add algebraic/exact-number tool module (`tools/algebraic.py`) with rational
+  approximation, continued-fraction expansion, minimal polynomial
+  computation, exact symbolic comparison, algebraic simplification, Euler's
+  totient function, and Möbius function.
+- Register all 43 new Phase 4 tools with the MCP server, each with
+  comprehensive parameter descriptions so LLMs understand the mathematical
+  operations and their inputs.
+- Total MCP tools exposed: 90 → 133.
+- Add registration tests for all new Phase 4 tool categories.
+- All 716 tests pass.
+
 ## Fix verify_claim integral/derivative support, edge cases, and counterexample tolerance
 
 - Add `_evaluate_calculus_expressions` helper in `tools/verification.py` to

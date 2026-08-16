@@ -146,6 +146,64 @@ from numerawis.tools.mcp_wrappers import (
     optimize as mcp_optimize,
     solve_ode as mcp_solve_ode,
 )
+from numerawis.tools.algebraic import (
+    algebraic_simplify,
+    continued_fraction as algebraic_continued_fraction,
+    euler_totient,
+    exact_compare,
+    get_algebraic_tool,
+    minimal_polynomial,
+    moebius_mu,
+    rational_approximation,
+)
+from numerawis.tools.complex_analysis import (
+    classify_singularity,
+    complex_conjugate,
+    complex_polar_form,
+    complex_roots,
+    complex_simplify,
+    find_singularities,
+    get_complex_analysis_tool,
+    horizontal_asymptotes,
+    oblique_asymptotes,
+    residue as complex_residue,
+    vertical_asymptotes,
+)
+from numerawis.tools.graph_theory import (
+    all_pairs_shortest_paths,
+    centrality_degree,
+    connected_components,
+    get_graph_theory_tool,
+    graph_coloring,
+    is_bipartite,
+    is_tree,
+    maximum_flow,
+    minimum_spanning_tree,
+    shortest_path,
+    strongly_connected_components,
+    topological_sort,
+)
+from numerawis.tools.sequences_series import (
+    asymptotic_behavior,
+    get_sequences_series_tool,
+    recurrence_generate,
+    recurrence_solve,
+    sequence_convergence,
+    sequence_generate,
+    sequence_limit,
+    series_convergence,
+    series_sum,
+)
+from numerawis.tools.tensor import (
+    einsum,
+    get_tensor_tool,
+    kronecker_product,
+    tensor_contract,
+    tensor_dot,
+    tensor_norm,
+    tensor_product,
+    tensor_transpose,
+)
 from numerawis.tools.verification import (
     VerificationTool,
     get_verification_tool,

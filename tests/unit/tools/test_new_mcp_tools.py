@@ -373,8 +373,81 @@ class TestMcpToolRegistration:
                 f"Tool {tool['name']} description too short"
             )
 
-    def test_total_tool_count_is_90(self) -> None:
+    def test_total_tool_count_is_133(self) -> None:
         from numerawis.server.app import get_server
 
         server = get_server()
-        assert server.health()["tool_count"] == 90
+        assert server.health()["tool_count"] == 133
+
+    def test_all_graph_theory_tools_registered(self) -> None:
+        names = self._get_tool_names()
+        for tool in [
+            "shortest_path",
+            "all_pairs_shortest_paths",
+            "minimum_spanning_tree",
+            "maximum_flow",
+            "connected_components",
+            "strongly_connected_components",
+            "topological_sort",
+            "is_bipartite",
+            "graph_coloring",
+            "centrality_degree",
+            "is_tree",
+        ]:
+            assert tool in names, f"{tool} not registered"
+
+    def test_all_sequences_series_tools_registered(self) -> None:
+        names = self._get_tool_names()
+        for tool in [
+            "sequence_generate",
+            "sequence_limit",
+            "sequence_convergence",
+            "series_convergence",
+            "series_sum",
+            "recurrence_solve",
+            "recurrence_generate",
+            "asymptotic_behavior",
+        ]:
+            assert tool in names, f"{tool} not registered"
+
+    def test_all_complex_analysis_tools_registered(self) -> None:
+        names = self._get_tool_names()
+        for tool in [
+            "complex_simplify",
+            "complex_conjugate",
+            "complex_polar_form",
+            "complex_roots",
+            "complex_residue",
+            "find_singularities",
+            "classify_singularity",
+            "vertical_asymptotes",
+            "horizontal_asymptotes",
+            "oblique_asymptotes",
+        ]:
+            assert tool in names, f"{tool} not registered"
+
+    def test_all_tensor_tools_registered(self) -> None:
+        names = self._get_tool_names()
+        for tool in [
+            "tensor_product",
+            "tensor_contract",
+            "tensor_transpose",
+            "kronecker_product",
+            "einsum",
+            "tensor_norm",
+            "tensor_dot",
+        ]:
+            assert tool in names, f"{tool} not registered"
+
+    def test_all_algebraic_tools_registered(self) -> None:
+        names = self._get_tool_names()
+        for tool in [
+            "rational_approximation",
+            "algebraic_continued_fraction",
+            "minimal_polynomial",
+            "exact_compare",
+            "algebraic_simplify",
+            "euler_totient",
+            "moebius_mu",
+        ]:
+            assert tool in names, f"{tool} not registered"
