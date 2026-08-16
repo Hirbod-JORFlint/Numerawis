@@ -1120,12 +1120,13 @@ class NumerawisServer:
                 (
                     "Estimate the mean and confidence interval of a dataset "
                     "using bootstrap resampling. "
-                    "Parameters: values (list[float]) – the data values; "
-                    "n_bootstrap (int) – number of bootstrap resamples; "
-                    "confidence (float, optional, default 0.95) – confidence "
-                    "level; seed (int, optional) – random seed. "
-                    "Returns the bootstrap mean estimate and confidence interval "
-                    "as a structured result."
+                    "Parameters: observations (list[float]) – the observed "
+                    "data values; resamples (int) – number of bootstrap "
+                    "resamples to draw; confidence (float, optional, default "
+                    "0.95) – confidence level for the interval; seed (int, "
+                    "optional, default 0) – random seed for reproducibility. "
+                    "Returns the bootstrap mean estimate, standard error, and "
+                    "confidence interval as a structured result."
                 ),
             ),
             # ------------------------------------------------------------------
@@ -1197,51 +1198,53 @@ class NumerawisServer:
                 interpolate,
                 (
                     "Interpolate a value from a set of known data points. "
-                    "Supports linear and polynomial interpolation. "
-                    "Parameters: x (list[float]) – known x values; "
-                    "y (list[float]) – known y values; "
-                    "x_new (float) – point to interpolate at; "
-                    "method (str, optional, default 'linear') – interpolation "
-                    "method. "
-                    "Returns the interpolated value as a structured result."
+                    "Supports linear, nearest, cubic, and polynomial "
+                    "interpolation. "
+                    "Parameters: x (list[float]) – known x values (must be "
+                    "strictly increasing); y (list[float]) – known y values; "
+                    "query (float or list[float]) – point(s) to interpolate "
+                    "at; method (str, optional, default 'linear') – "
+                    "interpolation method ('linear', 'nearest', 'cubic', "
+                    "'polynomial'). "
+                    "Returns the interpolated value(s) as a structured result."
                 ),
             ),
             (
                 "condition_number",
                 condition_number,
                 (
-                    "Compute the condition number of a matrix, which measures "
-                    "sensitivity to input perturbations. A high condition "
-                    "number indicates an ill-conditioned matrix. "
-                    "Parameters: matrix (list[list[float]]) – the matrix. "
-                    "Returns the condition number as a structured result."
+                    "Compute the condition number of a square matrix, which "
+                    "measures sensitivity to input perturbations. A high "
+                    "condition number indicates an ill-conditioned matrix. "
+                    "Parameters: matrix (list[list[float]]) – a square matrix "
+                    "given as a list of lists of numbers; norm (int or float, "
+                    "optional, default 2) – the norm type used for "
+                    "computation (e.g. 2 for spectral norm, 1 for 1-norm, "
+                    "inf for infinity-norm, 'fro' for Frobenius norm). "
+                    "Returns the condition number as a structured result with "
+                    "diagnostics about ill-conditioning."
                 ),
             ),
             (
                 "stability_analysis",
                 stability_analysis,
                 (
-                    "Analyze the numerical stability of a finite-difference "
-                    "scheme by examining amplification factors. "
-                    "Parameters: amplification_expression (str) – expression "
-                    "for the amplification factor; "
-                    "courant_numbers (list[float]) – Courant numbers to test; "
-                    "wavenumbers (list[float], optional) – wavenumbers to test. "
-                    "Returns stability diagnostics as a structured result."
-                ),
-            ),
-            (
-                "richardson_extrapolation",
-                richardson_extrapolation,
-                (
-                    "Apply Richardson extrapolation to improve the accuracy of "
-                    "a numerical approximation by combining results at "
-                    "different step sizes. "
-                    "Parameters: results (list[float]) – approximations at "
-                    "decreasing step sizes; "
-                    "step_ratios (list[float]) – ratios between successive "
-                    "step sizes. "
-                    "Returns the extrapolated result as a structured result."
+                    "Analyze the numerical stability and sensitivity of a "
+                    "square matrix by perturbing it with small random "
+                    "relative perturbations and measuring the relative "
+                    "change in its inverse. This is useful for diagnosing "
+                    "how numerically stable matrix operations will be. "
+                    "Parameters: matrix (list[list[float]]) – a square matrix "
+                    "given as a list of lists of numbers; "
+                    "perturbation (float, optional, default 1e-8) – the "
+                    "scale of relative perturbations; "
+                    "samples (int, optional, default 10) – number of random "
+                    "perturbation samples to test; "
+                    "seed (int, optional, default 0) – random seed for "
+                    "reproducibility. "
+                    "Returns stability diagnostics including condition number, "
+                    "mean/maximum relative changes, and perturbation details "
+                    "as a structured result."
                 ),
             ),
             # ------------------------------------------------------------------

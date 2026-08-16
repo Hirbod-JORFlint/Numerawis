@@ -521,7 +521,8 @@ def find_root(
     tool = NumericalAnalysisTools()
     return tool.find_root(
         func,
-        initial_guess,
+        initial_guess=initial_guess,
+        method="newton",
         tolerance=tolerance,
     )
 
@@ -606,7 +607,8 @@ def numerical_integrate(
         func,
         lower,
         upper,
-        steps=steps,
+        method="trapezoid",
+        max_subintervals=steps,
     )
 
 
