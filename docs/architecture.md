@@ -153,8 +153,13 @@ tools/
 ├── logic.py
 ├── visualization.py
 ├── numerical_analysis.py
-└── verification.py
-└── mcp_wrappers.py
+├── verification.py
+├── mcp_wrappers.py
+├── graph_theory.py
+├── sequences_series.py
+├── complex_analysis.py
+├── tensor.py
+└── algebraic.py
 
 A tool should answer a mathematical request without requiring the caller to
 understand which backend library performs the computation.

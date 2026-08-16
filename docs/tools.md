@@ -1282,7 +1282,7 @@ booleans) are registered directly. Tools that require `Callable` or
 `ndarray` parameters are wrapped through `mcp_wrappers` to provide
 MCP-compatible interfaces.
 
-The current MCP tool set covers 54 tools across all mathematical
+The current MCP tool set covers 133 tools across all mathematical
 domains:
 
 ```text
