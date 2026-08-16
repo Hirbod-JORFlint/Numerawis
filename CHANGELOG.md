@@ -1,3 +1,20 @@
+## Fix analyze_function timeout for transcendental expressions
+
+- Add threading-based timeout mechanism (`_run_with_timeout`) for expensive
+  SymPy operations in `analyze_function`. Expressions like `sin(x**2)`,
+  `atan(x)`, and `exp(-x**2) * sin(x)` previously caused MCP request
+  timeouts because `sp.solve`, `sp.limit`, and `sp.series` could hang
+  indefinitely on transcendental equations.
+- Seven operations are now individually timeout-protected: parity check,
+  critical points, singularities, asymptotes, limit at ±∞, and series
+  expansion. On timeout, the operation is skipped and a descriptive warning
+  is returned instead of blocking the entire request.
+- Default per-operation timeout is 5 seconds, configurable via the `timeout`
+  parameter on `analyze_function` (exposed to LLMs through the MCP tool
+  schema) or via `AnalysisTool(symbolic_timeout=N)` at the instance level.
+- All 32 analysis tool tests pass; previously timing-out expressions now
+  complete within acceptable time.
+
 v 0.1.0
 initial release
 
@@ -17,7 +34,7 @@ initial release
   `grid_search`.
 - Register all new tools with the MCP server with comprehensive parameter
   descriptions so LLMs understand the mathematical operations and their inputs.
-- Total MCP tools exposed: 54 → 89.
+- Total MCP tools exposed: 54 â†’ 89.
 
 ## v0.2.0
 
@@ -48,7 +65,7 @@ initial release
   `domain`, `variables`, and auto-parsing behavior.
 - All 711 tests pass.
 
-## Phase 4 — Discrete and Advanced Mathematics
+## Phase 4 â€” Discrete and Advanced Mathematics
 
 - Add graph-theory tool module (`tools/graph_theory.py`) with BFS/Dijkstra
   shortest path, all-pairs shortest paths, Kruskal MST, Edmonds-Karp maximum
@@ -73,11 +90,11 @@ initial release
 - Add algebraic/exact-number tool module (`tools/algebraic.py`) with rational
   approximation, continued-fraction expansion, minimal polynomial
   computation, exact symbolic comparison, algebraic simplification, Euler's
-  totient function, and Möbius function.
+  totient function, and MÃ¶bius function.
 - Register all 43 new Phase 4 tools with the MCP server, each with
   comprehensive parameter descriptions so LLMs understand the mathematical
   operations and their inputs.
-- Total MCP tools exposed: 90 → 133.
+- Total MCP tools exposed: 90 â†’ 133.
 - Add registration tests for all new Phase 4 tool categories.
 - All 716 tests pass.
 
@@ -126,12 +143,12 @@ initial release
 
 - Add `_preprocess_mathematical_notation` helper in `tools/verification.py` to
   convert common LLM mathematical notation into SymPy-compatible syntax:
-  - `^` → `**` for exponentiation
-  - `abs()` → `Abs()` for absolute value
-  - `log()` → `ln()` for SymPy natural logarithm
-  - `e` → `E` (Euler's number) in mathematical exponent contexts (e.g.
+  - `^` â†’ `**` for exponentiation
+  - `abs()` â†’ `Abs()` for absolute value
+  - `log()` â†’ `ln()` for SymPy natural logarithm
+  - `e` â†’ `E` (Euler's number) in mathematical exponent contexts (e.g.
     `e^(i*pi)`)
-  - `i` → `I` (imaginary unit) in contexts like `i*pi` and `pi*i`
+  - `i` â†’ `I` (imaginary unit) in contexts like `i*pi` and `pi*i`
 - Add `_SYMPY_CONSTANTS` set and update `_collect_free_symbols` to exclude
   mathematical constants (`pi`, `E`, `I`, `GoldenRatio`, etc.) from free
   variables used during numerical verification. Previously these constants
@@ -149,23 +166,23 @@ initial release
 
 - Add a new tool module (`tools/analysis.py`) implementing the core
   reasoning layer:
-  - `analyze_expression` � structured expression profile: classification,
+  - `analyze_expression` – structured expression profile: classification,
     degree, domain restrictions, zeros, singularities, derivative, series,
     limits, and optional numerical characteristics.
-  - `analyze_matrix` � structured matrix profile: dimensions, rank,
+  - `analyze_matrix` – structured matrix profile: dimensions, rank,
     determinant, trace, symmetry, invertibility, eigenvalues/eigenvectors,
     characteristic polynomial, transpose, and numeric diagnostics
     (condition number, Frobenius norm, definiteness).
-  - `analyze_function` � structured function profile: domain, parity,
+  - `analyze_function` – structured function profile: domain, parity,
     derivatives, critical points, extrema classification, singularities,
     asymptotes, limits, Taylor series, monotonicity intervals, and
     numerical sampling.
-  - `analyze_distribution` � structured distribution profile supporting
+  - `analyze_distribution` – structured distribution profile supporting
     normal, uniform, exponential, gamma, beta, chi_square, student_t,
     lognormal, weibull, binomial, and poisson: density formula, moments,
     entropy, and optional descriptive statistics plus moment comparison
     for observed data.
-  - `analyze_dynamical_system` � equilibria, symbolic Jacobian, local
+  - `analyze_dynamical_system` – equilibria, symbolic Jacobian, local
     stability classification at each equilibrium, and optional numerical
     trajectory integration.
 - Fix missing `SympyEngine.remove_series_order` method that previously

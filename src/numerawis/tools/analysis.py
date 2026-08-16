@@ -14,6 +14,8 @@ with the common Numerawis tool-result convention:
 from __future__ import annotations
 
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as _FutureTimeout
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -27,6 +29,9 @@ from numerawis.engines import (
 )
 from numerawis.models.errors import ModelValidationError
 from numerawis.parsing.expressions import parse_expression
+
+# Per-operation timeout (seconds) for expensive symbolic calls.
+_SYMBOLIC_TIMEOUT: float = 5.0
 
 # ----------------------------------------------------------------------
 # Distribution registry
@@ -128,11 +133,13 @@ class AnalysisTool:
         sympy_engine: SympyEngine | None = None,
         scipy_engine: ScipyEngine | None = None,
         statistics_engine: StatisticsEngine | None = None,
+        symbolic_timeout: float = _SYMBOLIC_TIMEOUT,
     ) -> None:
         """Initialize the analysis tool."""
         self.sympy_engine = sympy_engine or SympyEngine()
         self.scipy_engine = scipy_engine or ScipyEngine()
         self.statistics_engine = statistics_engine or StatisticsEngine()
+        self._symbolic_timeout = symbolic_timeout
 
     # ------------------------------------------------------------------
     # analyze_expression
@@ -475,6 +482,7 @@ class AnalysisTool:
         start: float | None = None,
         end: float | None = None,
         numeric: bool = False,
+        timeout: float | None = None,
     ) -> dict[str, Any]:
         """Produce a structured profile of a single-variable function.
 
@@ -491,6 +499,10 @@ class AnalysisTool:
         numeric:
             Whether numerical sampling and monotonicity analysis should be
             performed.
+        timeout:
+            Per-operation timeout in seconds for expensive symbolic
+            computations (``sp.solve``, ``sp.limit``, ``sp.series``).
+            ``None`` uses the instance default (5 seconds).
 
         Returns
         -------
@@ -516,8 +528,14 @@ class AnalysisTool:
         }
 
         try:
-            parity = self._parity(symbolic, var)
+            parity = self._run_with_timeout(
+                self._parity, symbolic, var, timeout=timeout
+            )
             profile["parity"] = parity
+        except _FutureTimeout:
+            warnings.append(
+                "Parity analysis timed out."
+            )
         except Exception as exc:
             warnings.append(f"Parity analysis failed: {exc}")
 
@@ -543,10 +561,17 @@ class AnalysisTool:
                     f"Second derivative computation failed: {exc}"
                 )
 
-        critical_points = self._critical_points(
-            derivative,
-            var,
-        )
+        try:
+            critical_points = self._run_with_timeout(
+                self._critical_points, derivative, var,
+                timeout=timeout,
+            )
+        except _FutureTimeout:
+            critical_points = None
+            warnings.append(
+                "Critical point computation timed out."
+            )
+
         if critical_points is not None:
             profile["critical_points"] = critical_points
         else:
@@ -565,23 +590,42 @@ class AnalysisTool:
             except Exception as exc:
                 warnings.append(f"Extrema classification failed: {exc}")
 
-        singularities = self._singularities(
-            symbolic,
-            var,
-        )
+        try:
+            singularities = self._run_with_timeout(
+                self._singularities, symbolic, var, timeout=timeout
+            )
+        except _FutureTimeout:
+            singularities = []
+            warnings.append(
+                "Singularity computation timed out."
+            )
+
         if singularities:
             profile["singularities"] = singularities
 
-        asymptotes = self._asymptotes(
-            symbolic,
-            var,
-        )
+        try:
+            asymptotes = self._run_with_timeout(
+                self._asymptotes, symbolic, var, timeout=timeout
+            )
+        except _FutureTimeout:
+            asymptotes = {}
+            warnings.append(
+                "Asymptote computation timed out."
+            )
+
         if asymptotes:
             profile["asymptotes"] = asymptotes
 
         try:
+            limit_pos = self._run_with_timeout(
+                sp.limit, symbolic, var, sp.oo, timeout=timeout
+            )
             profile["limit_at_positive_infinity"] = str(
-                sp.limit(symbolic, var, sp.oo)
+                limit_pos
+            )
+        except _FutureTimeout:
+            warnings.append(
+                "Limit at +infinity timed out."
             )
         except Exception as exc:
             warnings.append(
@@ -589,8 +633,15 @@ class AnalysisTool:
             )
 
         try:
+            limit_neg = self._run_with_timeout(
+                sp.limit, symbolic, var, -sp.oo, timeout=timeout
+            )
             profile["limit_at_negative_infinity"] = str(
-                sp.limit(symbolic, var, -sp.oo)
+                limit_neg
+            )
+        except _FutureTimeout:
+            warnings.append(
+                "Limit at -infinity timed out."
             )
         except Exception as exc:
             warnings.append(
@@ -598,15 +649,17 @@ class AnalysisTool:
             )
 
         try:
+            series_result = self._run_with_timeout(
+                sp.series, symbolic, var, 0, n=6, timeout=timeout
+            )
             profile["series"] = str(
                 self.sympy_engine.remove_series_order(
-                    sp.series(
-                        symbolic,
-                        var,
-                        0,
-                        n=6,
-                    )
+                    series_result
                 )
+            )
+        except _FutureTimeout:
+            warnings.append(
+                "Series expansion timed out."
             )
         except Exception as exc:
             warnings.append(f"Series expansion failed: {exc}")
@@ -910,6 +963,31 @@ class AnalysisTool:
                 "symbolic": True,
             },
         )
+
+    # ------------------------------------------------------------------
+    # Timeout helper
+    # ------------------------------------------------------------------
+
+    def _run_with_timeout(
+        self,
+        func,
+        *args,
+        timeout: float | None = None,
+        **kwargs,
+    ):
+        """Run *func* in a worker thread with a wall-clock timeout.
+
+        Returns the result of ``func(*args, **kwargs)`` on success.
+        Raises ``TimeoutError`` when the timeout is exceeded.
+        """
+        if timeout is None:
+            timeout = self._symbolic_timeout
+
+        # Use a single-thread pool so only one expensive call runs at a
+        # time and threads are kept lightweight.
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            future = executor.submit(func, *args, **kwargs)
+            return future.result(timeout=timeout)
 
     # ------------------------------------------------------------------
     # Expression helpers
@@ -2486,14 +2564,34 @@ def analyze_function(
     start: float | None = None,
     end: float | None = None,
     numeric: bool = False,
+    timeout: float | None = None,
 ) -> dict[str, Any]:
-    """Produce a structured profile of a single-variable function."""
+    """Produce a structured profile of a single-variable function.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'x**3 - 3*x + 2'``.
+    variable:
+        The independent variable name.
+    start:
+        Optional lower bound for numerical sampling.
+    end:
+        Optional upper bound for numerical sampling.
+    numeric:
+        Whether numerical sampling and monotonicity analysis should be
+        performed.
+    timeout:
+        Per-operation timeout in seconds for expensive symbolic
+        computations. ``None`` uses the default (5 seconds).
+    """
     return get_analysis_tool().analyze_function(
         expression,
         variable,
         start=start,
         end=end,
         numeric=numeric,
+        timeout=timeout,
     )
 
 
