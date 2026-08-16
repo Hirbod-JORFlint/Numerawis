@@ -1247,6 +1247,24 @@ class NumerawisServer:
                     "as a structured result."
                 ),
             ),
+            (
+                "richardson_extrapolation",
+                richardson_extrapolation,
+                (
+                    "Apply Richardson extrapolation to improve the accuracy "
+                    "of a numerical approximation by combining results at "
+                    "different step sizes. "
+                    "Parameters: coarse_value (float) – the approximation at "
+                    "the larger step size; fine_value (float) – the "
+                    "approximation at the smaller step size; "
+                    "refinement_ratio (float) – the ratio between the step "
+                    "sizes (h_coarse / h_fine); "
+                    "order (int) – the expected order of convergence of the "
+                    "numerical method. "
+                    "Returns the extrapolated (higher-order) result as a "
+                    "structured result."
+                ),
+            ),
             # ------------------------------------------------------------------
             # Visualization
             # ------------------------------------------------------------------
