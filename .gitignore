@@ -17,3 +17,6 @@ build/
 *.zip
 .ai/
 opencode.json
+.claude/
+.codex/
+.cursor/
