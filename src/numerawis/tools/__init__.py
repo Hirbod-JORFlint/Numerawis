@@ -24,6 +24,15 @@ from numerawis.tools.domain import (
     domain_analysis,
     get_domain_analysis_tool,
 )
+from numerawis.tools.reasoning import (
+    ReasoningTool,
+    compare_derivatives,
+    compare_optimizers,
+    compare_root_methods,
+    get_reasoning_tool,
+    proof_evidence,
+    verify_numerical_result,
+)
 from numerawis.tools.arithmetic import (
     add,
     calculate,
@@ -399,6 +408,14 @@ __all__ = [
     "numerical_integrate",
     "richardson_extrapolation",
     "stability_analysis",
+    # Reasoning / Verification
+    "ReasoningTool",
+    "compare_derivatives",
+    "compare_optimizers",
+    "compare_root_methods",
+    "get_reasoning_tool",
+    "proof_evidence",
+    "verify_numerical_result",
     # Verification
     "VerificationTool",
     "get_verification_tool",

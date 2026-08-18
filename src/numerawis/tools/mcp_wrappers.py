@@ -728,9 +728,121 @@ def compare_integration_methods(
     )
 
 
+def compare_methods(
+    expression: str,
+    independent_variable: str,
+    dependent_variable: str,
+    t_span: list[float],
+    initial_state: list[float],
+    *,
+    methods: list[str] | None = None,
+    t_eval: list[float] | None = None,
+    relative_tolerance: float = 1e-8,
+    absolute_tolerance: float = 1e-10,
+) -> dict[str, Any]:
+    """Compare multiple ODE numerical methods on the same initial-value problem.
+
+    Parameters
+    ----------
+    expression:
+        Right-hand side expression, e.g. ``'-y'`` for dy/dt = -y.
+    independent_variable:
+        Independent variable name, typically ``'t'``.
+    dependent_variable:
+        Dependent variable name, e.g. ``'y'``.
+    t_span:
+        Integration interval ``[t_start, t_end]``.
+    initial_state:
+        Initial state vector.
+    methods:
+        List of ODE methods to compare (default: ``['RK45', 'DOP853']``).
+    t_eval:
+        Optional output times.
+    relative_tolerance:
+        Relative tolerance.
+    absolute_tolerance:
+        Absolute tolerance.
+
+    Returns
+    -------
+    dict[str, Any]
+        Comparison results including solutions and discrepancies.
+    """
+    from numerawis.tools.differential_equations import (
+        DifferentialEquationsTool,
+    )
+
+    if methods is None:
+        methods = ["RK45", "DOP853"]
+
+    n_states = len(initial_state)
+    ode_func = _expression_to_ode_callable(
+        expression,
+        dependent_variable,
+        independent_variable,
+        n_states=n_states,
+    )
+
+    tool = DifferentialEquationsTool()
+    return tool.compare_methods(
+        ode_func,
+        tuple(t_span),
+        initial_state,
+        methods=methods,
+        t_eval=t_eval if t_eval is not None else None,
+        relative_tolerance=relative_tolerance,
+        absolute_tolerance=absolute_tolerance,
+    )
+
+
+def find_counterexample(
+    predicate: str,
+    variable: str,
+    *,
+    lower_bound: float = -10.0,
+    upper_bound: float = 10.0,
+    n_samples: int = 10000,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Search for a counterexample where a predicate is false.
+
+    Parameters
+    ----------
+    predicate:
+        Expression that should be non-negative for all values.
+        E.g. ``'x**2'`` is always >= 0, so no counterexample exists.
+    variable:
+        The variable name.
+    lower_bound:
+        Lower bound of the search domain.
+    upper_bound:
+        Upper bound of the search domain.
+    n_samples:
+        Number of random samples to try.
+    seed:
+        Random seed for reproducibility.
+
+    Returns
+    -------
+    dict[str, Any]
+        Counterexample search result with evidence.
+    """
+    from numerawis.verification.numerical import find_counterexample as _find_ce
+
+    func = _expression_to_callable(predicate, variable)
+    return _find_ce(
+        func,
+        bounds=[(lower_bound, upper_bound)],
+        samples=n_samples,
+        seed=seed,
+    )
+
+
 __all__ = [
     "compare_integration_methods",
+    "compare_methods",
     "derivative_convergence",
+    "find_counterexample",
     "find_root",
     "global_optimize",
     "grid_search",

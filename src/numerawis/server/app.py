@@ -47,6 +47,9 @@ from numerawis.tools import (
     combinations,
     compare_expressions,
     compare_series,
+    compare_derivatives,
+    compare_optimizers,
+    compare_root_methods,
     condition_number,
     confidence_interval_mean,
     conditional_probability,
@@ -96,6 +99,7 @@ from numerawis.tools import (
     plot_scatter,
     prime_factors,
     probability_mass_check,
+    proof_evidence,
     richardson_extrapolation,
     sample_distribution,
     skewness,
@@ -120,6 +124,7 @@ from numerawis.tools import (
     transpose,
     triangle_area,
     verify_claim,
+    verify_numerical_result,
     z_scores,
 )
 from numerawis.tools.algebraic import (
@@ -197,7 +202,13 @@ from numerawis.tools.mcp_wrappers import (
     compare_integration_methods as mcp_compare_integration_methods,
 )
 from numerawis.tools.mcp_wrappers import (
+    compare_methods as mcp_compare_methods,
+)
+from numerawis.tools.mcp_wrappers import (
     derivative_convergence as mcp_derivative_convergence,
+)
+from numerawis.tools.mcp_wrappers import (
+    find_counterexample as mcp_find_counterexample,
 )
 from numerawis.tools.sequences_series import (
     asymptotic_behavior,
@@ -1549,6 +1560,121 @@ class NumerawisServer:
                     "lower (float) – lower bound; upper (float) – upper bound. "
                     "Returns results from each method with comparisons and "
                     "discrepancy analysis."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Reasoning Tools
+            # ------------------------------------------------------------------
+            (
+                "verify_numerical_result",
+                verify_numerical_result,
+                (
+                    "Verify a numerical result using multiple independent methods "
+                    "(symbolic substitution, numerical evaluation, high-precision "
+                    "arithmetic). Reports agreement/disagreement as evidence. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – variable name; "
+                    "point (float) – evaluation point; "
+                    "expected (float, optional) – expected value to compare against; "
+                    "tolerance (float, optional, default 1e-6) – agreement tolerance; "
+                    "methods (list[str], optional) – methods to use. "
+                    "Returns verification verdict with evidence from each method."
+                ),
+            ),
+            (
+                "proof_evidence",
+                proof_evidence,
+                (
+                    "Gather structured evidence for a mathematical claim using "
+                    "independent verification stages (symbolic, numerical, "
+                    "counterexample search). Clearly distinguishes evidence from "
+                    "proof. "
+                    "Parameters: claim (str) – the mathematical claim, e.g. "
+                    "'x**2 + 2*x + 1 = (x + 1)**2'; "
+                    "run_symbolic (bool, default True); "
+                    "run_numerical (bool, default True); "
+                    "run_counterexample (bool, default True). "
+                    "Returns structured evidence report with verdict, evidence "
+                    "stages, and limitations."
+                ),
+            ),
+            (
+                "compare_root_methods",
+                compare_root_methods,
+                (
+                    "Compare multiple root-finding methods (Newton, secant, Brent, "
+                    "bisection) on the same equation. Reports agreement as "
+                    "evidence of correctness. "
+                    "Parameters: expression (str) – function whose root is sought; "
+                    "variable (str) – variable name; "
+                    "initial_guess (float, default 1.0) – starting point; "
+                    "methods (list[str], optional) – methods to compare. "
+                    "Returns roots, residuals, and pairwise discrepancy."
+                ),
+            ),
+            (
+                "compare_optimizers",
+                compare_optimizers,
+                (
+                    "Compare multiple optimization methods (Nelder-Mead, BFGS, "
+                    "Powell, L-BFGS-B, etc.) on the same objective. Reports "
+                    "agreement as evidence. "
+                    "Parameters: expression (str) – objective expression; "
+                    "variable (str) – variable name; "
+                    "initial_guess (list[float], optional) – starting point; "
+                    "bounds (list[list[float]], optional) – variable bounds; "
+                    "methods (list[str], optional) – methods to compare. "
+                    "Returns optimal values, points, and discrepancy analysis."
+                ),
+            ),
+            (
+                "compare_derivatives",
+                compare_derivatives,
+                (
+                    "Compare symbolic, numerical, and high-precision derivatives "
+                    "of the same expression at a given point. Reports agreement "
+                    "as evidence. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – variable name; "
+                    "point (float, default 0) – evaluation point; "
+                    "order (int, default 1) – derivative order. "
+                    "Returns derivative values from each method with discrepancy."
+                ),
+            ),
+            (
+                "compare_ode_methods",
+                mcp_compare_methods,
+                (
+                    "Compare multiple ODE numerical methods (e.g. RK45, DOP853, "
+                    "RK23) on the same initial-value problem. Reports agreement "
+                    "as evidence of numerical stability. "
+                    "Parameters: expression (str) – ODE right-hand side, e.g. "
+                    "'-y' for dy/dt = -y; "
+                    "independent_variable (str) – e.g. 't'; "
+                    "dependent_variable (str) – e.g. 'y'; "
+                    "t_span (list[float]) – [t_start, t_end]; "
+                    "initial_state (list[float]) – initial state vector; "
+                    "methods (list[str], optional) – ODE methods to compare; "
+                    "t_eval (list[float], optional) – output times; "
+                    "relative_tolerance (float, default 1e-8); "
+                    "absolute_tolerance (float, default 1e-10). "
+                    "Returns solutions from each method and discrepancy analysis."
+                ),
+            ),
+            (
+                "find_counterexample",
+                mcp_find_counterexample,
+                (
+                    "Search for a counterexample where a mathematical predicate "
+                    "evaluates to false. Uses random sampling within bounds. "
+                    "Parameters: predicate (str) – expression that should be "
+                    "non-negative; variable (str) – variable name; "
+                    "lower_bound (float, default -10) – search lower bound; "
+                    "upper_bound (float, default 10) – search upper bound; "
+                    "n_samples (int, default 10000) – random samples; "
+                    "seed (int, default 0) – random seed. "
+                    "Returns counterexample if found, or confirmation of no "
+                    "counterexample within search domain."
                 ),
             ),
             # ------------------------------------------------------------------

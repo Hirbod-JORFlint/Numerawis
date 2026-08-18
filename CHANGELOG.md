@@ -1,3 +1,20 @@
+## Add 7 reasoning and verification MCP tools
+
+### New tools
+- **verify_numerical_result** — verify a numerical result using symbolic, numerical, and high-precision methods
+- **proof_evidence** — gather structured evidence for a mathematical claim using independent verification stages
+- **compare_root_methods** — compare Newton, secant, Brent, and bisection on the same equation
+- **compare_optimizers** — compare Nelder-Mead, BFGS, Powell, L-BFGS-B on the same objective
+- **compare_derivatives** — compare symbolic, numerical, and high-precision derivatives
+- **compare_ode_methods** — compare ODE numerical methods (RK45, DOP853, etc.) on the same IVP
+- **find_counterexample** — search for a counterexample where a predicate is false
+
+### Implementation details
+- New `ReasoningTool` class in `src/numerawis/tools/reasoning.py`
+- MCP wrappers for ODE method comparison and counterexample search
+- All tools registered in `server/app.py` with LLM-oriented descriptions
+- Tool count: 153 → 160. All 754 tests pass.
+
 ## Add 15 new MCP tools: domain analysis, statistics, linear algebra, and numerical verification
 
 ### New tools
