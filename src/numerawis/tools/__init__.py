@@ -19,6 +19,11 @@ from numerawis.tools.analysis import (
     analyze_matrix,
     get_analysis_tool,
 )
+from numerawis.tools.domain import (
+    DomainAnalysisTool,
+    domain_analysis,
+    get_domain_analysis_tool,
+)
 from numerawis.tools.arithmetic import (
     add,
     calculate,
@@ -69,7 +74,9 @@ from numerawis.tools.linear_algebra import (
     inverse_matrix,
     is_invertible,
     is_symmetric,
+    matrix_condition,
     matrix_multiply,
+    matrix_norm,
     matrix_rank,
     solve_linear_system,
     trace,
@@ -122,11 +129,21 @@ from numerawis.tools.simulation import (
     monte_carlo_mean,
 )
 from numerawis.tools.statistics import (
+    confidence_interval_mean,
     correlation,
+    entropy as statistics_entropy,
     get_statistics_tool,
+    independent_t_test,
+    kurtosis,
     mean,
+    normality_test,
+    one_sample_t_test,
+    skewness,
+    spearman_correlation,
+    standard_deviation,
     summary,
     variance as statistics_variance,
+    z_scores,
 )
 from numerawis.tools.symbolic import (
     apart as symbolic_apart,
@@ -239,6 +256,10 @@ __all__ = [
     "analyze_function",
     "analyze_matrix",
     "get_analysis_tool",
+    # Domain Analysis
+    "DomainAnalysisTool",
+    "domain_analysis",
+    "get_domain_analysis_tool",
     # Arithmetic
     "ArithmeticTool",
     "add",
@@ -280,7 +301,9 @@ __all__ = [
     "inverse_matrix",
     "is_invertible",
     "is_symmetric",
+    "matrix_condition",
     "matrix_multiply",
+    "matrix_norm",
     "matrix_rank",
     "solve_linear_system",
     "trace",
@@ -301,11 +324,21 @@ __all__ = [
     "sample_distribution",
     # Statistics
     "StatisticsTool",
+    "confidence_interval_mean",
     "correlation",
+    "statistics_entropy",
     "get_statistics_tool",
+    "independent_t_test",
+    "kurtosis",
     "mean",
+    "normality_test",
+    "one_sample_t_test",
+    "skewness",
+    "spearman_correlation",
+    "standard_deviation",
     "statistics_variance",
     "summary",
+    "z_scores",
     # Optimization
     "OptimizationTool",
     "get_optimization_tool",

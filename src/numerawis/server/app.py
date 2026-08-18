@@ -48,6 +48,7 @@ from numerawis.tools import (
     compare_expressions,
     compare_series,
     condition_number,
+    confidence_interval_mean,
     conditional_probability,
     correlation,
     covariance,
@@ -56,6 +57,7 @@ from numerawis.tools import (
     discrete_variance,
     distance,
     divide,
+    domain_analysis,
     eigenvalues,
     eigenvectors,
     expand,
@@ -72,12 +74,18 @@ from numerawis.tools import (
     is_invertible,
     is_prime,
     is_symmetric,
+    independent_t_test,
+    kurtosis,
     lcm,
+    matrix_condition,
     matrix_multiply,
+    matrix_norm,
     matrix_rank,
     mean,
     modular_power,
     multiply,
+    normality_test,
+    one_sample_t_test,
     permutations,
     plot_convergence,
     plot_error,
@@ -90,12 +98,16 @@ from numerawis.tools import (
     probability_mass_check,
     richardson_extrapolation,
     sample_distribution,
+    skewness,
     simplify,
     solve_equation,
     solve_linear_system,
+    spearman_correlation,
     sphere,
     stability_analysis,
+    standard_deviation,
     stationary_points,
+    statistics_entropy,
     statistics_variance,
     substitute,
     subtract,
@@ -108,6 +120,7 @@ from numerawis.tools import (
     transpose,
     triangle_area,
     verify_claim,
+    z_scores,
 )
 from numerawis.tools.algebraic import (
     algebraic_simplify,
@@ -179,6 +192,12 @@ from numerawis.tools.mcp_wrappers import (
 )
 from numerawis.tools.mcp_wrappers import (
     solve_ode as mcp_solve_ode,
+)
+from numerawis.tools.mcp_wrappers import (
+    compare_integration_methods as mcp_compare_integration_methods,
+)
+from numerawis.tools.mcp_wrappers import (
+    derivative_convergence as mcp_derivative_convergence,
 )
 from numerawis.tools.sequences_series import (
     asymptotic_behavior,
@@ -703,6 +722,33 @@ class NumerawisServer:
                     "Returns the characteristic polynomial as a string."
                 ),
             ),
+            (
+                "matrix_norm",
+                matrix_norm,
+                (
+                    "Compute the norm of a matrix. "
+                    "Parameters: matrix (list[list]) – input matrix; "
+                    "ord (str|int, optional, default 'fro') – norm order: "
+                    "'fro' (Frobenius), 1, 2, 'inf' (infinity), 'nuc' (nuclear). "
+                    "Returns the norm value as a structured result."
+                ),
+            ),
+            (
+                "matrix_condition",
+                matrix_condition,
+                (
+                    "Compute the condition number of a square matrix, which "
+                    "measures sensitivity to input perturbations. A high "
+                    "condition number indicates an ill-conditioned matrix. "
+                    "Parameters: matrix (list[list[float]]) – a square matrix "
+                    "given as a list of lists of numbers; "
+                    "ord (str|int, optional, default 2) – the norm type used "
+                    "for computation (e.g. 2 for spectral norm, 1 for 1-norm, "
+                    "inf for infinity-norm, 'fro' for Frobenius norm). "
+                    "Returns the condition number as a structured result with "
+                    "diagnostics about ill-conditioning."
+                ),
+            ),
             # ------------------------------------------------------------------
             # Symbolic Mathematics (extended)
             # ------------------------------------------------------------------
@@ -949,6 +995,134 @@ class NumerawisServer:
                     "Parameters: values (list[float]) – the data values. "
                     "Returns a dictionary of summary statistics as a structured "
                     "result."
+                ),
+            ),
+            (
+                "confidence_interval_mean",
+                confidence_interval_mean,
+                (
+                    "Compute the confidence interval for the population mean "
+                    "using the Student-t distribution. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "confidence (float, optional, default 0.95) – confidence "
+                    "level (0 < confidence < 1). "
+                    "Returns the confidence interval [lower, upper] as a "
+                    "structured result."
+                ),
+            ),
+            (
+                "entropy",
+                statistics_entropy,
+                (
+                    "Compute Shannon entropy of a discrete probability "
+                    "distribution. Higher entropy indicates greater "
+                    "uncertainty. "
+                    "Parameters: probabilities (list[float]) – probability "
+                    "values (must sum to 1). "
+                    "Returns the entropy in bits as a structured result."
+                ),
+            ),
+            (
+                "independent_t_test",
+                independent_t_test,
+                (
+                    "Perform an independent two-sample t-test to compare "
+                    "the means of two populations. "
+                    "Parameters: first (list[float]) – first sample; "
+                    "second (list[float]) – second sample; "
+                    "equal_variance (bool, optional, default False) – if True, "
+                    "assume equal population variances (Student's t-test); "
+                    "if False, use Welch's t-test. "
+                    "Returns t-statistic, p-value, and conclusion as a "
+                    "structured result."
+                ),
+            ),
+            (
+                "kurtosis",
+                kurtosis,
+                (
+                    "Compute the kurtosis (peakedness) of a dataset. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "fisher (bool, optional, default True) – if True, use "
+                    "Fisher's definition (normal = 0); if False, use Pearson's "
+                    "(normal = 3); "
+                    "bias (bool, optional, default True) – if True, apply "
+                    "bias correction. "
+                    "Returns the kurtosis value as a structured result."
+                ),
+            ),
+            (
+                "normality_test",
+                normality_test,
+                (
+                    "Perform the Shapiro-Wilk test for normality. The null "
+                    "hypothesis is that the data comes from a normal "
+                    "distribution. "
+                    "Parameters: values (list[float]) – the data values "
+                    "(3 ≤ n ≤ 5000). "
+                    "Returns the test statistic and p-value as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "one_sample_t_test",
+                one_sample_t_test,
+                (
+                    "Perform a one-sample t-test to compare the mean of a "
+                    "sample to a known population mean. "
+                    "Parameters: values (list[float]) – the sample data; "
+                    "population_mean (float) – the hypothesized population "
+                    "mean. "
+                    "Returns t-statistic, p-value, and conclusion as a "
+                    "structured result."
+                ),
+            ),
+            (
+                "skewness",
+                skewness,
+                (
+                    "Compute the skewness (asymmetry) of a dataset. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "bias (bool, optional, default True) – if True, apply "
+                    "bias correction. "
+                    "Returns the skewness value as a structured result."
+                ),
+            ),
+            (
+                "spearman_correlation",
+                spearman_correlation,
+                (
+                    "Compute Spearman's rank-order correlation coefficient, "
+                    "a nonparametric measure of monotonic association. "
+                    "Parameters: x (list[float]) – first data set; "
+                    "y (list[float]) – second data set. "
+                    "Returns the correlation coefficient and p-value as a "
+                    "structured result."
+                ),
+            ),
+            (
+                "standard_deviation",
+                standard_deviation,
+                (
+                    "Compute the standard deviation of a dataset. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "sample (bool, optional, default True) – if True, use "
+                    "sample standard deviation (ddof=1); if False, use "
+                    "population standard deviation (ddof=0). "
+                    "Returns the standard deviation as a structured result."
+                ),
+            ),
+            (
+                "z_scores",
+                z_scores,
+                (
+                    "Compute z-scores for a dataset (standardized values "
+                    "showing how many standard deviations each observation "
+                    "is from the mean). "
+                    "Parameters: values (list[float]) – the data values; "
+                    "ddof (int, optional, default 0) – degrees of freedom "
+                    "adjustment for standard deviation. "
+                    "Returns the z-score array as a structured result."
                 ),
             ),
             # ------------------------------------------------------------------
@@ -1344,6 +1518,37 @@ class NumerawisServer:
                     "numerical method. "
                     "Returns the extrapolated (higher-order) result as a "
                     "structured result."
+                ),
+            ),
+            (
+                "derivative_convergence",
+                mcp_derivative_convergence,
+                (
+                    "Analyze the convergence behavior of numerical derivatives "
+                    "by computing finite-difference approximations at multiple "
+                    "step sizes and estimating the convergence rate. "
+                    "Parameters: expression (str) – function expression, "
+                    "e.g. 'sin(x)'; variable (str) – differentiation variable; "
+                    "point (float) – evaluation point; "
+                    "order (int, optional, default 1) – derivative order; "
+                    "step_sizes (list[float], optional) – step sizes to test "
+                    "(default: geometrically decreasing from 0.5). "
+                    "Returns convergence analysis with observed order, "
+                    "extrapolated value, and error estimates."
+                ),
+            ),
+            (
+                "compare_integration_methods",
+                mcp_compare_integration_methods,
+                (
+                    "Compare multiple numerical integration methods (trapezoidal, "
+                    "Simpson's, adaptive quadrature, Gaussian quadrature) on "
+                    "the same integrand to assess accuracy and consistency. "
+                    "Parameters: expression (str) – integrand expression, "
+                    "e.g. 'sin(x)'; variable (str) – integration variable; "
+                    "lower (float) – lower bound; upper (float) – upper bound. "
+                    "Returns results from each method with comparisons and "
+                    "discrepancy analysis."
                 ),
             ),
             # ------------------------------------------------------------------
@@ -2074,6 +2279,30 @@ class NumerawisServer:
                     "(t_start, t_end). "
                     "Returns equilibria, symbolic Jacobian, local stability at "
                     "each equilibrium, and an optional numerical trajectory."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Domain Analysis
+            # ------------------------------------------------------------------
+            (
+                "domain_analysis",
+                domain_analysis,
+                (
+                    "Analyze the real-valued domain of a symbolic mathematical "
+                    "expression. Identifies restrictions introduced by "
+                    "division by zero, square roots of negative numbers, "
+                    "logarithms of non-positive values, inverse trigonometric "
+                    "function domains, fractional powers, and nested "
+                    "expressions. "
+                    "Parameters: expression (str) – the expression to analyze, "
+                    "e.g. 'sqrt(x) + log(x - 1)'; "
+                    "variable (str, optional) – the primary variable "
+                    "(inferred when there is one free symbol); "
+                    "assumptions (dict, optional) – SymPy-style assumptions, "
+                    "e.g. {'x': {'positive': True}}. "
+                    "Returns a structured result with domain description, "
+                    "restriction details, singularities, undefined points, "
+                    "and simplified domain."
                 ),
             ),
         )

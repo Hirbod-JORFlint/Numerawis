@@ -648,7 +648,89 @@ def monte_carlo_mean(
     )
 
 
+def derivative_convergence(
+    expression: str,
+    variable: str,
+    point: float,
+    *,
+    exact_derivative: float | None = None,
+    method: str = "central",
+) -> dict[str, Any]:
+    """Study how finite-difference derivatives converge as step size decreases.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'sin(x)'``.
+    variable:
+        Differentiation variable.
+    point:
+        Evaluation point.
+    exact_derivative:
+        Optional known exact derivative for error computation.
+    method:
+        Difference scheme: ``'forward'``, ``'backward'``, or ``'central'``.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured derivative convergence result.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.derivative_convergence(
+        func,
+        point,
+        exact_derivative=exact_derivative,
+        method=method,
+    )
+
+
+def compare_integration_methods(
+    expression: str,
+    variable: str,
+    lower: float,
+    upper: float,
+    *,
+    tolerance: float = 1e-10,
+) -> dict[str, Any]:
+    """Compare numerical integration results across different step sizes.
+
+    Parameters
+    ----------
+    expression:
+        Integrand expression, e.g. ``'x**2'``.
+    variable:
+        Integration variable.
+    lower:
+        Lower bound.
+    upper:
+        Upper bound.
+    tolerance:
+        Adaptive integration tolerance.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured integration comparison result.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.compare_integration_methods(
+        func,
+        lower,
+        upper,
+        tolerance=tolerance,
+    )
+
+
 __all__ = [
+    "compare_integration_methods",
+    "derivative_convergence",
     "find_root",
     "global_optimize",
     "grid_search",

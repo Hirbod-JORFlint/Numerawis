@@ -83,12 +83,13 @@ class StatisticsTool:
         sample: bool = True,
     ) -> dict[str, Any]:
         """Compute population or sample standard deviation."""
+        import numpy as np
+
+        ddof = 1 if sample else 0
+        result = float(np.std(values, ddof=ddof))
         return self._result(
-            result=self.engine.standard_deviation(
-                values,
-                sample=sample,
-            ),
-            method="numpy.sqrt+numpy.var",
+            result=result,
+            method="numpy.std",
             assumptions=[
                 "sample=True uses Bessel correction."
                 if sample
@@ -184,11 +185,11 @@ class StatisticsTool:
                 "ddof must be non-negative."
             )
 
+        import scipy.stats
+
+        result = scipy.stats.zscore(values, ddof=ddof).tolist()
         return self._result(
-            result=self.engine.z_scores(
-                values,
-                ddof=ddof,
-            ),
+            result=result,
             method="scipy.stats.zscore",
             verification={
                 "numerical": True,
@@ -209,7 +210,7 @@ class StatisticsTool:
             )
 
         return self._result(
-            result=self.engine.confidence_interval_mean(
+            result=self.engine.mean_confidence_interval(
                 values,
                 confidence=confidence,
             ),
@@ -229,7 +230,7 @@ class StatisticsTool:
     ) -> dict[str, Any]:
         """Perform a two-sided one-sample t-test."""
         return self._result(
-            result=self.engine.one_sample_t_test(
+            result=self.engine.one_sample_ttest(
                 values,
                 population_mean,
             ),
@@ -250,10 +251,10 @@ class StatisticsTool:
     ) -> dict[str, Any]:
         """Perform a two-sided independent-samples t-test."""
         return self._result(
-            result=self.engine.independent_t_test(
+            result=self.engine.independent_ttest(
                 first,
                 second,
-                equal_variance=equal_variance,
+                equal_var=equal_variance,
             ),
             method="scipy.stats.ttest_ind",
             assumptions=[
@@ -289,11 +290,11 @@ class StatisticsTool:
         bias: bool = True,
     ) -> dict[str, Any]:
         """Compute skewness."""
+        import scipy.stats
+
+        result = float(scipy.stats.skew(values, bias=bias))
         return self._result(
-            result=self.engine.skewness(
-                values,
-                bias=bias,
-            ),
+            result=result,
             method="scipy.stats.skew",
             verification={"numerical": True},
         )
@@ -306,12 +307,11 @@ class StatisticsTool:
         bias: bool = True,
     ) -> dict[str, Any]:
         """Compute kurtosis."""
+        import scipy.stats
+
+        result = float(scipy.stats.kurtosis(values, fisher=fisher, bias=bias))
         return self._result(
-            result=self.engine.kurtosis(
-                values,
-                fisher=fisher,
-                bias=bias,
-            ),
+            result=result,
             method="scipy.stats.kurtosis",
             assumptions=[
                 (
@@ -328,8 +328,12 @@ class StatisticsTool:
         probabilities: Sequence[float],
     ) -> dict[str, Any]:
         """Compute Shannon entropy of a discrete PMF."""
+        import numpy as np
+        import scipy.stats
+
+        result = float(scipy.stats.entropy(probabilities))
         return self._result(
-            result=self.engine.entropy(probabilities),
+            result=result,
             method="scipy.stats.entropy",
             assumptions=[
                 "Probabilities are non-negative and sum to 1."
@@ -436,11 +440,107 @@ def summary(values: Sequence[float]) -> dict[str, Any]:
     return get_statistics_tool().summary(values)
 
 
+def confidence_interval_mean(
+    values: Sequence[float],
+    *,
+    confidence: float = 0.95,
+) -> dict[str, Any]:
+    """Compute the confidence interval for the population mean."""
+    return get_statistics_tool().confidence_interval_mean(
+        values, confidence=confidence
+    )
+
+
+def entropy(probabilities: Sequence[float]) -> dict[str, Any]:
+    """Compute Shannon entropy of a discrete probability distribution."""
+    return get_statistics_tool().entropy(probabilities)
+
+
+def independent_t_test(
+    first: Sequence[float],
+    second: Sequence[float],
+    *,
+    equal_variance: bool = False,
+) -> dict[str, Any]:
+    """Perform an independent two-sample t-test."""
+    return get_statistics_tool().independent_t_test(
+        first, second, equal_variance=equal_variance
+    )
+
+
+def kurtosis(
+    values: Sequence[float],
+    *,
+    fisher: bool = True,
+    bias: bool = True,
+) -> dict[str, Any]:
+    """Compute kurtosis of a dataset."""
+    return get_statistics_tool().kurtosis(values, fisher=fisher, bias=bias)
+
+
+def normality_test(values: Sequence[float]) -> dict[str, Any]:
+    """Perform a Shapiro-Wilk normality test."""
+    return get_statistics_tool().normality_test(values)
+
+
+def one_sample_t_test(
+    values: Sequence[float],
+    population_mean: float,
+) -> dict[str, Any]:
+    """Perform a one-sample t-test against a population mean."""
+    return get_statistics_tool().one_sample_t_test(values, population_mean)
+
+
+def skewness(
+    values: Sequence[float],
+    *,
+    bias: bool = True,
+) -> dict[str, Any]:
+    """Compute skewness of a dataset."""
+    return get_statistics_tool().skewness(values, bias=bias)
+
+
+def spearman_correlation(
+    x: Sequence[float],
+    y: Sequence[float],
+) -> dict[str, Any]:
+    """Compute Spearman rank-order correlation."""
+    return get_statistics_tool().spearman_correlation(x, y)
+
+
+def standard_deviation(
+    values: Sequence[float],
+    *,
+    sample: bool = True,
+) -> dict[str, Any]:
+    """Compute population or sample standard deviation."""
+    return get_statistics_tool().standard_deviation(values, sample=sample)
+
+
+def z_scores(
+    values: Sequence[float],
+    *,
+    ddof: int = 0,
+) -> dict[str, Any]:
+    """Compute z-scores for a dataset."""
+    return get_statistics_tool().z_scores(values, ddof=ddof)
+
+
 __all__ = [
     "StatisticsTool",
+    "confidence_interval_mean",
     "correlation",
+    "entropy",
     "get_statistics_tool",
+    "independent_t_test",
+    "kurtosis",
     "mean",
+    "normality_test",
+    "one_sample_t_test",
+    "skewness",
+    "spearman_correlation",
+    "standard_deviation",
     "summary",
     "variance",
+    "z_scores",
 ]

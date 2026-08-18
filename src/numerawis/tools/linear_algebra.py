@@ -235,6 +235,103 @@ class LinearAlgebraTool:
             verification={"symbolic": True},
         )
 
+    def matrix_norm(
+        self,
+        matrix: list[list[Any]],
+        ord_: str | int = "fro",
+    ) -> dict[str, Any]:
+        """Compute the norm of a matrix.
+
+        Parameters
+        ----------
+        matrix:
+            Input matrix as a list of lists.
+        ord_:
+            Norm order: ``'fro'`` (Frobenius), ``1``, ``2``, ``'inf'``,
+            or ``'nuc'`` (nuclear/Schatten 1).
+
+        Returns
+        -------
+        dict with ``result`` (the norm value).
+        """
+        import numpy as np
+
+        numeric = np.array(
+            [[float(v) for v in row] for row in matrix],
+            dtype=float,
+        )
+
+        try:
+            value = float(np.linalg.norm(numeric, ord=ord_))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Matrix norm computation failed: {exc}"
+            ) from exc
+
+        return self._result(
+            result=value,
+            method=f"numpy.linalg.norm(ord={ord_!r})",
+            precision="floating_point",
+        )
+
+    def matrix_condition(
+        self,
+        matrix: list[list[Any]],
+        ord_: str | int = 2,
+    ) -> dict[str, Any]:
+        """Compute the condition number of a matrix.
+
+        Parameters
+        ----------
+        matrix:
+            Input matrix as a list of lists.
+        ord_:
+            Norm order for condition number computation.
+
+        Returns
+        -------
+        dict with ``result`` (the condition number).
+        """
+        import numpy as np
+
+        rows, columns = self.engine.matrix_shape(matrix)
+
+        if rows != columns:
+            raise ModelValidationError(
+                "Condition number requires a square matrix."
+            )
+
+        numeric = np.array(
+            [[float(v) for v in row] for row in matrix],
+            dtype=float,
+        )
+
+        try:
+            value = float(np.linalg.cond(numeric, p=ord_))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Condition number computation failed: {exc}"
+            ) from exc
+
+        warnings: list[str] = []
+        if value > 1e12:
+            warnings.append(
+                "Matrix is severely ill-conditioned "
+                f"(condition number ~{value:.2e})."
+            )
+        elif value > 1e8:
+            warnings.append(
+                "Matrix is ill-conditioned "
+                f"(condition number ~{value:.2e})."
+            )
+
+        return self._result(
+            result=value,
+            method=f"numpy.linalg.cond(ord={ord_!r})",
+            precision="floating_point",
+            warnings=warnings,
+        )
+
     @staticmethod
     def _serialize_matrix(matrix: Any) -> list[list[str]]:
         """Serialize a symbolic matrix into nested lists."""
@@ -362,6 +459,22 @@ def characteristic_polynomial(
     )
 
 
+def matrix_norm(
+    matrix: list[list[Any]],
+    ord_: str | int = "fro",
+) -> dict[str, Any]:
+    """Compute the norm of a matrix."""
+    return get_linear_algebra_tool().matrix_norm(matrix, ord_=ord_)
+
+
+def matrix_condition(
+    matrix: list[list[Any]],
+    ord_: str | int = 2,
+) -> dict[str, Any]:
+    """Compute the condition number of a matrix."""
+    return get_linear_algebra_tool().matrix_condition(matrix, ord_=ord_)
+
+
 __all__ = [
     "LinearAlgebraTool",
     "characteristic_polynomial",
@@ -372,7 +485,9 @@ __all__ = [
     "inverse_matrix",
     "is_invertible",
     "is_symmetric",
+    "matrix_condition",
     "matrix_multiply",
+    "matrix_norm",
     "matrix_rank",
     "solve_linear_system",
     "trace",
