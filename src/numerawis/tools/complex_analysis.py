@@ -373,7 +373,7 @@ class ComplexAnalysisTool:
         inside_poles = []
         for pole in poles:
             try:
-                pole_val = complex(pole["location"])
+                pole_val = complex(pole["point"])
                 dist = abs(pole_val - complex(center_val))
                 if dist < radius_val:
                     inside_poles.append(pole)
@@ -384,12 +384,12 @@ class ComplexAnalysisTool:
         residues_detail = []
         for pole in inside_poles:
             res_result = self.residue(
-                expression, variable, pole["location"]
+                expression, variable, pole["point"]
             )
             res_val = self._parse(str(res_result["result"]["residue"]))
             total_residue += res_val
             residues_detail.append({
-                "location": pole["location"],
+                "location": pole["point"],
                 "residue": str(res_val),
             })
 
@@ -439,12 +439,12 @@ class ComplexAnalysisTool:
         }
 
         for pole in poles:
-            point = pole["location"]
+            point = pole["point"]
             try:
                 cls_result = self.classify_singularity(
                     expression, variable, point
                 )
-                cls_type = cls_result["result"].get("type", "unknown")
+                cls_type = cls_result["result"].get("classification", "unknown")
                 entry = {"location": point, "type": cls_type}
                 if cls_type == "pole":
                     order = cls_result["result"].get("order")

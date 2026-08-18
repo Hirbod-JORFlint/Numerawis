@@ -1,3 +1,17 @@
+## Version 0.4.0 — Comprehensive correctness tests and bug fixes
+
+### Correctness tests
+- Added 132 comprehensive correctness tests for all 24 new MCP tools across 24 test classes
+- Tests verify mathematical correctness, not just absence of errors
+- Covers: linear algebra (40 tests), statistics (25 tests), probability distributions (36 tests), numerical analysis (17 tests), complex analysis (9 tests), optimization (5 tests), tensor (7 tests)
+
+### Bug fixes
+- Fixed `contour_integral` and `analyticity_check` using wrong key `"location"` instead of `"point"` when reading singularities from `find_singularities`
+- Fixed `analyticity_check` looking up `"type"` instead of `"classification"` from `classify_singularity` results
+- Fixed `optimization_diagnostics` not passing warnings list to result envelope
+- Version bumped to 0.4.0 in `pyproject.toml` and `__init__.py`
+- All 886 tests pass (754 existing + 132 new correctness tests)
+
 ## Add 24 MCP tools: linear algebra, statistics, probability distributions, numerical analysis, complex analysis, optimization, and tensor operations
 
 ### New tools

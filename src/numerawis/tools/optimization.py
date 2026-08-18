@@ -748,6 +748,7 @@ class OptimizationTool:
                 "Diagnostics are extracted from the result dict as-is.",
                 "Non-convergence does not necessarily mean the result is wrong.",
             ],
+            warnings=warnings_list,
             verification={"numerical": True},
         )
 
