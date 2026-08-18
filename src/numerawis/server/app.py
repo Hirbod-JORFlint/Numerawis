@@ -69,6 +69,7 @@ from numerawis.tools import (
     expression_to_latex,
     factor,
     factorial,
+    fit_distribution,
     gcd,
     gradient,
     hessian,
@@ -80,6 +81,7 @@ from numerawis.tools import (
     independent_t_test,
     kurtosis,
     lcm,
+    linear_regression,
     matrix_condition,
     matrix_multiply,
     matrix_norm,
@@ -91,6 +93,7 @@ from numerawis.tools import (
     one_sample_t_test,
     permutations,
     plot_convergence,
+    polynomial_regression,
     plot_error,
     plot_function,
     plot_heatmap,
@@ -1134,6 +1137,50 @@ class NumerawisServer:
                     "ddof (int, optional, default 0) – degrees of freedom "
                     "adjustment for standard deviation. "
                     "Returns the z-score array as a structured result."
+                ),
+            ),
+            (
+                "linear_regression",
+                linear_regression,
+                (
+                    "Fit an ordinary least-squares (OLS) linear regression model. "
+                    "Supports simple (one predictor) and multiple regression. "
+                    "Parameters: x (list[float] or list[list[float]]) – "
+                    "predictor values or matrix of predictors; "
+                    "y (list[float]) – response variable; "
+                    "add_intercept (bool, optional, default True) – include "
+                    "intercept term. "
+                    "Returns coefficients, standard errors, p-values, R-squared, "
+                    "adjusted R-squared, AIC, BIC, F-statistic, and residual "
+                    "diagnostics."
+                ),
+            ),
+            (
+                "polynomial_regression",
+                polynomial_regression,
+                (
+                    "Fit a polynomial regression of specified degree. "
+                    "Parameters: x (list[float]) – predictor values; "
+                    "y (list[float]) – response variable; "
+                    "degree (int, optional, default 2) – polynomial degree; "
+                    "add_intercept (bool, optional, default True). "
+                    "Returns polynomial coefficients, diagnostics, and fit "
+                    "statistics."
+                ),
+            ),
+            (
+                "fit_distribution",
+                fit_distribution,
+                (
+                    "Fit candidate probability distributions to observed data "
+                    "using maximum likelihood estimation. Reports AIC/BIC for "
+                    "each candidate to identify the best-fitting distribution. "
+                    "Parameters: values (list[float]) – observed data; "
+                    "distributions (list[str], optional) – candidate "
+                    "distribution names (default: norm, expon, gamma, lognorm, "
+                    "beta, uniform). "
+                    "Returns fitted parameters, log-likelihood, AIC, BIC for "
+                    "each distribution and best fit by AIC."
                 ),
             ),
             # ------------------------------------------------------------------

@@ -1,3 +1,16 @@
+## Add regression, polynomial regression, and distribution fitting tools
+
+### New tools
+- **linear_regression** — OLS linear regression with full diagnostics (coefficients, standard errors, p-values, R-squared, AIC, BIC, F-statistic)
+- **polynomial_regression** — polynomial regression of arbitrary degree with diagnostics
+- **fit_distribution** — fit candidate probability distributions (normal, exponential, gamma, lognormal, beta, uniform) via MLE, ranked by AIC/BIC
+
+### Implementation details
+- `linear_regression` and `polynomial_regression` wrap `StatisticsEngine.linear_regression`
+- `fit_distribution` uses `scipy.stats.<dist>.fit()` for MLE
+- All registered in `server/app.py` with descriptions
+- Tool count: 160 → 163. All 754 tests pass.
+
 ## Add 7 reasoning and verification MCP tools
 
 ### New tools

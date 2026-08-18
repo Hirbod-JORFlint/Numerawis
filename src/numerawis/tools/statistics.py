@@ -526,17 +526,181 @@ def z_scores(
     return get_statistics_tool().z_scores(values, ddof=ddof)
 
 
+def linear_regression(
+    x: list[float] | list[list[float]],
+    y: list[float],
+    *,
+    add_intercept: bool = True,
+) -> dict[str, Any]:
+    """Fit an OLS linear regression model (simple or multiple).
+
+    Parameters
+    ----------
+    x:
+        Predictor(s). A 1-D list for simple regression, or a 2-D list
+        of columns for multiple regression.
+    y:
+        Response variable (1-D list of same length as x).
+    add_intercept:
+        Whether to include an intercept term (default True).
+
+    Returns
+    -------
+    dict
+        Full regression diagnostics: coefficients, standard errors,
+        p-values, R-squared, AIC, BIC, F-statistic, etc.
+    """
+    engine = StatisticsEngine()
+    return engine.linear_regression(
+        x, y, add_intercept=add_intercept,
+    )
+
+
+def polynomial_regression(
+    x: list[float],
+    y: list[float],
+    *,
+    degree: int = 2,
+    add_intercept: bool = True,
+) -> dict[str, Any]:
+    """Fit a polynomial regression of specified degree.
+
+    Parameters
+    ----------
+    x:
+        1-D predictor values.
+    y:
+        Response variable (same length as x).
+    degree:
+        Polynomial degree (default 2).
+    add_intercept:
+        Whether to include an intercept (default True).
+
+    Returns
+    -------
+    dict
+        Regression diagnostics including fitted polynomial coefficients.
+    """
+    import numpy as np
+
+    x_arr = np.array(x, dtype=float)
+    y_arr = np.array(y, dtype=float)
+    if x_arr.ndim != 1:
+        raise ModelValidationError("x must be 1-D for polynomial regression.")
+    if x_arr.size != y_arr.size:
+        raise ModelValidationError("x and y must have the same length.")
+    if degree < 1:
+        raise ModelValidationError("degree must be at least 1.")
+
+    columns = np.column_stack([x_arr ** d for d in range(1, degree + 1)])
+    engine = StatisticsEngine()
+    result = engine.linear_regression(
+        columns.tolist(),
+        y_arr.tolist(),
+        add_intercept=add_intercept,
+    )
+
+    poly_names = [f"x^{d}" if d > 1 else "x" for d in range(1, degree + 1)]
+    if add_intercept:
+        poly_names = ["intercept"] + poly_names
+    result["polynomial_degree"] = degree
+    result["polynomial_terms"] = poly_names
+    return result
+
+
+def fit_distribution(
+    values: list[float],
+    *,
+    distributions: list[str] | None = None,
+) -> dict[str, Any]:
+    """Fit candidate probability distributions to observed data.
+
+    Uses maximum-likelihood estimation via scipy.stats.
+
+    Parameters
+    ----------
+    values:
+        Observed data points.
+    distributions:
+        Candidate distribution names (default: ``['norm', 'expon', 'gamma',
+        'lognorm', 'beta', 'uniform']``).
+
+    Returns
+    -------
+    dict
+        For each distribution: fitted parameters, log-likelihood, AIC, BIC.
+        Best fit is reported by AIC.
+    """
+    import scipy.stats as st
+
+    if distributions is None:
+        distributions = ["norm", "expon", "gamma", "lognorm", "beta", "uniform"]
+
+    data = np.array(values, dtype=float)
+    n = len(data)
+
+    results: list[dict[str, Any]] = []
+    for dist_name in distributions:
+        try:
+            dist = getattr(st, dist_name)
+            params = dist.fit(data)
+            loglik = float(np.sum(dist.logpdf(data, *params)))
+            k = len(params)
+            aic = 2 * k - 2 * loglik
+            bic = k * np.log(n) - 2 * loglik
+            results.append({
+                "distribution": dist_name,
+                "parameters": {f"param_{i}": float(p) for i, p in enumerate(params)},
+                "log_likelihood": loglik,
+                "aic": float(aic),
+                "bic": float(bic),
+                "n_parameters": k,
+                "status": "success",
+            })
+        except Exception as exc:
+            results.append({
+                "distribution": dist_name,
+                "status": "failed",
+                "error": str(exc),
+            })
+
+    successful = [r for r in results if r["status"] == "success"]
+    best = min(successful, key=lambda r: r["aic"]) if successful else None
+
+    return {
+        "status": "success",
+        "result": {
+            "fits": results,
+            "best_fit": best["distribution"] if best else None,
+            "best_aic": best["aic"] if best else None,
+            "n_observations": n,
+        },
+        "method": "scipy.stats.fit (MLE)",
+        "precision": "floating_point",
+        "assumptions": [
+            "Each candidate distribution is fitted by maximum likelihood.",
+            "AIC is used to rank distributions (lower is better).",
+            "Goodness-of-fit should be validated visually and statistically.",
+        ],
+        "warnings": [],
+        "verification": {},
+    }
+
+
 __all__ = [
     "StatisticsTool",
     "confidence_interval_mean",
     "correlation",
     "entropy",
+    "fit_distribution",
     "get_statistics_tool",
     "independent_t_test",
     "kurtosis",
+    "linear_regression",
     "mean",
     "normality_test",
     "one_sample_t_test",
+    "polynomial_regression",
     "skewness",
     "spearman_correlation",
     "standard_deviation",
