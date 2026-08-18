@@ -305,7 +305,12 @@ The complete tool subsystem includes categories for:
 * logic;
 * visualization;
 * numerical analysis;
-* verification.
+* verification;
+* graph theory;
+* sequences and series;
+* complex analysis;
+* tensors;
+* algebraic numbers.
 
 Each tool should return structured information suitable for both programmatic
 consumption and interpretation by an LLM.

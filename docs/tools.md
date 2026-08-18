@@ -1572,7 +1572,7 @@ booleans) are registered directly. Tools that require `Callable` or
 `ndarray` parameters are wrapped through `mcp_wrappers` to provide
 MCP-compatible interfaces.
 
-The current MCP tool set covers 163 tools across all mathematical
+The current MCP tool set covers 187 tools across all mathematical
 domains:
 
 ```text
@@ -1594,13 +1594,21 @@ Linear Algebra:        eigenvalues, eigenvectors, determinant,
                        matrix_rank, trace, transpose, matrix_multiply,
                        is_symmetric, is_invertible,
                        characteristic_polynomial, matrix_norm,
-                       matrix_condition
+                       matrix_condition, matrix_add, matrix_subtract,
+                       matrix_power, lu_decomposition,
+                       qr_decomposition, svd_decomposition,
+                       cholesky_decomposition, is_positive_definite,
+                       is_orthogonal
 
 Probability:           sample_distribution, bayes_theorem,
                        binomial_probability, binomial_distribution,
                        binomial_mean, binomial_variance, expectation,
                        discrete_variance, covariance,
-                       conditional_probability, probability_mass_check
+                       conditional_probability, probability_mass_check,
+                       distribution_pdf, distribution_cdf,
+                       distribution_quantile, distribution_mean,
+                       distribution_variance, distribution_entropy,
+                       distribution_sample
 
 Statistics:            statistics_mean, statistics_variance,
                        statistics_correlation, statistics_summary,
@@ -1609,10 +1617,13 @@ Statistics:            statistics_mean, statistics_variance,
                        one_sample_t_test, skewness,
                        spearman_correlation, standard_deviation,
                        z_scores, linear_regression,
-                       polynomial_regression, fit_distribution
+                       polynomial_regression, fit_distribution,
+                       paired_t_test, anova, chi_square_test,
+                       correlation_test
 
 Optimization:          optimize, minimize_scalar, global_optimize,
-                       least_squares, grid_search
+                       least_squares, grid_search,
+                       optimization_diagnostics
 
 Number Theory:         gcd, lcm, is_prime, prime_factors,
                        modular_power, euler_totient, moebius_mu
@@ -1631,7 +1642,8 @@ Numerical Analysis:    numerical_differentiate, numerical_integrate,
                        find_root, interpolate, condition_number,
                        stability_analysis, richardson_extrapolation,
                        derivative_convergence,
-                       compare_integration_methods
+                       compare_integration_methods,
+                       find_all_roots, bracket_root, verify_root
 
 Verification:          verify_claim, verify_numerical_result,
                        proof_evidence, compare_root_methods,
@@ -1658,11 +1670,12 @@ Complex Analysis:      complex_simplify, complex_conjugate,
                        complex_polar_form, complex_roots,
                        complex_residue, find_singularities,
                        classify_singularity, vertical_asymptotes,
-                       horizontal_asymptotes, oblique_asymptotes
+                       horizontal_asymptotes, oblique_asymptotes,
+                       contour_integral, analyticity_check
 
 Tensors:               tensor_product, tensor_contract,
                        tensor_transpose, kronecker_product, einsum,
-                       tensor_norm, tensor_dot
+                       tensor_norm, tensor_dot, tensor_trace
 
 Algebraic Numbers:     rational_approximation,
                        algebraic_continued_fraction,
