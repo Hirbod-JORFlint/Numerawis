@@ -105,7 +105,14 @@ tools/
 ├── visualization.py
 ├── numerical_analysis.py
 ├── verification.py
-└── analysis.py
+├── analysis.py
+├── domain.py
+├── reasoning.py
+├── graph_theory.py
+├── sequences.py
+├── complex_analysis.py
+├── tensors.py
+└── algebraic_numbers.py
 
 Each module groups operations according to mathematical purpose rather than
 backend library.
@@ -649,7 +656,167 @@ distinguish symbolic (exact) properties from numerical diagnostics. Local
 stability conclusions are statements about the linearization, not global
 stability proofs.
 
-## 22. Structured Results
+## 22. Domain Analysis
+
+domain.py provides structured analysis of real-domain restrictions for
+symbolic expressions.
+
+The primary tool is `domain_analysis`, which reasons about:
+
+division by zero;
+square roots of negative numbers;
+logarithms of non-positive values;
+inverse trigonometric function domains;
+fractional powers;
+nested expressions;
+user-specified assumptions.
+
+Domain restrictions propagate into symbolic solving, verification,
+calculus, and analysis tools when appropriate.
+
+The result distinguishes:
+
+the domain description;
+restriction details;
+singularities;
+undefined points;
+simplified domain;
+assumptions and warnings.
+
+## 23. Reasoning and Verification Tools
+
+reasoning.py provides high-level reasoning and verification workflows
+that compose existing deterministic primitives into structured
+mathematical evidence.
+
+These tools do not invent mathematical answers; they orchestrate
+independent evidence and report limitations.
+
+Available reasoning tools:
+
+verify_numerical_result
+    Verify a numerical result using multiple independent methods
+    (symbolic, numerical, high-precision). Reports agreement as evidence.
+
+proof_evidence
+    Gather structured evidence for a mathematical claim using independent
+    stages (symbolic, numerical, counterexample search). Clearly
+    distinguishes evidence from proof.
+
+compare_root_methods
+    Compare multiple root-finding methods (Newton, secant, Brent,
+    bisection) on the same equation. Reports agreement as evidence.
+
+compare_optimizers
+    Compare multiple optimization methods (Nelder-Mead, BFGS, Powell,
+    etc.) on the same objective. Reports agreement as evidence.
+
+compare_derivatives
+    Compare symbolic, numerical, and high-precision derivatives of the
+    same expression at a given point. Reports agreement as evidence.
+
+compare_ode_methods
+    Compare multiple ODE numerical methods on the same initial-value
+    problem. Reports agreement as evidence of numerical stability.
+
+find_counterexample
+    Search for a counterexample where a mathematical predicate evaluates
+    to false. Uses random sampling within bounds.
+
+These results explicitly distinguish evidence from proof and report
+limitations, assumptions, and warnings.
+
+## 24. Graph Theory
+
+graph_theory.py provides computational graph-theory operations.
+
+Typical responsibilities include:
+
+graph construction and representation;
+shortest path (BFS/Dijkstra);
+all-pairs shortest paths;
+minimum spanning tree (Kruskal);
+maximum flow (Edmonds-Karp);
+connected components;
+strongly connected components (Tarjan);
+topological sort (Kahn);
+bipartite checking;
+graph coloring (greedy);
+degree centrality;
+tree checking.
+
+Graph operations use clear node/edge representations and support both
+directed and undirected graphs with optional edge weights.
+
+## 25. Sequences and Series
+
+sequences.py provides operations on mathematical sequences and series.
+
+Typical responsibilities include:
+
+sequence generation from closed-form formulas;
+sequence limit computation;
+sequence convergence analysis (monotonicity, boundedness);
+series convergence analysis (ratio test);
+symbolic finite and infinite series summation;
+linear recurrence relation solving (rsolve);
+recurrence-based sequence generation;
+asymptotic growth analysis.
+
+Results distinguish exact symbolic quantities from numerical
+approximations and clearly state convergence status.
+
+## 26. Complex Analysis
+
+complex_analysis.py provides operations on complex-valued functions.
+
+Typical responsibilities include:
+
+complex expression simplification;
+real and imaginary part extraction;
+complex conjugate and modulus;
+polar form conversion;
+complex polynomial root finding;
+residue computation;
+singularity finding and classification;
+vertical, horizontal, and oblique asymptote detection.
+
+Results clearly distinguish real-domain assumptions from complex-domain
+assumptions.
+
+## 27. Tensor Mathematics
+
+tensors.py provides operations on multi-dimensional arrays and tensors.
+
+Typical responsibilities include:
+
+outer (tensor) product;
+tensor contraction (trace along axes);
+tensor transpose along specified axes;
+Kronecker product of matrices;
+Einstein summation notation;
+tensor norms;
+tensor dot product (matmul).
+
+Tensor operations validate shapes rigorously and reuse NumPy semantics
+where appropriate.
+
+## 28. Algebraic Numbers
+
+algebraic_numbers.py provides operations on exact algebraic quantities.
+
+Typical responsibilities include:
+
+rational approximation with bounded denominator;
+continued-fraction representation and convergents;
+minimal polynomial of algebraic numbers;
+exact symbolic comparison of expressions;
+algebraic number simplification and radical reduction.
+
+These tools preserve exact arithmetic when available and report
+approximation error when floating-point conversion is necessary.
+
+## 29. Structured Results
 
 Numerawis tools should return structured results rather than exposing raw
 backend return values whenever the operation crosses the MCP/tool boundary.
@@ -1219,29 +1386,58 @@ methods:
 ```text
 arithmetic              calculate, add, subtract, multiply, divide
 symbolic                simplify, expand, factor, substitute,
-                        differentiate, integrate, limit, series, solve
-calculus                differentiate, integrate, limit, series
+                        cancel_expression, apart_expression,
+                        together_expression, compare_expressions,
+                        expression_symbols, expression_to_latex
+calculus                differentiate, integrate, limit, series,
+                        gradient, hessian, taylor_polynomial,
+                        directional_derivative, stationary_points
 equations               solve_equation
-linear_algebra          eigenvalues
-probability             sample_distribution, bayes_theorem
-statistics              mean, variance, correlation, summary
-optimization            optimize
+linear_algebra          eigenvalues, eigenvectors, determinant,
+                        inverse_matrix, solve_linear_system,
+                        matrix_rank, trace, transpose, matrix_multiply,
+                        is_symmetric, is_invertible,
+                        characteristic_polynomial, matrix_norm,
+                        matrix_condition
+probability             sample_distribution, bayes_theorem,
+                        binomial_probability, binomial_distribution,
+                        binomial_mean, binomial_variance, expectation,
+                        discrete_variance, covariance,
+                        conditional_probability, probability_mass_check
+statistics              statistics_mean, statistics_variance,
+                        statistics_correlation, statistics_summary,
+                        confidence_interval_mean, entropy,
+                        independent_t_test, kurtosis, normality_test,
+                        one_sample_t_test, skewness,
+                        spearman_correlation, standard_deviation,
+                        z_scores, linear_regression,
+                        polynomial_regression, fit_distribution
+optimization            optimize, minimize_scalar, global_optimize,
+                        least_squares, grid_search
 differential_equations  solve_ode
-number_theory           gcd, lcm, is_prime, prime_factors, modular_power
+number_theory           gcd, lcm, is_prime, prime_factors,
+                        modular_power, euler_totient, moebius_mu
 combinatorics           factorial, permutations, combinations
-geometry                distance, triangle_area, circle, sphere
-simulation              monte_carlo_mean, monte_carlo_integral, bootstrap_mean
+geometry                distance, triangle_area, circle_properties,
+                        sphere_properties
+simulation              monte_carlo_mean, monte_carlo_integral,
+                        bootstrap_mean
 logic                   check_sat
-numerical_analysis      differentiate, integrate, find_root, interpolate,
-                        condition_number, stability_analysis,
-                        richardson_extrapolation
+numerical_analysis      numerical_differentiate, numerical_integrate,
+                        find_root, interpolate, condition_number,
+                        stability_analysis, richardson_extrapolation,
+                        derivative_convergence,
+                        compare_integration_methods
 visualization           plot_function, plot_scatter, plot_histogram,
                         plot_lines, plot_heatmap, compare_series,
                         plot_error, plot_convergence
 verification            verify_claim
 analysis                analyze_expression, analyze_matrix,
                         analyze_function, analyze_distribution,
-                        analyze_dynamical_system
+                        analyze_dynamical_system, domain_analysis
+reasoning               verify_numerical_result, proof_evidence,
+                        compare_root_methods, compare_optimizers,
+                        compare_derivatives
 ```
 
 The top-level `numerawis.tools` package re-exports all module-level
@@ -1251,33 +1447,54 @@ wrappers for convenience:
 from numerawis.tools import (
     add, subtract, multiply, divide, calculate,
     simplify, expand, factor, substitute,
-    calculus_differentiate, calculus_integrate, calculus_limit, calculus_series,
-    solve_equation, eigenvalues, bayes_theorem, sample_distribution,
-    statistics_mean, statistics_variance, statistics_correlation, summary,
-    optimize, gcd, lcm, is_prime, prime_factors, modular_power,
+    cancel_expression, apart_expression, together_expression,
+    compare_expressions, expression_symbols, expression_to_latex,
+    calculus_differentiate, calculus_integrate, calculus_limit,
+    calculus_series, gradient, hessian, taylor_polynomial,
+    directional_derivative, stationary_points,
+    solve_equation, eigenvalues, eigenvectors, determinant,
+    inverse_matrix, solve_linear_system, matrix_rank, trace,
+    transpose, matrix_multiply, is_symmetric, is_invertible,
+    characteristic_polynomial, matrix_norm, matrix_condition,
+    sample_distribution, bayes_theorem, binomial_probability,
+    binomial_distribution, binomial_mean, binomial_variance,
+    expectation, discrete_variance, covariance,
+    conditional_probability, probability_mass_check,
+    statistics_mean, statistics_variance, statistics_correlation,
+    statistics_summary, confidence_interval_mean, entropy,
+    independent_t_test, kurtosis, normality_test,
+    one_sample_t_test, skewness, spearman_correlation,
+    standard_deviation, z_scores, linear_regression,
+    polynomial_regression, fit_distribution,
+    optimize, minimize_scalar, global_optimize, least_squares,
+    grid_search, gcd, lcm, is_prime, prime_factors, modular_power,
+    euler_totient, moebius_mu,
     factorial, permutations, combinations,
-    distance, triangle_area, circle, sphere,
+    distance, triangle_area, circle_properties, sphere_properties,
     monte_carlo_mean, monte_carlo_integral, bootstrap_mean,
     check_sat,
-    numerical_differentiate, numerical_integrate, find_root, interpolate,
-    condition_number, stability_analysis, richardson_extrapolation,
-    plot_function, plot_scatter, plot_histogram, plot_lines, plot_heatmap,
-    compare_series, plot_error, plot_convergence,
-    verify_claim,
+    numerical_differentiate, numerical_integrate, find_root,
+    interpolate, condition_number, stability_analysis,
+    richardson_extrapolation, derivative_convergence,
+    compare_integration_methods,
+    verify_claim, verify_numerical_result, proof_evidence,
+    compare_root_methods, compare_optimizers, compare_derivatives,
+    compare_ode_methods, find_counterexample,
     analyze_expression, analyze_matrix, analyze_function,
-    analyze_distribution, analyze_dynamical_system,
+    analyze_distribution, analyze_dynamical_system, domain_analysis,
 )
 ```
 
 ## 41. MCP Wrappers
 
-The `mcp_wrappers/` module provides MCP-compatible wrapper functions for
+The `mcp_wrappers.py` module provides MCP-compatible wrapper functions for
 tools whose underlying implementations accept `Callable` parameters.
 
 The MCP protocol requires JSON-serializable parameter types. Tools such as
 `solve_ode`, `optimize`, `monte_carlo_integral`, `find_root`,
-`numerical_differentiate`, and `numerical_integrate` accept Python
-`Callable` objects that cannot be serialized to JSON Schema.
+`numerical_differentiate`, `numerical_integrate`, `compare_ode_methods`,
+and `find_counterexample` accept Python `Callable` objects that cannot be
+serialized to JSON Schema.
 
 The `mcp_wrappers` module bridges this gap by accepting string expressions
 instead of callables:
@@ -1320,12 +1537,21 @@ function and delegates to the underlying tool.
 The available MCP wrappers are:
 
 ```text
-solve_ode              ODE right-hand side as expression string
-optimize               objective function as expression string
-monte_carlo_integral   integrand as expression string
-find_root              function as expression string
-numerical_differentiate function as expression string
-numerical_integrate    integrand as expression string
+solve_ode                 ODE right-hand side as expression string
+optimize                  objective function as expression string
+minimize_scalar           1-D scalar objective as expression string
+global_optimize           multivariable objective as expression string
+least_squares             residual expressions as strings
+grid_search               objective expression as string
+monte_carlo_integral      integrand as expression string
+monte_carlo_mean          function as expression string
+find_root                 function as expression string
+numerical_differentiate    function as expression string
+numerical_integrate       integrand as expression string
+derivative_convergence    function as expression string
+compare_integration_methods integrand as expression string
+compare_methods           ODE right-hand side as expression string
+find_counterexample       predicate as expression string
 ```
 
 ## 42. MCP Tool Registration
@@ -1346,35 +1572,106 @@ booleans) are registered directly. Tools that require `Callable` or
 `ndarray` parameters are wrapped through `mcp_wrappers` to provide
 MCP-compatible interfaces.
 
-The current MCP tool set covers 138 tools across all mathematical
+The current MCP tool set covers 163 tools across all mathematical
 domains:
 
 ```text
 Arithmetic:            calculate, add, subtract, multiply, divide
-Symbolic:              simplify, expand, factor, substitute
-Calculus:              differentiate, integrate, limit, series
+
+Symbolic:              simplify, expand, factor, substitute,
+                       cancel_expression, apart_expression,
+                       together_expression, compare_expressions,
+                       expression_symbols, expression_to_latex
+
+Calculus:              differentiate, integrate, limit, series,
+                       gradient, hessian, taylor_polynomial,
+                       directional_derivative, stationary_points
+
 Equations:             solve_equation, solve_ode
-Linear Algebra:        eigenvalues
-Probability:           sample_distribution, bayes_theorem
+
+Linear Algebra:        eigenvalues, eigenvectors, determinant,
+                       inverse_matrix, solve_linear_system,
+                       matrix_rank, trace, transpose, matrix_multiply,
+                       is_symmetric, is_invertible,
+                       characteristic_polynomial, matrix_norm,
+                       matrix_condition
+
+Probability:           sample_distribution, bayes_theorem,
+                       binomial_probability, binomial_distribution,
+                       binomial_mean, binomial_variance, expectation,
+                       discrete_variance, covariance,
+                       conditional_probability, probability_mass_check
+
 Statistics:            statistics_mean, statistics_variance,
-                       statistics_correlation, statistics_summary
-Optimization:          optimize
-Number Theory:         gcd, lcm, is_prime, prime_factors, modular_power
+                       statistics_correlation, statistics_summary,
+                       confidence_interval_mean, entropy,
+                       independent_t_test, kurtosis, normality_test,
+                       one_sample_t_test, skewness,
+                       spearman_correlation, standard_deviation,
+                       z_scores, linear_regression,
+                       polynomial_regression, fit_distribution
+
+Optimization:          optimize, minimize_scalar, global_optimize,
+                       least_squares, grid_search
+
+Number Theory:         gcd, lcm, is_prime, prime_factors,
+                       modular_power, euler_totient, moebius_mu
+
 Combinatorics:         factorial, permutations, combinations
+
 Geometry:              distance, triangle_area, circle_properties,
                        sphere_properties
-Simulation:            monte_carlo_integral, bootstrap_mean
+
+Simulation:            monte_carlo_mean, monte_carlo_integral,
+                       bootstrap_mean
+
 Logic:                 check_sat
+
 Numerical Analysis:    numerical_differentiate, numerical_integrate,
                        find_root, interpolate, condition_number,
-                       stability_analysis, richardson_extrapolation
+                       stability_analysis, richardson_extrapolation,
+                       derivative_convergence,
+                       compare_integration_methods
+
+Verification:          verify_claim, verify_numerical_result,
+                       proof_evidence, compare_root_methods,
+                       compare_optimizers, compare_derivatives,
+                       compare_ode_methods, find_counterexample
+
+Analysis:              analyze_expression, analyze_matrix,
+                       analyze_function, analyze_distribution,
+                       analyze_dynamical_system, domain_analysis
+
+Graph Theory:          shortest_path, all_pairs_shortest_paths,
+                       minimum_spanning_tree, maximum_flow,
+                       connected_components,
+                       strongly_connected_components,
+                       topological_sort, is_bipartite,
+                       graph_coloring, centrality_degree, is_tree
+
+Sequences & Series:    sequence_generate, sequence_limit,
+                       sequence_convergence, series_convergence,
+                       series_sum, recurrence_solve,
+                       recurrence_generate, asymptotic_behavior
+
+Complex Analysis:      complex_simplify, complex_conjugate,
+                       complex_polar_form, complex_roots,
+                       complex_residue, find_singularities,
+                       classify_singularity, vertical_asymptotes,
+                       horizontal_asymptotes, oblique_asymptotes
+
+Tensors:               tensor_product, tensor_contract,
+                       tensor_transpose, kronecker_product, einsum,
+                       tensor_norm, tensor_dot
+
+Algebraic Numbers:     rational_approximation,
+                       algebraic_continued_fraction,
+                       minimal_polynomial, exact_compare,
+                       algebraic_simplify
+
 Visualization:         plot_function, plot_scatter, plot_histogram,
                        plot_lines, plot_heatmap, compare_series,
                        plot_error, plot_convergence
-Verification:          verify_claim
-Analysis:              analyze_expression, analyze_matrix,
-                       analyze_function, analyze_distribution,
-                       analyze_dynamical_system
 ```
 
 ## 43. Summary

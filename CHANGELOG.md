@@ -1,3 +1,13 @@
+## Update documentation to reflect 163 MCP tools
+
+### Changes
+- Updated `docs/tools.md` to document all 163 registered MCP tools across all domains
+- Added sections for new tool categories: Graph Theory, Sequences & Series, Complex Analysis, Tensors, Algebraic Numbers, Domain Analysis, Reasoning & Verification
+- Updated MCP Wrappers section with all 15 wrapper functions (was 6)
+- Updated module-level tool API listing with all new exports
+- Fixed `mcp_wrappers/` directory reference to `mcp_wrappers.py` file
+- Tool count: 138 documented → 163 documented (matches actual registration)
+
 ## Add regression, polynomial regression, and distribution fitting tools
 
 ### New tools
