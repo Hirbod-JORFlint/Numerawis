@@ -18,6 +18,15 @@ _DISTRIBUTION_SAMPLERS: dict[str, str] = {
     "exponential": "exponential",
     "beta": "beta",
     "gamma": "gamma",
+    "chi_squared": "chi_squared",
+    "chi2": "chi_squared",
+    "student_t": "student_t",
+    "t": "student_t",
+    "f": "f",
+    "geometric": "geometric",
+    "negative_binomial": "negative_binomial",
+    "lognormal": "lognormal",
+    "weibull": "weibull",
 }
 
 
@@ -566,11 +575,53 @@ class ProbabilityTool:
                 b=parameters["b"],
                 size=size,
             )
-        else:
+        elif sampler == "gamma":
             samples = rng.gamma(
                 shape=parameters.get("shape", 1.0),
                 scale=parameters.get("scale", 1.0),
                 size=size,
+            )
+        elif sampler == "chi_squared":
+            samples = rng.chisquare(
+                df=parameters.get("df", 1),
+                size=size,
+            )
+        elif sampler == "student_t":
+            samples = rng.standard_t(
+                df=parameters.get("df", 1),
+                size=size,
+            )
+        elif sampler == "f":
+            samples = rng.f(
+                dfnum=parameters.get("dfnum", 1),
+                dfden=parameters.get("dfden", 1),
+                size=size,
+            )
+        elif sampler == "geometric":
+            samples = rng.geometric(
+                p=parameters["p"],
+                size=size,
+            )
+        elif sampler == "negative_binomial":
+            samples = rng.negative_binomial(
+                n=parameters["n"],
+                p=parameters["p"],
+                size=size,
+            )
+        elif sampler == "lognormal":
+            samples = rng.lognormal(
+                mean=parameters.get("mean", 0.0),
+                sigma=parameters.get("sigma", 1.0),
+                size=size,
+            )
+        elif sampler == "weibull":
+            samples = rng.weibull(
+                a=parameters.get("a", 1.0),
+                size=size,
+            )
+        else:
+            raise ModelValidationError(
+                f"Unsupported sampler: {sampler!r}."
             )
 
         return self._result(
@@ -671,6 +722,240 @@ class ProbabilityTool:
             raise ModelValidationError(
                 "Input sequences must have the same length."
             )
+
+    # ------------------------------------------------------------------
+    # Distribution API
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _get_scipy_dist(distribution: str):
+        """Resolve a distribution name to a scipy.stats distribution."""
+        import scipy.stats as st
+
+        name_map = {
+            "normal": "norm",
+            "gaussian": "norm",
+            "uniform": "uniform",
+            "binomial": "binom",
+            "poisson": "poisson",
+            "exponential": "expon",
+            "beta": "beta",
+            "gamma": "gamma",
+            "chi_squared": "chi2",
+            "chi2": "chi2",
+            "student_t": "t",
+            "t": "t",
+            "f": "f",
+            "geometric": "geom",
+            "negative_binomial": "nbinom",
+            "lognormal": "lognorm",
+            "weibull": "weibull_min",
+        }
+        attr = name_map.get(distribution.lower().strip())
+        if attr is None:
+            raise ModelValidationError(
+                f"Unsupported distribution: {distribution!r}."
+            )
+        return getattr(st, attr)
+
+    def distribution_pdf(
+        self,
+        distribution: str,
+        x: float,
+        **parameters: Any,
+    ) -> dict[str, Any]:
+        """Evaluate the PDF/PMF of a named distribution at x."""
+        dist = self._get_scipy_dist(distribution)
+        try:
+            value = float(dist.pdf(x, **parameters))
+        except Exception:
+            try:
+                value = float(dist.pmf(int(x), **parameters))
+            except Exception as exc:
+                raise ModelValidationError(
+                    f"Cannot evaluate PDF/PMF for {distribution!r}: {exc}"
+                ) from exc
+
+        return self._result(
+            result={
+                "distribution": distribution,
+                "x": x,
+                "pdf": value,
+                "parameters": parameters,
+            },
+            method=f"scipy.stats.{dist.name}.pdf",
+            precision="floating_point",
+            verification={"numerical": True},
+        )
+
+    def distribution_cdf(
+        self,
+        distribution: str,
+        x: float,
+        **parameters: Any,
+    ) -> dict[str, Any]:
+        """Evaluate the CDF of a named distribution at x."""
+        dist = self._get_scipy_dist(distribution)
+        try:
+            value = float(dist.cdf(x, **parameters))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Cannot evaluate CDF for {distribution!r}: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "distribution": distribution,
+                "x": x,
+                "cdf": value,
+                "parameters": parameters,
+            },
+            method=f"scipy.stats.{dist.name}.cdf",
+            precision="floating_point",
+            verification={"numerical": True},
+        )
+
+    def distribution_quantile(
+        self,
+        distribution: str,
+        q: float,
+        **parameters: Any,
+    ) -> dict[str, Any]:
+        """Evaluate the quantile (PPF) of a named distribution at q."""
+        if not 0 <= q <= 1:
+            raise ModelValidationError(
+                "q must be between 0 and 1."
+            )
+        dist = self._get_scipy_dist(distribution)
+        try:
+            value = float(dist.ppf(q, **parameters))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Cannot evaluate quantile for {distribution!r}: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "distribution": distribution,
+                "quantile": q,
+                "value": value,
+                "parameters": parameters,
+            },
+            method=f"scipy.stats.{dist.name}.ppf",
+            precision="floating_point",
+            verification={"numerical": True},
+        )
+
+    def distribution_mean(
+        self,
+        distribution: str,
+        **parameters: Any,
+    ) -> dict[str, Any]:
+        """Compute the mean of a named distribution."""
+        dist = self._get_scipy_dist(distribution)
+        try:
+            value = float(dist.mean(**parameters))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Cannot compute mean for {distribution!r}: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "distribution": distribution,
+                "mean": value,
+                "parameters": parameters,
+            },
+            method=f"scipy.stats.{dist.name}.mean",
+            precision="floating_point",
+            verification={"numerical": True},
+        )
+
+    def distribution_variance(
+        self,
+        distribution: str,
+        **parameters: Any,
+    ) -> dict[str, Any]:
+        """Compute the variance of a named distribution."""
+        dist = self._get_scipy_dist(distribution)
+        try:
+            value = float(dist.var(**parameters))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Cannot compute variance for {distribution!r}: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "distribution": distribution,
+                "variance": value,
+                "parameters": parameters,
+            },
+            method=f"scipy.stats.{dist.name}.var",
+            precision="floating_point",
+            verification={"numerical": True},
+        )
+
+    def distribution_entropy(
+        self,
+        distribution: str,
+        **parameters: Any,
+    ) -> dict[str, Any]:
+        """Compute the entropy of a named distribution."""
+        dist = self._get_scipy_dist(distribution)
+        try:
+            value = float(dist.entropy(**parameters))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Cannot compute entropy for {distribution!r}: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "distribution": distribution,
+                "entropy": value,
+                "parameters": parameters,
+            },
+            method=f"scipy.stats.{dist.name}.entropy",
+            precision="floating_point",
+            verification={"numerical": True},
+        )
+
+    def distribution_sample(
+        self,
+        distribution: str,
+        *,
+        size: int = 100,
+        seed: int | None = None,
+        **parameters: Any,
+    ) -> dict[str, Any]:
+        """Draw reproducible samples from a named distribution."""
+        dist = self._get_scipy_dist(distribution)
+        rng = create_rng(seed)
+        try:
+            samples = dist.rvs(
+                random_state=rng,
+                size=size,
+                **parameters,
+            )
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Cannot sample from {distribution!r}: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "distribution": distribution,
+                "size": size,
+                "seed": seed,
+                "samples": [
+                    float(v) for v in samples
+                ],
+            },
+            method=f"scipy.stats.{dist.name}.rvs",
+            precision="floating_point",
+            verification={"numerical": True},
+        )
 
     @staticmethod
     def _result(
@@ -834,6 +1119,70 @@ def probability_mass_check(
     return get_probability_tool().probability_mass_check(probabilities)
 
 
+def distribution_pdf(
+    distribution: str,
+    x: float,
+    **parameters: Any,
+) -> dict[str, Any]:
+    """Evaluate the PDF/PMF of a named distribution at x."""
+    return get_probability_tool().distribution_pdf(distribution, x, **parameters)
+
+
+def distribution_cdf(
+    distribution: str,
+    x: float,
+    **parameters: Any,
+) -> dict[str, Any]:
+    """Evaluate the CDF of a named distribution at x."""
+    return get_probability_tool().distribution_cdf(distribution, x, **parameters)
+
+
+def distribution_quantile(
+    distribution: str,
+    q: float,
+    **parameters: Any,
+) -> dict[str, Any]:
+    """Evaluate the quantile (PPF) of a named distribution at q."""
+    return get_probability_tool().distribution_quantile(distribution, q, **parameters)
+
+
+def distribution_mean(
+    distribution: str,
+    **parameters: Any,
+) -> dict[str, Any]:
+    """Compute the mean of a named distribution."""
+    return get_probability_tool().distribution_mean(distribution, **parameters)
+
+
+def distribution_variance(
+    distribution: str,
+    **parameters: Any,
+) -> dict[str, Any]:
+    """Compute the variance of a named distribution."""
+    return get_probability_tool().distribution_variance(distribution, **parameters)
+
+
+def distribution_entropy(
+    distribution: str,
+    **parameters: Any,
+) -> dict[str, Any]:
+    """Compute the entropy of a named distribution."""
+    return get_probability_tool().distribution_entropy(distribution, **parameters)
+
+
+def distribution_sample(
+    distribution: str,
+    *,
+    size: int = 100,
+    seed: int | None = None,
+    **parameters: Any,
+) -> dict[str, Any]:
+    """Draw reproducible samples from a named distribution."""
+    return get_probability_tool().distribution_sample(
+        distribution, size=size, seed=seed, **parameters
+    )
+
+
 __all__ = [
     "ProbabilityTool",
     "bayes_theorem",
@@ -843,6 +1192,13 @@ __all__ = [
     "binomial_variance",
     "conditional_probability",
     "covariance",
+    "distribution_cdf",
+    "distribution_entropy",
+    "distribution_mean",
+    "distribution_pdf",
+    "distribution_quantile",
+    "distribution_sample",
+    "distribution_variance",
     "discrete_variance",
     "expectation",
     "get_probability_tool",

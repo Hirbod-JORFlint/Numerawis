@@ -1,3 +1,55 @@
+## Add 24 MCP tools: linear algebra, statistics, probability distributions, numerical analysis, complex analysis, optimization, and tensor operations
+
+### New tools
+
+**Linear Algebra (9 new)**
+- **matrix_add** — element-wise matrix addition
+- **matrix_subtract** — element-wise matrix subtraction
+- **matrix_power** — raise a square matrix to an integer power
+- **lu_decomposition** — LU decomposition of a square matrix
+- **qr_decomposition** — QR decomposition of a matrix
+- **svd_decomposition** — Singular Value Decomposition of a matrix
+- **cholesky_decomposition** — Cholesky decomposition of a symmetric positive-definite matrix
+- **is_positive_definite** — check if a matrix is positive definite
+- **is_orthogonal** — check if a matrix is orthogonal
+
+**Statistics (4 new)**
+- **paired_t_test** — paired-sample t-test for dependent observations
+- **anova** — one-way ANOVA for comparing group means
+- **chi_square_test** — chi-squared goodness-of-fit test
+- **correlation_test** — correlation hypothesis test (Pearson, Spearman, Kendall)
+
+**Probability Distribution API (7 new)**
+- **distribution_pdf** — evaluate PDF/PMF of a named distribution
+- **distribution_cdf** — evaluate CDF of a named distribution
+- **distribution_quantile** — evaluate quantile (inverse CDF) of a named distribution
+- **distribution_mean** — compute mean of a named distribution
+- **distribution_variance** — compute variance of a named distribution
+- **distribution_entropy** — compute differential entropy of a named distribution
+- **distribution_sample** — draw reproducible random samples from a named distribution
+
+**Numerical Analysis (3 new)**
+- **find_all_roots** — find all roots of a scalar function in an interval via sign-change scanning
+- **bracket_root** — find intervals that bracket sign changes
+- **verify_root** — verify a candidate root by evaluating residuals and conditioning
+
+**Complex Analysis (2 new)**
+- **contour_integral** — compute contour integral using residue theorem
+- **analyticity_check** — check if a function is analytic in a region
+
+**Optimization (1 new)**
+- **optimization_diagnostics** — extract convergence diagnostics from optimization results
+
+**Tensor (1 new)**
+- **tensor_trace** — compute trace of a square matrix/tensor
+
+### Implementation details
+- All new functions added to their respective tool classes with full structured results
+- All exported via `tools/__init__.py`
+- All registered in `server/app.py` with LLM-oriented parameter descriptions
+- Extended distribution support: chi_squared, student_t, f, geometric, negative_binomial, lognormal, weibull
+- Tool count: 163 → 187. All 754 tests pass.
+
 ## Update documentation to reflect 163 MCP tools
 
 ### Changes

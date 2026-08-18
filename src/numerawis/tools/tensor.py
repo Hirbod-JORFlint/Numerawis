@@ -264,6 +264,37 @@ class TensorTool:
             precision="approximate",
         )
 
+    def tensor_trace(
+        self,
+        data: list[list[float]],
+    ) -> dict[str, Any]:
+        """Compute the trace (sum of diagonal elements) of a square matrix.
+
+        Parameters
+        ----------
+        data: the tensor as nested list (must be square).
+
+        Returns
+        -------
+        dict with ``trace_value`` and ``shape``.
+        """
+        arr = np.asarray(data)
+        if arr.ndim != 2 or arr.shape[0] != arr.shape[1]:
+            raise ModelValidationError(
+                "Input must be a square matrix for trace."
+            )
+
+        trace_val = float(np.trace(arr))
+
+        return self._result(
+            result={
+                "trace_value": trace_val,
+                "shape": list(arr.shape),
+            },
+            method="numpy.trace",
+            precision="approximate",
+        )
+
     # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
@@ -364,6 +395,13 @@ def tensor_dot(
     return get_tensor_tool().tensor_dot(left, right)
 
 
+def tensor_trace(
+    data: list[list[float]],
+) -> dict[str, Any]:
+    """Compute the trace of a square matrix."""
+    return get_tensor_tool().tensor_trace(data)
+
+
 __all__ = [
     "TensorTool",
     "einsum",
@@ -373,5 +411,6 @@ __all__ = [
     "tensor_dot",
     "tensor_norm",
     "tensor_product",
+    "tensor_trace",
     "tensor_transpose",
 ]

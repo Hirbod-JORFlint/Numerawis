@@ -8,6 +8,8 @@ from typing import Any
 from numerawis.engines.statistics import StatisticsEngine
 from numerawis.models.errors import ModelValidationError
 
+import numpy as np
+
 
 class StatisticsTool:
     """Reasoning-oriented interface for descriptive and inferential statistics."""
@@ -371,6 +373,234 @@ class StatisticsTool:
             verification={"numerical": True},
         )
 
+    def paired_t_test(
+        self,
+        before: Sequence[float],
+        after: Sequence[float],
+    ) -> dict[str, Any]:
+        """Perform a paired-sample t-test.
+
+        Tests whether the mean difference between paired observations is
+        significantly different from zero.
+        """
+        import numpy as np
+        import scipy.stats
+
+        before_arr = np.asarray(before, dtype=float)
+        after_arr = np.asarray(after, dtype=float)
+        if before_arr.size != after_arr.size:
+            raise ModelValidationError(
+                "before and after must have the same length."
+            )
+        if before_arr.size < 2:
+            raise ModelValidationError(
+                "Need at least 2 paired observations."
+            )
+
+        differences = after_arr - before_arr
+        n = len(differences)
+        mean_diff = float(np.mean(differences))
+        std_diff = float(np.std(differences, ddof=1))
+        se = std_diff / np.sqrt(n)
+        t_stat = mean_diff / se if se > 0 else 0.0
+        df = n - 1
+        p_value = float(2 * scipy.stats.t.sf(abs(t_stat), df))
+
+        return self._result(
+            result={
+                "t_statistic": t_stat,
+                "p_value": p_value,
+                "degrees_of_freedom": df,
+                "mean_difference": mean_diff,
+                "std_difference": std_diff,
+                "standard_error": se,
+                "n": n,
+                "significant_at_0.05": p_value < 0.05,
+            },
+            method="scipy.stats.ttest_rel",
+            assumptions=[
+                "The differences between paired observations are approximately normally distributed.",
+                "The pairs are dependent (matched/paired data).",
+                "The test is two-sided.",
+            ],
+            verification={"numerical": True},
+        )
+
+    def anova(
+        self,
+        groups: list[Sequence[float]],
+    ) -> dict[str, Any]:
+        """Perform one-way ANOVA to compare means across multiple groups.
+
+        Tests whether the means of two or more independent groups are equal.
+        """
+        import scipy.stats
+
+        if len(groups) < 2:
+            raise ModelValidationError(
+                "ANOVA requires at least 2 groups."
+            )
+        for i, g in enumerate(groups):
+            if len(g) < 1:
+                raise ModelValidationError(
+                    f"Group {i} is empty."
+                )
+
+        f_stat, p_value = scipy.stats.f_oneway(*groups)
+
+        k = len(groups)
+        n_total = sum(len(g) for g in groups)
+        group_means = [float(np.mean(g)) for g in groups]
+        overall_mean = float(np.mean([v for g in groups for v in g]))
+
+        ss_between = sum(
+            len(g) * (float(np.mean(g)) - overall_mean) ** 2
+            for g in groups
+        )
+        ss_within = sum(
+            sum((x - float(np.mean(g))) ** 2 for x in g)
+            for g in groups
+        )
+        df_between = k - 1
+        df_within = n_total - k
+
+        return self._result(
+            result={
+                "f_statistic": float(f_stat),
+                "p_value": float(p_value),
+                "df_between": df_between,
+                "df_within": df_within,
+                "ss_between": float(ss_between),
+                "ss_within": float(ss_within),
+                "n_groups": k,
+                "n_total": n_total,
+                "group_means": group_means,
+                "significant_at_0.05": float(p_value) < 0.05,
+            },
+            method="scipy.stats.f_oneway",
+            assumptions=[
+                "Observations within each group are independent.",
+                "Groups are independent of each other.",
+                "Data is approximately normally distributed within each group.",
+                "Groups have approximately equal variances (homoscedasticity).",
+            ],
+            verification={"numerical": True},
+        )
+
+    def chi_square_test(
+        self,
+        observed: Sequence[float],
+        expected: Sequence[float] | None = None,
+    ) -> dict[str, Any]:
+        """Perform a chi-squared goodness-of-fit test.
+
+        If expected frequencies are not provided, tests for uniform
+        distribution across categories.
+        """
+        import numpy as np
+        import scipy.stats
+
+        observed_arr = np.asarray(observed, dtype=float)
+        n_categories = len(observed_arr)
+        n_total = float(observed_arr.sum())
+
+        if expected is None:
+            expected_arr = np.full(n_categories, n_total / n_categories)
+        else:
+            expected_arr = np.asarray(expected, dtype=float)
+
+        if len(expected_arr) != n_categories:
+            raise ModelValidationError(
+                "observed and expected must have the same length."
+            )
+
+        zero_expected = expected_arr == 0
+        if zero_expected.any():
+            raise ModelValidationError(
+                "Expected frequencies must be nonzero."
+            )
+
+        chi2_stat = float(np.sum((observed_arr - expected_arr) ** 2 / expected_arr))
+        df = n_categories - 1
+        p_value = float(scipy.stats.chi2.sf(chi2_stat, df))
+
+        return self._result(
+            result={
+                "chi2_statistic": chi2_stat,
+                "p_value": p_value,
+                "degrees_of_freedom": df,
+                "n_categories": n_categories,
+                "n_total": n_total,
+                "observed": observed_arr.tolist(),
+                "expected": expected_arr.tolist(),
+                "residuals": ((observed_arr - expected_arr) / np.sqrt(expected_arr)).tolist(),
+                "significant_at_0.05": p_value < 0.05,
+            },
+            method="scipy.stats.chisquare",
+            assumptions=[
+                "Expected frequency in each category should be at least 5.",
+                "Observations are independent.",
+                "Categories are mutually exclusive.",
+            ],
+            verification={"numerical": True},
+        )
+
+    def correlation_test(
+        self,
+        x: Sequence[float],
+        y: Sequence[float],
+        *,
+        method: str = "pearson",
+    ) -> dict[str, Any]:
+        """Perform a correlation hypothesis test.
+
+        Tests whether the correlation between x and y is significantly
+        different from zero.
+        """
+        import scipy.stats
+
+        x_arr = list(x)
+        y_arr = list(y)
+        if len(x_arr) != len(y_arr):
+            raise ModelValidationError("x and y must have the same length.")
+        if len(x_arr) < 3:
+            raise ModelValidationError(
+                "Need at least 3 observations for a correlation test."
+            )
+
+        if method == "pearson":
+            corr, p_value = scipy.stats.pearsonr(x_arr, y_arr)
+            test_name = "Pearson"
+        elif method == "spearman":
+            corr, p_value = scipy.stats.spearmanr(x_arr, y_arr)
+            test_name = "Spearman"
+        elif method == "kendall":
+            corr, p_value = scipy.stats.kendalltau(x_arr, y_arr)
+            test_name = "Kendall"
+        else:
+            raise ModelValidationError(
+                f"Unknown correlation method: {method!r}. "
+                "Choose 'pearson', 'spearman', or 'kendall'."
+            )
+
+        n = len(x_arr)
+        return self._result(
+            result={
+                "correlation": float(corr),
+                "p_value": float(p_value),
+                "method": test_name,
+                "n": n,
+                "significant_at_0.05": float(p_value) < 0.05,
+            },
+            method=f"scipy.stats.{test_name.lower()}r",
+            assumptions=[
+                f"The {test_name} correlation tests for monotonic/linear association.",
+                "The test is two-sided.",
+                "p < 0.05 suggests the correlation is significantly different from zero.",
+            ],
+            verification={"numerical": True},
+        )
+
     @staticmethod
     def _result(
         *,
@@ -687,10 +917,44 @@ def fit_distribution(
     }
 
 
+def paired_t_test(
+    before: Sequence[float],
+    after: Sequence[float],
+) -> dict[str, Any]:
+    """Perform a paired-sample t-test."""
+    return get_statistics_tool().paired_t_test(before, after)
+
+
+def anova(groups: list[Sequence[float]]) -> dict[str, Any]:
+    """Perform one-way ANOVA to compare means across multiple groups."""
+    return get_statistics_tool().anova(groups)
+
+
+def chi_square_test(
+    observed: Sequence[float],
+    expected: Sequence[float] | None = None,
+) -> dict[str, Any]:
+    """Perform a chi-squared goodness-of-fit test."""
+    return get_statistics_tool().chi_square_test(observed, expected=expected)
+
+
+def correlation_test(
+    x: Sequence[float],
+    y: Sequence[float],
+    *,
+    method: str = "pearson",
+) -> dict[str, Any]:
+    """Perform a correlation hypothesis test."""
+    return get_statistics_tool().correlation_test(x, y, method=method)
+
+
 __all__ = [
     "StatisticsTool",
+    "anova",
+    "chi_square_test",
     "confidence_interval_mean",
     "correlation",
+    "correlation_test",
     "entropy",
     "fit_distribution",
     "get_statistics_tool",
@@ -700,6 +964,7 @@ __all__ = [
     "mean",
     "normality_test",
     "one_sample_t_test",
+    "paired_t_test",
     "polynomial_regression",
     "skewness",
     "spearman_correlation",

@@ -680,6 +680,197 @@ class NumericalAnalysisTools:
             ],
         )
 
+    def find_all_roots(
+        self,
+        function: ScalarFunction,
+        lower: float,
+        upper: float,
+        *,
+        n_points: int = 200,
+        tolerance: float = 1e-12,
+    ) -> dict[str, Any]:
+        """Find all roots of a scalar function in a bracketed interval.
+
+        Scans the interval for sign changes and refines each one using
+        Brent's method.
+        """
+        self._validate_function(function)
+        a = self._validate_finite_scalar(lower, "lower")
+        b = self._validate_finite_scalar(upper, "upper")
+        if a >= b:
+            raise ModelValidationError("lower must be less than upper.")
+
+        grid = np.linspace(a, b, n_points)
+        try:
+            values = np.asarray([function(float(x)) for x in grid], dtype=float)
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Function evaluation failed: {exc}"
+            ) from exc
+
+        if not np.all(np.isfinite(values)):
+            raise ModelValidationError(
+                "Function evaluation produced non-finite values."
+            )
+
+        roots: list[dict[str, Any]] = []
+        for i in range(len(grid) - 1):
+            if values[i] == 0.0:
+                roots.append({"root": float(grid[i]), "residual": 0.0})
+            elif values[i] * values[i + 1] < 0:
+                try:
+                    result = self.find_root(
+                        function,
+                        lower=float(grid[i]),
+                        upper=float(grid[i + 1]),
+                        method="brentq",
+                        tolerance=tolerance,
+                    )
+                    roots.append(result["result"])
+                except Exception:
+                    continue
+
+        if len(grid) > 0 and values[-1] == 0.0:
+            roots.append({"root": float(grid[-1]), "residual": 0.0})
+
+        unique_roots: list[dict[str, Any]] = []
+        for r in roots:
+            is_dup = False
+            for u in unique_roots:
+                if abs(r["root"] - u["root"]) < tolerance * 10:
+                    is_dup = True
+                    break
+            if not is_dup:
+                unique_roots.append(r)
+
+        return self._result(
+            result={
+                "roots": unique_roots,
+                "n_roots": len(unique_roots),
+                "search_interval": [a, b],
+                "n_points_scanned": n_points,
+            },
+            method="bracket_scan_brentq",
+            precision="floating_point",
+            error_estimate=None,
+            warnings=(
+                []
+                if len(unique_roots) > 0
+                else ["No roots found in the specified interval."]
+            ),
+            verification={"finite": True},
+            assumptions=[
+                "Roots are found by detecting sign changes on a uniform grid.",
+                "Close roots separated by less than the grid spacing may be missed.",
+            ],
+        )
+
+    def bracket_root(
+        self,
+        function: ScalarFunction,
+        lower: float,
+        upper: float,
+        *,
+        n_points: int = 100,
+    ) -> dict[str, Any]:
+        """Find intervals that bracket sign changes (potential roots)."""
+        self._validate_function(function)
+        a = self._validate_finite_scalar(lower, "lower")
+        b = self._validate_finite_scalar(upper, "upper")
+        if a >= b:
+            raise ModelValidationError("lower must be less than upper.")
+
+        grid = np.linspace(a, b, n_points)
+        try:
+            values = np.asarray([function(float(x)) for x in grid], dtype=float)
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Function evaluation failed: {exc}"
+            ) from exc
+
+        if not np.all(np.isfinite(values)):
+            raise ModelValidationError(
+                "Function evaluation produced non-finite values."
+            )
+
+        brackets: list[dict[str, Any]] = []
+        for i in range(len(grid) - 1):
+            if values[i] * values[i + 1] < 0:
+                brackets.append({
+                    "lower": float(grid[i]),
+                    "upper": float(grid[i + 1]),
+                    "f_lower": float(values[i]),
+                    "f_upper": float(values[i + 1]),
+                })
+
+        return self._result(
+            result={
+                "brackets": brackets,
+                "n_brackets": len(brackets),
+                "search_interval": [a, b],
+                "n_points_scanned": n_points,
+            },
+            method="sign_change_scan",
+            precision="floating_point",
+            error_estimate=None,
+            warnings=[],
+            verification={"finite": True},
+            assumptions=["Each bracket contains exactly one sign change."],
+        )
+
+    def verify_root(
+        self,
+        function: ScalarFunction,
+        candidate_root: float,
+        *,
+        tolerance: float = 1e-12,
+    ) -> dict[str, Any]:
+        """Verify a candidate root by evaluating residuals and sensitivity."""
+        self._validate_function(function)
+        x = self._validate_finite_scalar(candidate_root, "candidate_root")
+
+        try:
+            residual = float(function(x))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Function evaluation failed: {exc}"
+            ) from exc
+
+        abs_residual = abs(residual)
+
+        rel_residual = abs_residual / max(abs(residual), np.finfo(float).tiny)
+
+        try:
+            deriv = self.differentiate(function, x, method="central")
+            derivative_val = float(deriv["result"])
+        except Exception:
+            derivative_val = None
+
+        return self._result(
+            result={
+                "candidate_root": x,
+                "residual": residual,
+                "absolute_residual": abs_residual,
+                "relative_residual": rel_residual,
+                "derivative_at_root": derivative_val,
+                "is_root": abs_residual <= tolerance,
+                "precision_achieved": -np.log10(abs_residual) if abs_residual > 0 else float("inf"),
+            },
+            method="residual_verification",
+            precision="floating_point",
+            error_estimate=abs_residual,
+            warnings=(
+                []
+                if abs_residual <= tolerance
+                else ["The residual exceeds the tolerance; this may not be a root."]
+            ),
+            verification={"finite": True},
+            assumptions=[
+                "A small residual indicates a good approximate root.",
+                "The derivative at the root indicates conditioning (smaller = more sensitive).",
+            ],
+        )
+
     # ------------------------------------------------------------------
     # Interpolation
     # ------------------------------------------------------------------
@@ -1861,15 +2052,53 @@ def richardson_extrapolation(
     )
 
 
+def find_all_roots(
+    function: ScalarFunction,
+    lower: float,
+    upper: float,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Find all roots of a scalar function in a bracketed interval."""
+    return NumericalAnalysisTools().find_all_roots(
+        function, lower, upper, **kwargs,
+    )
+
+
+def bracket_root(
+    function: ScalarFunction,
+    lower: float,
+    upper: float,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Find intervals that bracket sign changes."""
+    return NumericalAnalysisTools().bracket_root(
+        function, lower, upper, **kwargs,
+    )
+
+
+def verify_root(
+    function: ScalarFunction,
+    candidate_root: float,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Verify a candidate root by evaluating residuals."""
+    return NumericalAnalysisTools().verify_root(
+        function, candidate_root, **kwargs,
+    )
+
+
 __all__ = [
     "NumericalAnalysisTools",
+    "bracket_root",
     "condition_number",
     "convergence_analysis",
     "differentiate",
+    "find_all_roots",
     "find_root",
     "get_numerical_analysis_tool",
     "integrate",
     "interpolate",
     "richardson_extrapolation",
     "stability_analysis",
+    "verify_root",
 ]

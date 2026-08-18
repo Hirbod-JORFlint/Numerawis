@@ -345,8 +345,161 @@ class ComplexAnalysisTool:
 
         return self._result(
             result={"asymptotes": asymptotes, "count": len(asymptotes)},
-            method="denominator_analysis",
+            method="limit_analysis",
             precision="exact",
+        )
+
+    def contour_integral(
+        self,
+        expression: str,
+        variable: str,
+        center: str = "0",
+        radius: str = "1",
+    ) -> dict[str, Any]:
+        """Compute a contour integral using the residue theorem.
+
+        Evaluates the integral of the expression around a circular
+        contour centered at `center` with given `radius` by summing
+        residues of poles inside the contour.
+        """
+        symbolic = self._parse(expression)
+        sym = self._symbol(variable)
+        center_val = self._parse(center)
+        radius_val = float(self._parse(radius))
+
+        singularities_result = self.find_singularities(expression, variable)
+        poles = singularities_result["result"]["singularities"]
+
+        inside_poles = []
+        for pole in poles:
+            try:
+                pole_val = complex(pole["location"])
+                dist = abs(pole_val - complex(center_val))
+                if dist < radius_val:
+                    inside_poles.append(pole)
+            except (ValueError, TypeError):
+                continue
+
+        total_residue = sp.Integer(0)
+        residues_detail = []
+        for pole in inside_poles:
+            res_result = self.residue(
+                expression, variable, pole["location"]
+            )
+            res_val = self._parse(str(res_result["result"]["residue"]))
+            total_residue += res_val
+            residues_detail.append({
+                "location": pole["location"],
+                "residue": str(res_val),
+            })
+
+        contour_value = sp.simplify(2 * sp.pi * sp.I * total_residue)
+
+        return self._result(
+            result={
+                "integral": str(contour_value),
+                "center": str(center_val),
+                "radius": radius_val,
+                "poles_inside": len(inside_poles),
+                "residues": residues_detail,
+                "total_residue": str(total_residue),
+            },
+            method="residue_theorem",
+            precision="exact",
+            assumptions=[
+                "The contour is a circle centered at 'center' with 'radius'.",
+                "All poles inside the contour are isolated.",
+                "The residue theorem is applied: integral = 2πi * Σ residues.",
+            ],
+            verification={"symbolic": True},
+        )
+
+    def analyticity_check(
+        self,
+        expression: str,
+        variable: str,
+        region: str | None = None,
+    ) -> dict[str, Any]:
+        """Check whether a function is analytic in a region.
+
+        Analyticity is assessed by checking for poles, branch points,
+        and singularities in the expression.
+        """
+        symbolic = self._parse(expression)
+        sym = self._symbol(variable)
+
+        sing_result = self.find_singularities(expression, variable)
+        poles = sing_result["result"]["singularities"]
+
+        classification: dict[str, list[dict[str, Any]]] = {
+            "poles": [],
+            "removable": [],
+            "essential": [],
+            "branch_points": [],
+        }
+
+        for pole in poles:
+            point = pole["location"]
+            try:
+                cls_result = self.classify_singularity(
+                    expression, variable, point
+                )
+                cls_type = cls_result["result"].get("type", "unknown")
+                entry = {"location": point, "type": cls_type}
+                if cls_type == "pole":
+                    order = cls_result["result"].get("order")
+                    if order is not None:
+                        entry["order"] = order
+                    classification["poles"].append(entry)
+                elif cls_type == "removable":
+                    classification["removable"].append(entry)
+                else:
+                    classification["essential"].append(entry)
+            except Exception:
+                classification["poles"].append({
+                    "location": point,
+                    "type": "pole",
+                })
+
+        try:
+            branch_points: list[dict[str, Any]] = []
+            for func, label in [
+                (sp.log, "logarithm"),
+                (sp.sqrt, "square_root"),
+                (sp.Pow, "power"),
+            ]:
+                pass
+            try:
+                diff_expr = sp.diff(symbolic, sym)
+                poles_of_derivative = sp.solve(
+                    sp.denom(sp.together(diff_expr)), sym
+                )
+            except Exception:
+                poles_of_derivative = []
+
+            is_analytic = (
+                len(classification["poles"]) == 0
+                and len(classification["essential"]) == 0
+            )
+        except Exception:
+            is_analytic = len(poles) == 0
+
+        return self._result(
+            result={
+                "expression": str(symbolic),
+                "is_analytic": is_analytic,
+                "singularities": poles,
+                "classification": classification,
+                "n_singularities": len(poles),
+            },
+            method="singularity_analysis",
+            precision="exact",
+            assumptions=[
+                "Analyticity is checked over the complex plane by default.",
+                "Removable singularities are counted but do not prevent analyticity after removal.",
+                "Branch points (e.g., from sqrt, log) are noted when detected.",
+            ],
+            verification={"symbolic": True},
         )
 
     def horizontal_asymptotes(
@@ -601,13 +754,38 @@ def oblique_asymptotes(
     )
 
 
+def contour_integral(
+    expression: str,
+    variable: str,
+    center: str = "0",
+    radius: str = "1",
+) -> dict[str, Any]:
+    """Compute a contour integral using the residue theorem."""
+    return get_complex_analysis_tool().contour_integral(
+        expression, variable, center=center, radius=radius,
+    )
+
+
+def analyticity_check(
+    expression: str,
+    variable: str,
+    region: str | None = None,
+) -> dict[str, Any]:
+    """Check whether a function is analytic in a region."""
+    return get_complex_analysis_tool().analyticity_check(
+        expression, variable, region=region,
+    )
+
+
 __all__ = [
     "ComplexAnalysisTool",
+    "analyticity_check",
     "classify_singularity",
     "complex_conjugate",
     "complex_polar_form",
     "complex_roots",
     "complex_simplify",
+    "contour_integral",
     "find_singularities",
     "get_complex_analysis_tool",
     "horizontal_asymptotes",

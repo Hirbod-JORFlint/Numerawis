@@ -209,6 +209,272 @@ class LinearAlgebraTool:
             },
         )
 
+    def add(
+        self,
+        left: list[list[Any]],
+        right: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Add two matrices element-wise."""
+        left_m = self.engine.matrix(left)
+        right_m = self.engine.matrix(right)
+        result = left_m + right_m
+
+        return self._result(
+            result=self._serialize_matrix(result),
+            method="sympy.matrix_add",
+        )
+
+    def subtract(
+        self,
+        left: list[list[Any]],
+        right: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Subtract the second matrix from the first."""
+        left_m = self.engine.matrix(left)
+        right_m = self.engine.matrix(right)
+        result = left_m - right_m
+
+        return self._result(
+            result=self._serialize_matrix(result),
+            method="sympy.matrix_subtract",
+        )
+
+    def power(
+        self,
+        matrix: list[list[Any]],
+        exponent: int,
+    ) -> dict[str, Any]:
+        """Raise a square matrix to an integer power."""
+        rows, columns = self.engine.matrix_shape(matrix)
+        if rows != columns:
+            raise ModelValidationError(
+                "Matrix power requires a square matrix."
+            )
+
+        symbolic_matrix = self.engine.matrix(matrix)
+        result = symbolic_matrix**exponent
+
+        return self._result(
+            result=self._serialize_matrix(result),
+            method="sympy.matrix_pow",
+            verification={"symbolic": True},
+        )
+
+    def lu_decomposition(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute the LU decomposition (with partial pivoting).
+
+        Returns L, U, P matrices and permutation vector.
+        """
+        import numpy as np
+
+        numeric = np.array(
+            [[float(v) for v in row] for row in matrix],
+            dtype=float,
+        )
+        rows, columns = numeric.shape
+        if rows != columns:
+            raise ModelValidationError(
+                "LU decomposition requires a square matrix."
+            )
+
+        try:
+            from scipy.linalg import lu
+
+            p_mat, l_mat, u_mat = lu(numeric)
+        except Exception as exc:
+            raise ModelValidationError(
+                f"LU decomposition failed: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "P": p_mat.tolist(),
+                "L": l_mat.tolist(),
+                "U": u_mat.tolist(),
+            },
+            method="scipy.linalg.lu",
+            precision="floating_point",
+        )
+
+    def qr_decomposition(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute the QR decomposition using Householder reflections.
+
+        Returns Q (orthogonal) and R (upper triangular) matrices.
+        """
+        import numpy as np
+
+        numeric = np.array(
+            [[float(v) for v in row] for row in matrix],
+            dtype=float,
+        )
+
+        try:
+            from numpy.linalg import qr
+
+            q_mat, r_mat = qr(numeric)
+        except Exception as exc:
+            raise ModelValidationError(
+                f"QR decomposition failed: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "Q": q_mat.tolist(),
+                "R": r_mat.tolist(),
+            },
+            method="numpy.linalg.qr",
+            precision="floating_point",
+        )
+
+    def svd_decomposition(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute the Singular Value Decomposition (SVD).
+
+        Returns U, S (singular values), and Vt matrices.
+        """
+        import numpy as np
+
+        numeric = np.array(
+            [[float(v) for v in row] for row in matrix],
+            dtype=float,
+        )
+
+        try:
+            from numpy.linalg import svd
+
+            u_mat, s_vec, vt_mat = svd(numeric)
+        except Exception as exc:
+            raise ModelValidationError(
+                f"SVD decomposition failed: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "U": u_mat.tolist(),
+                "S": s_vec.tolist(),
+                "Vt": vt_mat.tolist(),
+            },
+            method="numpy.linalg.svd",
+            precision="floating_point",
+        )
+
+    def cholesky_decomposition(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute the Cholesky decomposition for a positive-definite matrix.
+
+        Returns L such that A = L * L^T.
+        """
+        import numpy as np
+
+        numeric = np.array(
+            [[float(v) for v in row] for row in matrix],
+            dtype=float,
+        )
+        rows, columns = numeric.shape
+        if rows != columns:
+            raise ModelValidationError(
+                "Cholesky decomposition requires a square matrix."
+            )
+
+        try:
+            from numpy.linalg import cholesky
+
+            l_mat = cholesky(numeric)
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Cholesky decomposition failed: {exc}. "
+                "The matrix may not be positive definite."
+            ) from exc
+
+        return self._result(
+            result={
+                "L": l_mat.tolist(),
+            },
+            method="numpy.linalg.cholesky",
+            precision="floating_point",
+            assumptions=[
+                "Matrix must be positive definite.",
+            ],
+        )
+
+    def is_positive_definite(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Check if a matrix is positive definite (all eigenvalues > 0)."""
+        rows, columns = self.engine.matrix_shape(matrix)
+        if rows != columns:
+            return self._result(
+                result=False,
+                method="sympy.eigenvals",
+                warnings=[
+                    "Positive definiteness requires a square matrix."
+                ],
+            )
+
+        eigenvals = self.engine.eigenvalues(matrix)
+        if isinstance(eigenvals, dict):
+            vals = list(eigenvals.keys())
+        elif isinstance(eigenvals, list):
+            vals = eigenvals
+        else:
+            vals = [eigenvals]
+
+        try:
+            numeric_vals = [float(v) for v in vals]
+            is_pd = all(v > 0 for v in numeric_vals)
+        except (TypeError, ValueError):
+            return self._result(
+                result="indeterminate",
+                method="sympy.eigenvals",
+                warnings=[
+                    "Could not determine eigenvalue signs symbolically."
+                ],
+            )
+
+        return self._result(
+            result=is_pd,
+            method="sympy.eigenvals",
+            verification={"symbolic": True},
+        )
+
+    def is_orthogonal(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Check if a matrix is orthogonal (A^T * A = I)."""
+        rows, columns = self.engine.matrix_shape(matrix)
+        if rows != columns:
+            return self._result(
+                result=False,
+                method="sympy.matrix",
+                warnings=[
+                    "Orthogonality requires a square matrix."
+                ],
+            )
+
+        symbolic_matrix = self.engine.matrix(matrix)
+        product = symbolic_matrix.T * symbolic_matrix
+        identity = self.engine.matrix(
+            [[1 if i == j else 0 for j in range(rows)] for i in range(rows)]
+        )
+
+        return self._result(
+            result=bool(product == identity),
+            method="sympy.matrix",
+            verification={"symbolic": True},
+        )
+
     def characteristic_polynomial(
         self,
         matrix: list[list[Any]],
@@ -475,8 +741,75 @@ def matrix_condition(
     return get_linear_algebra_tool().matrix_condition(matrix, ord_=ord_)
 
 
+def matrix_add(
+    left: list[list[Any]],
+    right: list[list[Any]],
+) -> dict[str, Any]:
+    """Add two matrices element-wise."""
+    return get_linear_algebra_tool().add(left, right)
+
+
+def matrix_subtract(
+    left: list[list[Any]],
+    right: list[list[Any]],
+) -> dict[str, Any]:
+    """Subtract the second matrix from the first."""
+    return get_linear_algebra_tool().subtract(left, right)
+
+
+def matrix_power(
+    matrix: list[list[Any]],
+    exponent: int,
+) -> dict[str, Any]:
+    """Raise a square matrix to an integer power."""
+    return get_linear_algebra_tool().power(matrix, exponent)
+
+
+def lu_decomposition(
+    matrix: list[list[Any]],
+) -> dict[str, Any]:
+    """Compute the LU decomposition with partial pivoting."""
+    return get_linear_algebra_tool().lu_decomposition(matrix)
+
+
+def qr_decomposition(
+    matrix: list[list[Any]],
+) -> dict[str, Any]:
+    """Compute the QR decomposition using Householder reflections."""
+    return get_linear_algebra_tool().qr_decomposition(matrix)
+
+
+def svd_decomposition(
+    matrix: list[list[Any]],
+) -> dict[str, Any]:
+    """Compute the Singular Value Decomposition."""
+    return get_linear_algebra_tool().svd_decomposition(matrix)
+
+
+def cholesky_decomposition(
+    matrix: list[list[Any]],
+) -> dict[str, Any]:
+    """Compute the Cholesky decomposition for a positive-definite matrix."""
+    return get_linear_algebra_tool().cholesky_decomposition(matrix)
+
+
+def is_positive_definite(
+    matrix: list[list[Any]],
+) -> dict[str, Any]:
+    """Check if a matrix is positive definite."""
+    return get_linear_algebra_tool().is_positive_definite(matrix)
+
+
+def is_orthogonal(
+    matrix: list[list[Any]],
+) -> dict[str, Any]:
+    """Check if a matrix is orthogonal."""
+    return get_linear_algebra_tool().is_orthogonal(matrix)
+
+
 __all__ = [
     "LinearAlgebraTool",
+    "cholesky_decomposition",
     "characteristic_polynomial",
     "determinant",
     "eigenvalues",
@@ -484,12 +817,20 @@ __all__ = [
     "get_linear_algebra_tool",
     "inverse_matrix",
     "is_invertible",
+    "is_orthogonal",
+    "is_positive_definite",
     "is_symmetric",
+    "lu_decomposition",
+    "matrix_add",
     "matrix_condition",
     "matrix_multiply",
     "matrix_norm",
+    "matrix_power",
     "matrix_rank",
+    "matrix_subtract",
+    "qr_decomposition",
     "solve_linear_system",
+    "svd_decomposition",
     "trace",
     "transpose",
 ]

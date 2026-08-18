@@ -30,12 +30,14 @@ from numerawis.tools import (
     analyze_expression,
     analyze_function,
     analyze_matrix,
+    anova,
     bayes_theorem,
     binomial_distribution,
     binomial_mean,
     binomial_probability,
     binomial_variance,
     bootstrap_mean,
+    bracket_root,
     calculate,
     calculus_differentiate,
     calculus_integrate,
@@ -43,6 +45,8 @@ from numerawis.tools import (
     calculus_series,
     characteristic_polynomial,
     check_sat,
+    chi_square_test,
+    cholesky_decomposition,
     circle,
     combinations,
     compare_expressions,
@@ -54,12 +58,20 @@ from numerawis.tools import (
     confidence_interval_mean,
     conditional_probability,
     correlation,
+    correlation_test,
     covariance,
     determinant,
     directional_derivative,
     discrete_variance,
     distance,
     divide,
+    distribution_cdf,
+    distribution_entropy,
+    distribution_mean,
+    distribution_pdf,
+    distribution_quantile,
+    distribution_sample,
+    distribution_variance,
     domain_analysis,
     eigenvalues,
     eigenvectors,
@@ -69,6 +81,7 @@ from numerawis.tools import (
     expression_to_latex,
     factor,
     factorial,
+    find_all_roots,
     fit_distribution,
     gcd,
     gradient,
@@ -76,21 +89,29 @@ from numerawis.tools import (
     interpolate,
     inverse_matrix,
     is_invertible,
+    is_orthogonal,
+    is_positive_definite,
     is_prime,
     is_symmetric,
     independent_t_test,
     kurtosis,
     lcm,
     linear_regression,
+    lu_decomposition,
+    matrix_add,
     matrix_condition,
     matrix_multiply,
     matrix_norm,
+    matrix_power,
     matrix_rank,
+    matrix_subtract,
     mean,
     modular_power,
     multiply,
     normality_test,
     one_sample_t_test,
+    optimization_diagnostics,
+    paired_t_test,
     permutations,
     plot_convergence,
     polynomial_regression,
@@ -103,6 +124,7 @@ from numerawis.tools import (
     prime_factors,
     probability_mass_check,
     proof_evidence,
+    qr_decomposition,
     richardson_extrapolation,
     sample_distribution,
     skewness,
@@ -119,6 +141,7 @@ from numerawis.tools import (
     substitute,
     subtract,
     summary,
+    svd_decomposition,
     symbolic_apart,
     symbolic_cancel,
     symbolic_together,
@@ -128,6 +151,7 @@ from numerawis.tools import (
     triangle_area,
     verify_claim,
     verify_numerical_result,
+    verify_root,
     z_scores,
 )
 from numerawis.tools.algebraic import (
@@ -142,11 +166,13 @@ from numerawis.tools.algebraic import (
     continued_fraction as algebraic_continued_fraction,
 )
 from numerawis.tools.complex_analysis import (
+    analyticity_check,
     classify_singularity,
     complex_conjugate,
     complex_polar_form,
     complex_roots,
     complex_simplify,
+    contour_integral,
     find_singularities,
     horizontal_asymptotes,
     oblique_asymptotes,
@@ -230,6 +256,7 @@ from numerawis.tools.tensor import (
     tensor_dot,
     tensor_norm,
     tensor_product,
+    tensor_trace,
     tensor_transpose,
 )
 
@@ -2476,6 +2503,340 @@ class NumerawisServer:
                     "Returns a structured result with domain description, "
                     "restriction details, singularities, undefined points, "
                     "and simplified domain."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Linear Algebra (new operations)
+            # ------------------------------------------------------------------
+            (
+                "matrix_add",
+                matrix_add,
+                (
+                    "Add two matrices element-wise. "
+                    "Parameters: left (list[list[float]]) – first matrix; "
+                    "right (list[list[float]]) – second matrix. "
+                    "Returns the sum matrix."
+                ),
+            ),
+            (
+                "matrix_subtract",
+                matrix_subtract,
+                (
+                    "Subtract the second matrix from the first element-wise. "
+                    "Parameters: left (list[list[float]]) – first matrix; "
+                    "right (list[list[float]]) – second matrix. "
+                    "Returns the difference matrix."
+                ),
+            ),
+            (
+                "matrix_power",
+                matrix_power,
+                (
+                    "Raise a square matrix to an integer power. "
+                    "Parameters: matrix (list[list[float]]) – square matrix; "
+                    "exponent (int) – integer exponent. "
+                    "Returns the matrix power."
+                ),
+            ),
+            (
+                "lu_decomposition",
+                lu_decomposition,
+                (
+                    "Compute the LU decomposition of a square matrix. "
+                    "Parameters: matrix (list[list[float]]) – square matrix. "
+                    "Returns L, U matrices and pivot information."
+                ),
+            ),
+            (
+                "qr_decomposition",
+                qr_decomposition,
+                (
+                    "Compute the QR decomposition of a matrix. "
+                    "Parameters: matrix (list[list[float]]) – input matrix. "
+                    "Returns Q (orthogonal) and R (upper triangular) matrices."
+                ),
+            ),
+            (
+                "svd_decomposition",
+                svd_decomposition,
+                (
+                    "Compute the Singular Value Decomposition (SVD) of a matrix. "
+                    "Parameters: matrix (list[list[float]]) – input matrix. "
+                    "Returns U, S (singular values), and Vh matrices."
+                ),
+            ),
+            (
+                "cholesky_decomposition",
+                cholesky_decomposition,
+                (
+                    "Compute the Cholesky decomposition of a symmetric "
+                    "positive-definite matrix. "
+                    "Parameters: matrix (list[list[float]]) – symmetric "
+                    "positive-definite matrix. "
+                    "Returns the lower triangular Cholesky factor L such "
+                    "that A = L * L^T."
+                ),
+            ),
+            (
+                "is_positive_definite",
+                is_positive_definite,
+                (
+                    "Check if a matrix is positive definite. "
+                    "Parameters: matrix (list[list[float]]) – square matrix. "
+                    "Returns a boolean indicating positive definiteness."
+                ),
+            ),
+            (
+                "is_orthogonal",
+                is_orthogonal,
+                (
+                    "Check if a matrix is orthogonal (Q^T Q = I). "
+                    "Parameters: matrix (list[list[float]]) – square matrix. "
+                    "Returns a boolean indicating orthogonality."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Statistics (new operations)
+            # ------------------------------------------------------------------
+            (
+                "paired_t_test",
+                paired_t_test,
+                (
+                    "Perform a paired-sample t-test to determine if the mean "
+                    "difference between paired observations is significantly "
+                    "different from zero. "
+                    "Parameters: before (list[float]) – first set of "
+                    "observations; after (list[float]) – second set "
+                    "(same length). "
+                    "Returns t-statistic, p-value, degrees of freedom, "
+                    "mean difference, and significance flag."
+                ),
+            ),
+            (
+                "anova",
+                anova,
+                (
+                    "Perform one-way ANOVA to compare means across multiple "
+                    "groups. Tests whether the means of two or more independent "
+                    "groups are statistically equal. "
+                    "Parameters: groups (list[list[float]]) – list of "
+                    "groups, each a list of observations. "
+                    "Returns F-statistic, p-value, degrees of freedom, "
+                    "sums of squares, group means, and significance flag."
+                ),
+            ),
+            (
+                "chi_square_test",
+                chi_square_test,
+                (
+                    "Perform a chi-squared goodness-of-fit test. Tests "
+                    "whether observed frequencies differ from expected "
+                    "frequencies. If expected is not provided, tests for "
+                    "uniform distribution. "
+                    "Parameters: observed (list[float]) – observed frequencies; "
+                    "expected (list[float], optional) – expected frequencies. "
+                    "Returns chi-squared statistic, p-value, degrees of "
+                    "freedom, and residuals."
+                ),
+            ),
+            (
+                "correlation_test",
+                correlation_test,
+                (
+                    "Perform a correlation hypothesis test to check if the "
+                    "correlation between x and y is significantly different "
+                    "from zero. "
+                    "Parameters: x (list[float]) – first variable; "
+                    "y (list[float]) – second variable; "
+                    "method (str, optional) – 'pearson', 'spearman', or "
+                    "'kendall' (default: 'pearson'). "
+                    "Returns correlation coefficient, p-value, and "
+                    "significance flag."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Probability Distribution API
+            # ------------------------------------------------------------------
+            (
+                "distribution_pdf",
+                distribution_pdf,
+                (
+                    "Evaluate the probability density function (PDF) or "
+                    "probability mass function (PMF) of a named distribution "
+                    "at a given point. "
+                    "Parameters: distribution (str) – distribution name, e.g. "
+                    "'normal', 'uniform', 'exponential', 'beta', 'gamma', "
+                    "'chi_squared', 'student_t', 'f', 'geometric', "
+                    "'negative_binomial', 'lognormal', 'weibull'; "
+                    "x (float) – the point to evaluate; "
+                    "**parameters – distribution-specific parameters, e.g. "
+                    "loc, scale for normal. "
+                    "Returns the PDF/PMF value."
+                ),
+            ),
+            (
+                "distribution_cdf",
+                distribution_cdf,
+                (
+                    "Evaluate the cumulative distribution function (CDF) of a "
+                    "named distribution at a given point. "
+                    "Parameters: distribution (str) – distribution name; "
+                    "x (float) – the point; **parameters – distribution params. "
+                    "Returns the CDF value P(X <= x)."
+                ),
+            ),
+            (
+                "distribution_quantile",
+                distribution_quantile,
+                (
+                    "Evaluate the quantile function (inverse CDF / PPF) of a "
+                    "named distribution. "
+                    "Parameters: distribution (str) – distribution name; "
+                    "q (float) – probability in [0,1]; "
+                    "**parameters – distribution params. "
+                    "Returns the quantile value x such that P(X <= x) = q."
+                ),
+            ),
+            (
+                "distribution_mean",
+                distribution_mean,
+                (
+                    "Compute the mean (expected value) of a named distribution. "
+                    "Parameters: distribution (str) – distribution name; "
+                    "**parameters – distribution params. "
+                    "Returns the mean."
+                ),
+            ),
+            (
+                "distribution_variance",
+                distribution_variance,
+                (
+                    "Compute the variance of a named distribution. "
+                    "Parameters: distribution (str) – distribution name; "
+                    "**parameters – distribution params. "
+                    "Returns the variance."
+                ),
+            ),
+            (
+                "distribution_entropy",
+                distribution_entropy,
+                (
+                    "Compute the differential entropy of a named distribution. "
+                    "Parameters: distribution (str) – distribution name; "
+                    "**parameters – distribution params. "
+                    "Returns the entropy."
+                ),
+            ),
+            (
+                "distribution_sample",
+                distribution_sample,
+                (
+                    "Draw reproducible random samples from a named distribution. "
+                    "Parameters: distribution (str) – distribution name; "
+                    "size (int, optional) – number of samples (default 100); "
+                    "seed (int, optional) – random seed for reproducibility; "
+                    "**parameters – distribution params. "
+                    "Returns a list of sampled values."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Numerical Analysis (new operations)
+            # ------------------------------------------------------------------
+            (
+                "find_all_roots",
+                find_all_roots,
+                (
+                    "Find all roots of a scalar function in a bracketed interval. "
+                    "Scans for sign changes and refines each using Brent's method. "
+                    "Parameters: function – callable f(x) -> float; "
+                    "lower (float) – left endpoint; "
+                    "upper (float) – right endpoint; "
+                    "n_points (int, optional) – grid resolution (default 200); "
+                    "tolerance (float, optional) – root precision (default 1e-12). "
+                    "Returns a list of found roots with residuals."
+                ),
+            ),
+            (
+                "bracket_root",
+                bracket_root,
+                (
+                    "Find intervals that bracket sign changes (potential roots) "
+                    "of a scalar function over an interval. "
+                    "Parameters: function – callable f(x) -> float; "
+                    "lower (float) – left endpoint; "
+                    "upper (float) – right endpoint; "
+                    "n_points (int, optional) – grid resolution (default 100). "
+                    "Returns a list of brackets with function values."
+                ),
+            ),
+            (
+                "verify_root",
+                verify_root,
+                (
+                    "Verify a candidate root by evaluating residuals and "
+                    "derivative-based conditioning. "
+                    "Parameters: function – callable f(x) -> float; "
+                    "candidate_root (float) – the proposed root; "
+                    "tolerance (float, optional) – acceptable residual "
+                    "(default 1e-12). "
+                    "Returns residual, absolute residual, derivative, "
+                    "precision achieved, and whether it is a valid root."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Optimization (diagnostics)
+            # ------------------------------------------------------------------
+            (
+                "optimization_diagnostics",
+                optimization_diagnostics,
+                (
+                    "Extract and format diagnostics from an optimization result. "
+                    "Parameters: result (dict) – the result dict returned by "
+                    "any optimization tool. "
+                    "Returns convergence state, objective value, function "
+                    "evaluations, iterations, gradient norm, and status."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Complex Analysis (new operations)
+            # ------------------------------------------------------------------
+            (
+                "contour_integral",
+                contour_integral,
+                (
+                    "Compute a contour integral around a circular contour using "
+                    "the residue theorem. "
+                    "Parameters: expression (str) – the integrand; "
+                    "variable (str) – the complex variable; "
+                    "center (str, optional) – contour center (default '0'); "
+                    "radius (str, optional) – contour radius (default '1'). "
+                    "Returns the integral value, poles inside, and residues."
+                ),
+            ),
+            (
+                "analyticity_check",
+                analyticity_check,
+                (
+                    "Check whether a function is analytic (holomorphic) in a "
+                    "region by analyzing singularities and their classification. "
+                    "Parameters: expression (str) – the function; "
+                    "variable (str) – the complex variable; "
+                    "region (str, optional) – description of region. "
+                    "Returns whether the function is analytic, list of "
+                    "singularities, and their classification."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Tensor (new operations)
+            # ------------------------------------------------------------------
+            (
+                "tensor_trace",
+                tensor_trace,
+                (
+                    "Compute the trace (sum of diagonal elements) of a "
+                    "square matrix/tensor. "
+                    "Parameters: matrix (list[list[float]]) – square matrix. "
+                    "Returns the trace value and shape."
                 ),
             ),
         )

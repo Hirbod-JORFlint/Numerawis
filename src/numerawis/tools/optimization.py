@@ -696,6 +696,61 @@ class OptimizationTool:
 
         return points
 
+    def optimization_diagnostics(
+        self,
+        result: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Extract and format diagnostics from an optimization result.
+
+        Given a result dict from any optimization tool, this extracts
+        convergence state, iterations, function evaluations, gradient norm,
+        objective value, and termination reason.
+        """
+        res = result.get("result", result)
+
+        converged = res.get("success", res.get("converged", False))
+        objective_value = res.get("fun", res.get("objective_value", None))
+        nfev = res.get("nfev", res.get("evaluations", None))
+        niter = res.get("nit", res.get("iterations", None))
+        status = res.get("status", None)
+        message = res.get("message", "")
+        x = res.get("x", None)
+
+        grad = None
+        if isinstance(res.get("jac"), np.ndarray):
+            grad = float(np.linalg.norm(res["jac"]))
+        elif "gradient" in res:
+            grad = float(res["gradient"])
+
+        warnings_list: list[str] = []
+        if not converged:
+            warnings_list.append(
+                "The optimizer did not converge. Results may be unreliable."
+            )
+        if objective_value is not None and not np.isfinite(objective_value):
+            warnings_list.append(
+                "The objective value is non-finite."
+            )
+
+        return self._result(
+            result={
+                "converged": bool(converged),
+                "objective_value": float(objective_value) if objective_value is not None else None,
+                "function_evaluations": int(nfev) if nfev is not None else None,
+                "iterations": int(niter) if niter is not None else None,
+                "gradient_norm": grad,
+                "status": status,
+                "message": str(message),
+                "x": list(x) if x is not None else None,
+            },
+            method="optimization_diagnostics",
+            assumptions=[
+                "Diagnostics are extracted from the result dict as-is.",
+                "Non-convergence does not necessarily mean the result is wrong.",
+            ],
+            verification={"numerical": True},
+        )
+
     @staticmethod
     def _result(
         *,
@@ -758,8 +813,14 @@ def optimize(
     )
 
 
+def optimization_diagnostics(result: dict[str, Any]) -> dict[str, Any]:
+    """Extract and format diagnostics from an optimization result."""
+    return get_optimization_tool().optimization_diagnostics(result)
+
+
 __all__ = [
     "OptimizationTool",
     "get_optimization_tool",
+    "optimization_diagnostics",
     "optimize",
 ]
