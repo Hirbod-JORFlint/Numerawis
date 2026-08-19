@@ -143,6 +143,7 @@ from numerawis.tools import (
     svd_decomposition,
     symbolic_apart,
     symbolic_cancel,
+    symbolic_solve,
     symbolic_together,
     taylor_polynomial,
     trace,
@@ -853,6 +854,22 @@ class NumerawisServer:
                     "Parameters: expression (str) – the expression, e.g. "
                     "'x**2 + sin(x)'. "
                     "Returns the LaTeX string as a structured result."
+                ),
+            ),
+            (
+                "symbolic_solve",
+                symbolic_solve,
+                (
+                    "Solve a symbolic expression for a variable using SymPy's "
+                    "algebraic solver. The expression is treated as equal to "
+                    "zero (expression = 0). "
+                    "Parameters: expression (str) – the expression to solve, "
+                    "e.g. 'x**2 - 5*x + 6'; variable (str) – the variable "
+                    "to solve for, e.g. 'x'. "
+                    "Returns candidate solutions as a structured result. "
+                    "This differs from solve_equation in that it takes a pure "
+                    "expression (no '=' sign) and requires the variable to be "
+                    "specified."
                 ),
             ),
             # ------------------------------------------------------------------

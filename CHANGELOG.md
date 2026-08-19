@@ -1,3 +1,17 @@
+## Version 0.5.1 — Bug Fixes & Missing Registrations
+
+- Version bumped to 0.5.1
+
+### Bug fixes
+- **symbolic_solve** registered as MCP tool (was exported in `__init__.py` but never registered in app.py)
+- **mcp_monte_carlo_mean** added to `__all__` in `__init__.py` (was imported but missing from public exports)
+- Updated tool count assertion test from 212 to 213
+
+### Summary
+- 213 MCP tools total (was 212)
+
+---
+
 ## Version 0.5.0 — Phase 14 Dynamical Systems & Phase 16 Transforms
 
 - Version bumped to 0.5.0 in `pyproject.toml` and `__init__.py`

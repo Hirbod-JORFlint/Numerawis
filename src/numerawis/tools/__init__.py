@@ -541,6 +541,7 @@ __all__ = [
     "mcp_least_squares",
     "mcp_minimize_scalar",
     "mcp_monte_carlo_integral",
+    "mcp_monte_carlo_mean",
     "mcp_numerical_differentiate",
     "mcp_numerical_integrate",
     "mcp_optimize",
