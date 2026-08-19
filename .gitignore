@@ -17,6 +17,8 @@ build/
 *.zip
 .ai/
 opencode.json
+skills-lock.json
 .claude/
 .codex/
 .cursor/
+.devin/
