@@ -1,6 +1,8 @@
 ## Version 0.5.0 — Phase 14 Dynamical Systems & Phase 16 Transforms
 
-### New MCP tools (14 new tools, 212 total)
+- Version bumped to 0.5.0 in `pyproject.toml` and `__init__.py`
+
+### New MCP tools (20 new tools, 212 total)
 
 **Dynamical Systems (8 new)**
 - **find_equilibria** — find equilibrium points of autonomous ODE systems
@@ -183,57 +185,43 @@
 - All 32 analysis tool tests pass; previously timing-out expressions now
   complete within acceptable time.
 
-v 0.1.0
-initial release
+## Add high-level analysis tools
 
-## Expose existing mathematical functionality as MCP tools
+- Add a new tool module (`tools/analysis.py`) implementing the core
+  reasoning layer:
+  - `analyze_expression` – structured expression profile: classification,
+    degree, domain restrictions, zeros, singularities, derivative, series,
+    limits, and optional numerical characteristics.
+  - `analyze_matrix` – structured matrix profile: dimensions, rank,
+    determinant, trace, symmetry, invertibility, eigenvalues/eigenvectors,
+    characteristic polynomial, transpose, and numeric diagnostics
+    (condition number, Frobenius norm, definiteness).
+  - `analyze_function` – structured function profile: domain, parity,
+    derivatives, critical points, extrema classification, singularities,
+    asymptotes, limits, Taylor series, monotonicity intervals, and
+    numerical sampling.
+  - `analyze_distribution` – structured distribution profile supporting
+    normal, uniform, exponential, gamma, beta, chi_square, student_t,
+    lognormal, weibull, binomial, and poisson: density formula, moments,
+    entropy, and optional descriptive statistics plus moment comparison
+    for observed data.
+  - `analyze_dynamical_system` – equilibria, symbolic Jacobian, local
+    stability classification at each equilibrium, and optional numerical
+    trajectory integration.
+- Fix missing `SympyEngine.remove_series_order` method that previously
+  caused `taylor_polynomial` and series-based analysis to fail with an
+  `AttributeError`.
+- Fix `_integrate_system` to use the instance `ScipyEngine` (the method was
+  erroneously a classmethod) and to extract the final trajectory state from
+  the list-returned solution.
+- Register all five analysis tools with the MCP server with comprehensive
+  parameter descriptions.
+- Total MCP tools exposed: 133 + 5 = 138.
+- Add 32 unit tests for the analysis tools and extend the tool-module and
+  registration tests.
+- All 754 tests pass.
 
-- Fix missing `eigenvalues` module-level function in `linear_algebra.py` that
-  prevented the entire tools package from importing.
-- Add module-level wrapper functions for symbolic operations: `cancel_expression`,
-  `apart_expression`, `together_expression`, `compare_expressions`,
-  `expression_symbols`, `expression_to_latex`.
-- Add module-level wrapper functions for probability operations:
-  `binomial_probability`, `binomial_distribution`, `binomial_mean`,
-  `binomial_variance`, `expectation`, `discrete_variance`, `covariance`,
-  `conditional_probability`, `probability_mass_check`.
-- Add MCP-compatible wrappers for optimization tools that require callable
-  parameters: `minimize_scalar`, `global_optimize`, `least_squares`,
-  `grid_search`.
-- Register all new tools with the MCP server with comprehensive parameter
-  descriptions so LLMs understand the mathematical operations and their inputs.
-- Total MCP tools exposed: 54 â†’ 89.
-
-## v0.2.0
-
-- Add comprehensive behavioral tests for all newly exposed MCP tools (30 tests).
-- Add missing methods to SympyEngine: cancel, apart, together, symbols,
-  to_latex, matrix operations (determinant, inverse, eigenvalues, etc.),
-  coerce_symbol, coerce_value, binomial_pmf.
-- Fix SympyEngine.simplify to accept numeric inputs (int/float).
-- Add monte_carlo_mean MCP wrapper.
-- Total MCP tools: 90.
-- Total tests: 711 (all passing).
-
-## Fix verify_claim and tool descriptions
-
-- Fix `verify_claim` to auto-parse equation claims containing `=` (e.g.
-  `'x^2 + 2*x + 1 = (x + 1)^2'`) and derive symbolic difference expression,
-  free variables, and numerical verification function automatically.
-- Fix orchestrator to call correct verifier methods (`verify_identity`,
-  `verify_equality`, `verify_residual`) instead of non-existent
-  `verify`/`verify_claim`/`check` methods.
-- Fix `SymbolicVerifier._parse_expression` to use `.symbolic` attribute of
-  `ParsedExpression` (previously used non-existent `.expression` attribute).
-- Fix numerical callable to accept positional arguments from
-  `NumericalVerifier` and return numeric residual values instead of booleans.
-- Add default sampling bounds for numerical verification when no explicit
-  points are supplied.
-- Update MCP `verify_claim` description to document all parameters including
-  `domain`, `variables`, and auto-parsing behavior.
-- All 711 tests pass.
-
-## Phase 4 â€” Discrete and Advanced Mathematics
+## Phase 4 — Discrete and Advanced Mathematics
 
 - Add graph-theory tool module (`tools/graph_theory.py`) with BFS/Dijkstra
   shortest path, all-pairs shortest paths, Kruskal MST, Edmonds-Karp maximum
@@ -258,13 +246,31 @@ initial release
 - Add algebraic/exact-number tool module (`tools/algebraic.py`) with rational
   approximation, continued-fraction expansion, minimal polynomial
   computation, exact symbolic comparison, algebraic simplification, Euler's
-  totient function, and MÃ¶bius function.
+  totient function, and Möbius function.
 - Register all 43 new Phase 4 tools with the MCP server, each with
   comprehensive parameter descriptions so LLMs understand the mathematical
   operations and their inputs.
-- Total MCP tools exposed: 90 â†’ 133.
+- Total MCP tools exposed: 90 → 133.
 - Add registration tests for all new Phase 4 tool categories.
 - All 716 tests pass.
+
+## Fix verify_claim and tool descriptions
+
+- Fix `verify_claim` to auto-parse equation claims containing `=` (e.g.
+  `'x^2 + 2*x + 1 = (x + 1)^2'`) and derive symbolic difference expression,
+  free variables, and numerical verification function automatically.
+- Fix orchestrator to call correct verifier methods (`verify_identity`,
+  `verify_equality`, `verify_residual`) instead of non-existent
+  `verify`/`verify_claim`/`check` methods.
+- Fix `SymbolicVerifier._parse_expression` to use `.symbolic` attribute of
+  `ParsedExpression` (previously used non-existent `.expression` attribute).
+- Fix numerical callable to accept positional arguments from
+  `NumericalVerifier` and return numeric residual values instead of booleans.
+- Add default sampling bounds for numerical verification when no explicit
+  points are supplied.
+- Update MCP `verify_claim` description to document all parameters including
+  `domain`, `variables`, and auto-parsing behavior.
+- All 711 tests pass.
 
 ## Fix verify_claim integral/derivative support, edge cases, and counterexample tolerance
 
@@ -311,12 +317,12 @@ initial release
 
 - Add `_preprocess_mathematical_notation` helper in `tools/verification.py` to
   convert common LLM mathematical notation into SymPy-compatible syntax:
-  - `^` â†’ `**` for exponentiation
-  - `abs()` â†’ `Abs()` for absolute value
-  - `log()` â†’ `ln()` for SymPy natural logarithm
-  - `e` â†’ `E` (Euler's number) in mathematical exponent contexts (e.g.
+  - `^` → `**` for exponentiation
+  - `abs()` → `Abs()` for absolute value
+  - `log()` → `ln()` for SymPy natural logarithm
+  - `e` → `E` (Euler's number) in mathematical exponent contexts (e.g.
     `e^(i*pi)`)
-  - `i` â†’ `I` (imaginary unit) in contexts like `i*pi` and `pi*i`
+  - `i` → `I` (imaginary unit) in contexts like `i*pi` and `pi*i`
 - Add `_SYMPY_CONSTANTS` set and update `_collect_free_symbols` to exclude
   mathematical constants (`pi`, `E`, `I`, `GoldenRatio`, etc.) from free
   variables used during numerical verification. Previously these constants
@@ -330,38 +336,35 @@ initial release
   understand what notation is accepted.
 - All 711 tests pass.
 
-## Add high-level analysis tools
+## Version 0.2.0
 
-- Add a new tool module (`tools/analysis.py`) implementing the core
-  reasoning layer:
-  - `analyze_expression` – structured expression profile: classification,
-    degree, domain restrictions, zeros, singularities, derivative, series,
-    limits, and optional numerical characteristics.
-  - `analyze_matrix` – structured matrix profile: dimensions, rank,
-    determinant, trace, symmetry, invertibility, eigenvalues/eigenvectors,
-    characteristic polynomial, transpose, and numeric diagnostics
-    (condition number, Frobenius norm, definiteness).
-  - `analyze_function` – structured function profile: domain, parity,
-    derivatives, critical points, extrema classification, singularities,
-    asymptotes, limits, Taylor series, monotonicity intervals, and
-    numerical sampling.
-  - `analyze_distribution` – structured distribution profile supporting
-    normal, uniform, exponential, gamma, beta, chi_square, student_t,
-    lognormal, weibull, binomial, and poisson: density formula, moments,
-    entropy, and optional descriptive statistics plus moment comparison
-    for observed data.
-  - `analyze_dynamical_system` – equilibria, symbolic Jacobian, local
-    stability classification at each equilibrium, and optional numerical
-    trajectory integration.
-- Fix missing `SympyEngine.remove_series_order` method that previously
-  caused `taylor_polynomial` and series-based analysis to fail with an
-  `AttributeError`.
-- Fix `_integrate_system` to use the instance `ScipyEngine` (the method was
-  erroneously a classmethod) and to extract the final trajectory state from
-  the list-returned solution.
-- Register all five analysis tools with the MCP server with comprehensive
-  parameter descriptions.
-- Total MCP tools exposed: 133 + 5 = 138.
-- Add 32 unit tests for the analysis tools and extend the tool-module and
-  registration tests.
-- All 754 tests pass.
+- Add comprehensive behavioral tests for all newly exposed MCP tools (30 tests).
+- Add missing methods to SympyEngine: cancel, apart, together, symbols,
+  to_latex, matrix operations (determinant, inverse, eigenvalues, etc.),
+  coerce_symbol, coerce_value, binomial_pmf.
+- Fix SympyEngine.simplify to accept numeric inputs (int/float).
+- Add monte_carlo_mean MCP wrapper.
+- Total MCP tools: 90.
+- Total tests: 711 (all passing).
+
+## Expose existing mathematical functionality as MCP tools
+
+- Fix missing `eigenvalues` module-level function in `linear_algebra.py` that
+  prevented the entire tools package from importing.
+- Add module-level wrapper functions for symbolic operations: `cancel_expression`,
+  `apart_expression`, `together_expression`, `compare_expressions`,
+  `expression_symbols`, `expression_to_latex`.
+- Add module-level wrapper functions for probability operations:
+  `binomial_probability`, `binomial_distribution`, `binomial_mean`,
+  `binomial_variance`, `expectation`, `discrete_variance`, `covariance`,
+  `conditional_probability`, `probability_mass_check`.
+- Add MCP-compatible wrappers for optimization tools that require callable
+  parameters: `minimize_scalar`, `global_optimize`, `least_squares`,
+  `grid_search`.
+- Register all new tools with the MCP server with comprehensive parameter
+  descriptions so LLMs understand the mathematical operations and their inputs.
+- Total MCP tools exposed: 54 → 89.
+
+## Version 0.1.0 — Initial release
+
+- Initial release of the Numerawis mathematical MCP server.
