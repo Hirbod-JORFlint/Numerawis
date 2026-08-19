@@ -795,6 +795,173 @@ def compare_methods(
     )
 
 
+def find_all_roots(
+    expression: str,
+    variable: str,
+    lower: float,
+    upper: float,
+    *,
+    n_points: int = 200,
+    tolerance: float = 1e-12,
+) -> dict[str, Any]:
+    """Find all roots of a function in a bracketed interval.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'x**2 - 4'``.
+    variable:
+        Variable name.
+    lower:
+        Left endpoint of the search interval.
+    upper:
+        Right endpoint of the search interval.
+    n_points:
+        Grid resolution for sign-change scanning.
+    tolerance:
+        Root precision tolerance.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured result with all found roots and residuals.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.find_all_roots(
+        func,
+        lower,
+        upper,
+        n_points=n_points,
+        tolerance=tolerance,
+    )
+
+
+def bracket_root(
+    expression: str,
+    variable: str,
+    lower: float,
+    upper: float,
+    *,
+    n_points: int = 100,
+) -> dict[str, Any]:
+    """Find intervals that bracket sign changes (potential roots).
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'x**2 - 4'``.
+    variable:
+        Variable name.
+    lower:
+        Left endpoint of the search interval.
+    upper:
+        Right endpoint of the search interval.
+    n_points:
+        Grid resolution for scanning.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured result with bracket intervals and function values.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.bracket_root(
+        func,
+        lower,
+        upper,
+        n_points=n_points,
+    )
+
+
+def verify_root(
+    expression: str,
+    variable: str,
+    candidate_root: float,
+    *,
+    tolerance: float = 1e-12,
+) -> dict[str, Any]:
+    """Verify a candidate root by evaluating residuals and conditioning.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'x**2 - 4'``.
+    variable:
+        Variable name.
+    candidate_root:
+        The proposed root value to verify.
+    tolerance:
+        Acceptable residual threshold.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured result with residual, derivative, precision, and
+        verification status.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.verify_root(
+        func,
+        candidate_root,
+        tolerance=tolerance,
+    )
+
+
+def linear_program(
+    objective: list[float],
+    *,
+    inequality_matrix: list[list[float]] | None = None,
+    inequality_bounds: list[list[float]] | None = None,
+    equality_matrix: list[list[float]] | None = None,
+    equality_bounds: list[list[float]] | None = None,
+    bounds: list[list[float]] | None = None,
+) -> dict[str, Any]:
+    """Solve a linear programming problem (minimize c^T x).
+
+    Parameters
+    ----------
+    objective:
+        Coefficients of the linear objective function to minimize.
+    inequality_matrix:
+        Left-hand side matrix for inequality constraints (A_ub @ x <= b_ub).
+    inequality_bounds:
+        Right-hand side vector for inequality constraints.
+    equality_matrix:
+        Left-hand side matrix for equality constraints (A_eq @ x = b_eq).
+    equality_bounds:
+        Right-hand side vector for equality constraints.
+    bounds:
+        List of [lower, upper] bounds for each variable. Use None for
+        unbounded.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured result with optimal value, solution vector, status,
+        and solver diagnostics.
+    """
+    from numerawis.tools.optimization import OptimizationTool
+
+    tool = OptimizationTool()
+    return tool.linear_program(
+        objective,
+        inequality_matrix=inequality_matrix,
+        inequality_bounds=inequality_bounds,
+        equality_matrix=equality_matrix,
+        equality_bounds=equality_bounds,
+        bounds=bounds,
+    )
+
+
 def find_counterexample(
     predicate: str,
     variable: str,
@@ -839,14 +1006,17 @@ def find_counterexample(
 
 
 __all__ = [
+    "bracket_root",
     "compare_integration_methods",
     "compare_methods",
     "derivative_convergence",
+    "find_all_roots",
     "find_counterexample",
     "find_root",
     "global_optimize",
     "grid_search",
     "least_squares",
+    "linear_program",
     "minimize_scalar",
     "monte_carlo_integral",
     "monte_carlo_mean",
@@ -854,4 +1024,5 @@ __all__ = [
     "numerical_integrate",
     "optimize",
     "solve_ode",
+    "verify_root",
 ]

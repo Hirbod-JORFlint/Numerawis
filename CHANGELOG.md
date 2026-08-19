@@ -1,3 +1,34 @@
+## Version 0.5.0 — Phase 14 Dynamical Systems & Phase 16 Transforms
+
+### New MCP tools (14 new tools, 212 total)
+
+**Dynamical Systems (8 new)**
+- **find_equilibria** — find equilibrium points of autonomous ODE systems
+- **jacobian_at_equilibrium** — compute Jacobian matrix at an equilibrium point
+- **linearize_system** — linearize an ODE system around an equilibrium
+- **stability_of_equilibrium** — classify local stability via eigenvalue analysis
+- **nullclines** — compute nullclines of a 2D ODE system
+- **phase_portrait** — compute numerical trajectories for multiple initial conditions
+- **lyapunov_exponent** — estimate maximal Lyapunov exponent (chaos detection)
+- **bifurcation_analysis** — parameter-sweep bifurcation analysis with stability classification
+
+**Transforms (6 new)**
+- **fourier_transform** — continuous Fourier transform F(ω) = ∫ f(t) e^{-iωt} dt
+- **inverse_fourier_transform** — inverse Fourier transform
+- **laplace_transform** — unilateral Laplace transform F(s) = ∫₀^∞ f(t) e^{-st} dt
+- **inverse_laplace_transform** — inverse Laplace transform via Bromwich contour
+- **z_transform** — Z-transform of discrete-time sequences
+- **inverse_z_transform** — inverse Z-transform
+
+### Additional changes
+- Fixed broken MCP registrations for find_all_roots, bracket_root, verify_root (Callable params silently failed)
+- Added linear_program, convergence_analysis to MCP tool registry
+- Added non-parametric statistics: mann_whitney, wilcoxon, fisher_exact_test, cohens_d, durbin_watson
+- Added regression_diagnostics with full OLS diagnostics (coefficients, SEs, p-values, R², VIF, etc.)
+- Fixed stray duplicate import block in app.py
+- Cleaned up __all__ in tools/__init__.py (removed unimportable Tool class names)
+- All 886 tests pass
+
 ## Version 0.4.0 — Comprehensive correctness tests and bug fixes
 
 ### Correctness tests

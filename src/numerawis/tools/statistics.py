@@ -601,6 +601,315 @@ class StatisticsTool:
             verification={"numerical": True},
         )
 
+    # ------------------------------------------------------------------
+    # Non-parametric tests
+    # ------------------------------------------------------------------
+
+    def mann_whitney(
+        self,
+        first: Sequence[float],
+        second: Sequence[float],
+        *,
+        alternative: str = "two-sided",
+    ) -> dict[str, Any]:
+        """Perform a Mann-Whitney U test (non-parametric two-sample test).
+
+        Tests whether two independent samples come from the same distribution
+        without assuming normality.
+        """
+        import scipy.stats
+
+        a = np.asarray(list(first), dtype=float)
+        b = np.asarray(list(second), dtype=float)
+        if len(a) < 1 or len(b) < 1:
+            raise ModelValidationError(
+                "Both samples must be non-empty."
+            )
+        stat, p = scipy.stats.mannwhitneyu(
+            a, b, alternative=alternative
+        )
+        return self._result(
+            result={
+                "statistic": float(stat),
+                "p_value": float(p),
+                "n_first": len(a),
+                "n_second": len(b),
+                "alternative": alternative,
+                "significant_005": float(p) < 0.05,
+                "significant_001": float(p) < 0.01,
+            },
+            method="scipy.stats.mannwhitneyu",
+            assumptions=[
+                "Non-parametric test; does not assume normality.",
+                "Tests whether the two samples are drawn from the same distribution.",
+                f"Alternative hypothesis: {alternative}.",
+            ],
+            verification={"numerical": True},
+        )
+
+    def wilcoxon(
+        self,
+        first: Sequence[float],
+        second: Sequence[float],
+        *,
+        alternative: str = "two-sided",
+    ) -> dict[str, Any]:
+        """Perform a Wilcoxon signed-rank test (non-parametric paired test).
+
+        Tests whether the median difference between paired samples is zero,
+        without assuming normality of differences.
+        """
+        import scipy.stats
+
+        a = np.asarray(list(first), dtype=float)
+        b = np.asarray(list(second), dtype=float)
+        if len(a) != len(b):
+            raise ModelValidationError(
+                "Both samples must have equal length for paired test."
+            )
+        if len(a) < 1:
+            raise ModelValidationError(
+                "Samples must be non-empty."
+            )
+        stat, p = scipy.stats.wilcoxon(a, b, alternative=alternative)
+        return self._result(
+            result={
+                "statistic": float(stat),
+                "p_value": float(p),
+                "n_pairs": len(a),
+                "alternative": alternative,
+                "significant_005": float(p) < 0.05,
+                "significant_001": float(p) < 0.01,
+            },
+            method="scipy.stats.wilcoxon",
+            assumptions=[
+                "Non-parametric paired test; does not assume normality.",
+                "Tests whether the median of differences is zero.",
+                f"Alternative hypothesis: {alternative}.",
+            ],
+            verification={"numerical": True},
+        )
+
+    def fisher_exact_test(
+        self,
+        contingency_table: list[list[int]],
+    ) -> dict[str, Any]:
+        """Perform Fisher's exact test on a 2x2 contingency table.
+
+        Tests the null hypothesis of independence between rows and columns.
+        """
+        import scipy.stats
+
+        table = np.asarray(contingency_table, dtype=int)
+        if table.shape != (2, 2):
+            raise ModelValidationError(
+                "Fisher's exact test requires a 2x2 contingency table."
+            )
+        odds_ratio, p = scipy.stats.fisher_exact(table)
+        return self._result(
+            result={
+                "odds_ratio": float(odds_ratio),
+                "p_value": float(p),
+                "contingency_table": table.tolist(),
+                "significant_005": float(p) < 0.05,
+                "significant_001": float(p) < 0.01,
+            },
+            method="scipy.stats.fisher_exact",
+            assumptions=[
+                "Exact test for 2x2 contingency tables.",
+                "Tests independence of rows and columns.",
+            ],
+            verification={"numerical": True},
+        )
+
+    def cohens_d(
+        self,
+        first: Sequence[float],
+        second: Sequence[float],
+    ) -> dict[str, Any]:
+        """Compute Cohen's d effect size for two independent samples.
+
+        Measures the standardized difference between two group means.
+        """
+        a = np.asarray(list(first), dtype=float)
+        b = np.asarray(list(second), dtype=float)
+        if len(a) < 2 or len(b) < 2:
+            raise ModelValidationError(
+                "Both samples must have at least 2 observations."
+            )
+        n1, n2 = len(a), len(b)
+        var1, var2 = np.var(a, ddof=1), np.var(b, ddof=1)
+        pooled_std = np.sqrt(
+            ((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2)
+        )
+        if pooled_std == 0:
+            d = 0.0
+        else:
+            d = float((np.mean(a) - np.mean(b)) / pooled_std)
+        abs_d = abs(d)
+        if abs_d < 0.2:
+            magnitude = "negligible"
+        elif abs_d < 0.5:
+            magnitude = "small"
+        elif abs_d < 0.8:
+            magnitude = "medium"
+        else:
+            magnitude = "large"
+        return self._result(
+            result={
+                "cohens_d": d,
+                "magnitude": magnitude,
+                "mean_first": float(np.mean(a)),
+                "mean_second": float(np.mean(b)),
+                "pooled_std": float(pooled_std),
+                "n_first": n1,
+                "n_second": n2,
+            },
+            method="Cohen's d (pooled standard deviation)",
+            assumptions=[
+                "Effect size measure for difference between two group means.",
+                "Interpretation: |d|<0.2 negligible, <0.5 small, <0.8 medium, >=0.8 large.",
+            ],
+            verification={"numerical": True},
+        )
+
+    def durbin_watson(
+        self,
+        residuals: Sequence[float],
+    ) -> dict[str, Any]:
+        """Compute the Durbin-Watson statistic for autocorrelation.
+
+        Tests for first-order autocorrelation in regression residuals.
+        Statistic ranges from 0 to 4; values near 2 indicate no autocorrelation.
+        """
+        r = np.asarray(list(residuals), dtype=float)
+        if len(r) < 2:
+            raise ModelValidationError(
+                "Need at least 2 residuals for Durbin-Watson test."
+            )
+        diff = np.diff(r)
+        dw = float(np.sum(diff**2) / np.sum(r**2))
+        if dw < 1.5:
+            interpretation = "positive autocorrelation"
+        elif dw > 2.5:
+            interpretation = "negative autocorrelation"
+        else:
+            interpretation = "no significant autocorrelation"
+        return self._result(
+            result={
+                "durbin_watson": dw,
+                "interpretation": interpretation,
+                "n_residuals": len(r),
+            },
+            method="Durbin-Watson statistic",
+            assumptions=[
+                "Tests for first-order autocorrelation in residuals.",
+                "DW ≈ 2: no autocorrelation; DW < 1.5: positive; DW > 2.5: negative.",
+            ],
+            verification={"numerical": True},
+        )
+
+    def regression_diagnostics(
+        self,
+        x: Sequence[float] | Sequence[Sequence[float]],
+        y: Sequence[float],
+        *,
+        add_intercept: bool = True,
+    ) -> dict[str, Any]:
+        """Compute comprehensive regression diagnostics.
+
+        Returns coefficients, standard errors, confidence intervals, p-values,
+        R-squared, adjusted R-squared, residual diagnostics, and
+        multicollinearity indicators.
+        """
+        import statsmodels.api as sm
+
+        y_arr = np.asarray(list(y), dtype=float)
+        x_raw = list(x)
+        if len(x_raw) == 0:
+            raise ModelValidationError("x must not be empty.")
+        if isinstance(x_raw[0], (list, tuple, np.ndarray)):
+            X_arr = np.asarray(x_raw, dtype=float)
+        else:
+            X_arr = np.asarray(x_raw, dtype=float).reshape(-1, 1)
+
+        if add_intercept:
+            X = sm.add_constant(X_arr)
+        else:
+            X = X_arr
+
+        if len(y_arr) != X.shape[0]:
+            raise ModelValidationError(
+                "x and y must have the same number of observations."
+            )
+        if X.shape[0] <= X.shape[1]:
+            raise ModelValidationError(
+                "Need more observations than parameters for regression diagnostics."
+            )
+
+        model = sm.OLS(y_arr, X).fit()
+        n, k = X.shape
+
+        residuals = model.resid
+        fitted = model.fittedvalues
+
+        # Durbin-Watson
+        diff = np.diff(residuals)
+        dw = float(np.sum(diff**2) / np.sum(residuals**2))
+
+        # Condition number of design matrix
+        cond_num = float(np.linalg.cond(X))
+
+        # Variance inflation factors (simplified)
+        vifs = {}
+        if X.shape[1] > 2:
+            for j in range(1, X.shape[1]):
+                other = np.delete(X, j, axis=1)
+                if other.shape[1] > 0:
+                    r_sq_j = sm.OLS(X[:, j], sm.add_constant(other)).fit().rsquared
+                    vifs[f"var_{j}"] = (
+                        1.0 / (1.0 - r_sq_j) if r_sq_j < 1.0 else float("inf")
+                    )
+
+        return self._result(
+            result={
+                "coefficients": {
+                    f"coef_{i}": float(c) for i, c in enumerate(model.params)
+                },
+                "standard_errors": {
+                    f"se_{i}": float(s) for i, s in enumerate(model.bse)
+                },
+                "p_values": {
+                    f"p_{i}": float(p) for i, p in enumerate(model.pvalues)
+                },
+                "confidence_intervals": {
+                    f"coef_{i}": [float(ci[0]), float(ci[1])]
+                    for i, ci in enumerate(model.conf_int())
+                },
+                "r_squared": float(model.rsquared),
+                "adj_r_squared": float(model.rsquared_adj),
+                "f_statistic": float(model.fvalue),
+                "f_p_value": float(model.f_pvalue),
+                "aic": float(model.aic),
+                "bic": float(model.bic),
+                "durbin_watson": dw,
+                "condition_number": cond_num,
+                "vif": vifs if vifs else None,
+                "n_observations": n,
+                "n_parameters": k,
+                "residual_mean": float(np.mean(residuals)),
+                "residual_std": float(np.std(residuals, ddof=1)),
+            },
+            method="statsmodels.OLS",
+            assumptions=[
+                "Ordinary least squares regression diagnostics.",
+                "VIF > 10 suggests multicollinearity.",
+                "Durbin-Watson near 2 suggests no autocorrelation.",
+                "Condition number > 30 suggests ill-conditioning.",
+            ],
+            verification={"numerical": True},
+        )
+
     @staticmethod
     def _result(
         *,
@@ -948,28 +1257,92 @@ def correlation_test(
     return get_statistics_tool().correlation_test(x, y, method=method)
 
 
+def mann_whitney(
+    first: Sequence[float],
+    second: Sequence[float],
+    *,
+    alternative: str = "two-sided",
+) -> dict[str, Any]:
+    """Perform a Mann-Whitney U test (non-parametric two-sample test)."""
+    return get_statistics_tool().mann_whitney(
+        first, second, alternative=alternative
+    )
+
+
+def wilcoxon(
+    first: Sequence[float],
+    second: Sequence[float],
+    *,
+    alternative: str = "two-sided",
+) -> dict[str, Any]:
+    """Perform a Wilcoxon signed-rank test (non-parametric paired test)."""
+    return get_statistics_tool().wilcoxon(
+        first, second, alternative=alternative
+    )
+
+
+def fisher_exact_test(
+    contingency_table: list[list[int]],
+) -> dict[str, Any]:
+    """Perform Fisher's exact test on a 2x2 contingency table."""
+    return get_statistics_tool().fisher_exact_test(contingency_table)
+
+
+def cohens_d(
+    first: Sequence[float],
+    second: Sequence[float],
+) -> dict[str, Any]:
+    """Compute Cohen's d effect size for two independent samples."""
+    return get_statistics_tool().cohens_d(first, second)
+
+
+def durbin_watson(
+    residuals: Sequence[float],
+) -> dict[str, Any]:
+    """Compute the Durbin-Watson statistic for autocorrelation."""
+    return get_statistics_tool().durbin_watson(residuals)
+
+
+def regression_diagnostics(
+    x: Sequence[float] | Sequence[Sequence[float]],
+    y: Sequence[float],
+    *,
+    add_intercept: bool = True,
+) -> dict[str, Any]:
+    """Compute comprehensive regression diagnostics."""
+    return get_statistics_tool().regression_diagnostics(
+        x, y, add_intercept=add_intercept
+    )
+
+
 __all__ = [
     "StatisticsTool",
     "anova",
     "chi_square_test",
+    "cohens_d",
     "confidence_interval_mean",
     "correlation",
     "correlation_test",
+    "durbin_watson",
     "entropy",
+    "fisher_exact_test",
     "fit_distribution",
     "get_statistics_tool",
     "independent_t_test",
     "kurtosis",
     "linear_regression",
+    "mann_whitney",
     "mean",
     "normality_test",
     "one_sample_t_test",
     "paired_t_test",
     "polynomial_regression",
+    "regression_diagnostics",
     "skewness",
     "spearman_correlation",
     "standard_deviation",
     "summary",
     "variance",
+    "wilcoxon",
     "z_scores",
 ]

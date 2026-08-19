@@ -37,7 +37,6 @@ from numerawis.tools import (
     binomial_probability,
     binomial_variance,
     bootstrap_mean,
-    bracket_root,
     calculate,
     calculus_differentiate,
     calculus_integrate,
@@ -57,6 +56,7 @@ from numerawis.tools import (
     condition_number,
     confidence_interval_mean,
     conditional_probability,
+    convergence_analysis,
     correlation,
     correlation_test,
     covariance,
@@ -81,7 +81,6 @@ from numerawis.tools import (
     expression_to_latex,
     factor,
     factorial,
-    find_all_roots,
     fit_distribution,
     gcd,
     gradient,
@@ -151,8 +150,14 @@ from numerawis.tools import (
     triangle_area,
     verify_claim,
     verify_numerical_result,
-    verify_root,
     z_scores,
+    # New non-parametric statistics
+    cohens_d,
+    durbin_watson,
+    fisher_exact_test,
+    mann_whitney,
+    regression_diagnostics,
+    wilcoxon,
 )
 from numerawis.tools.algebraic import (
     algebraic_simplify,
@@ -195,49 +200,25 @@ from numerawis.tools.graph_theory import (
     topological_sort,
 )
 from numerawis.tools.mcp_wrappers import (
-    find_root as mcp_find_root,
-)
-from numerawis.tools.mcp_wrappers import (
-    global_optimize as mcp_global_optimize,
-)
-from numerawis.tools.mcp_wrappers import (
-    grid_search as mcp_grid_search,
-)
-from numerawis.tools.mcp_wrappers import (
-    least_squares as mcp_least_squares,
-)
-from numerawis.tools.mcp_wrappers import (
-    minimize_scalar as mcp_minimize_scalar,
-)
-from numerawis.tools.mcp_wrappers import (
-    monte_carlo_integral as mcp_monte_carlo_integral,
-)
-from numerawis.tools.mcp_wrappers import (
-    monte_carlo_mean as mcp_monte_carlo_mean,
-)
-from numerawis.tools.mcp_wrappers import (
-    numerical_differentiate as mcp_numerical_differentiate,
-)
-from numerawis.tools.mcp_wrappers import (
-    numerical_integrate as mcp_numerical_integrate,
-)
-from numerawis.tools.mcp_wrappers import (
-    optimize as mcp_optimize,
-)
-from numerawis.tools.mcp_wrappers import (
-    solve_ode as mcp_solve_ode,
-)
-from numerawis.tools.mcp_wrappers import (
+    bracket_root as mcp_bracket_root,
     compare_integration_methods as mcp_compare_integration_methods,
-)
-from numerawis.tools.mcp_wrappers import (
     compare_methods as mcp_compare_methods,
-)
-from numerawis.tools.mcp_wrappers import (
     derivative_convergence as mcp_derivative_convergence,
-)
-from numerawis.tools.mcp_wrappers import (
+    find_all_roots as mcp_find_all_roots,
     find_counterexample as mcp_find_counterexample,
+    find_root as mcp_find_root,
+    global_optimize as mcp_global_optimize,
+    grid_search as mcp_grid_search,
+    least_squares as mcp_least_squares,
+    linear_program as mcp_linear_program,
+    minimize_scalar as mcp_minimize_scalar,
+    monte_carlo_integral as mcp_monte_carlo_integral,
+    monte_carlo_mean as mcp_monte_carlo_mean,
+    numerical_differentiate as mcp_numerical_differentiate,
+    numerical_integrate as mcp_numerical_integrate,
+    optimize as mcp_optimize,
+    solve_ode as mcp_solve_ode,
+    verify_root as mcp_verify_root,
 )
 from numerawis.tools.sequences_series import (
     asymptotic_behavior,
@@ -258,6 +239,24 @@ from numerawis.tools.tensor import (
     tensor_product,
     tensor_trace,
     tensor_transpose,
+)
+from numerawis.tools.dynamical_systems import (
+    bifurcation_analysis,
+    find_equilibria,
+    jacobian_at_equilibrium,
+    linearize_system,
+    lyapunov_exponent,
+    nullclines,
+    phase_portrait,
+    stability_of_equilibrium,
+)
+from numerawis.tools.transforms import (
+    fourier_transform,
+    inverse_fourier_transform,
+    laplace_transform,
+    inverse_laplace_transform,
+    z_transform,
+    inverse_z_transform,
 )
 
 
@@ -2655,6 +2654,90 @@ class NumerawisServer:
                 ),
             ),
             # ------------------------------------------------------------------
+            # Non-parametric statistics
+            # ------------------------------------------------------------------
+            (
+                "mann_whitney",
+                mann_whitney,
+                (
+                    "Perform a Mann-Whitney U test to compare two independent "
+                    "samples without assuming normality. Tests whether the "
+                    "samples come from the same distribution. "
+                    "Parameters: first (list[float]) – first sample; "
+                    "second (list[float]) – second sample; "
+                    "alternative (str, optional) – 'two-sided', 'less', or "
+                    "'greater' (default: 'two-sided'). "
+                    "Returns U statistic, p-value, sample sizes, and "
+                    "significance flags."
+                ),
+            ),
+            (
+                "wilcoxon",
+                wilcoxon,
+                (
+                    "Perform a Wilcoxon signed-rank test to compare two "
+                    "paired samples without assuming normality. Tests whether "
+                    "the median difference is zero. "
+                    "Parameters: first (list[float]) – first sample; "
+                    "second (list[float]) – second sample (same length); "
+                    "alternative (str, optional) – 'two-sided', 'less', or "
+                    "'greater' (default: 'two-sided'). "
+                    "Returns test statistic, p-value, and significance flags."
+                ),
+            ),
+            (
+                "fisher_exact_test",
+                fisher_exact_test,
+                (
+                    "Perform Fisher's exact test on a 2x2 contingency table "
+                    "to test independence between rows and columns. "
+                    "Parameters: contingency_table (list[list[int]]) – a 2x2 "
+                    "table of counts, e.g. [[a, b], [c, d]]. "
+                    "Returns odds ratio, p-value, and significance flags."
+                ),
+            ),
+            (
+                "cohens_d",
+                cohens_d,
+                (
+                    "Compute Cohen's d effect size for two independent samples. "
+                    "Measures the standardized difference between two group "
+                    "means. "
+                    "Parameters: first (list[float]) – first sample; "
+                    "second (list[float]) – second sample. "
+                    "Returns Cohen's d value, magnitude interpretation "
+                    "(negligible/small/medium/large), means, and pooled std."
+                ),
+            ),
+            (
+                "durbin_watson",
+                durbin_watson,
+                (
+                    "Compute the Durbin-Watson statistic to test for "
+                    "first-order autocorrelation in regression residuals. "
+                    "Statistic ranges from 0 to 4; values near 2 indicate "
+                    "no autocorrelation. "
+                    "Parameters: residuals (list[float]) – regression "
+                    "residuals. "
+                    "Returns Durbin-Watson statistic and interpretation."
+                ),
+            ),
+            (
+                "regression_diagnostics",
+                regression_diagnostics,
+                (
+                    "Compute comprehensive regression diagnostics including "
+                    "coefficients, standard errors, p-values, confidence "
+                    "intervals, R-squared, adjusted R-squared, F-statistic, "
+                    "AIC, BIC, Durbin-Watson, condition number, and variance "
+                    "inflation factors. "
+                    "Parameters: x (list[float] or list[list[float]]) – "
+                    "independent variable(s); y (list[float]) – dependent "
+                    "variable; add_intercept (bool, optional, default True). "
+                    "Returns full diagnostic summary."
+                ),
+            ),
+            # ------------------------------------------------------------------
             # Probability Distribution API
             # ------------------------------------------------------------------
             (
@@ -2744,43 +2827,63 @@ class NumerawisServer:
             # ------------------------------------------------------------------
             (
                 "find_all_roots",
-                find_all_roots,
+                mcp_find_all_roots,
                 (
-                    "Find all roots of a scalar function in a bracketed interval. "
-                    "Scans for sign changes and refines each using Brent's method. "
-                    "Parameters: function – callable f(x) -> float; "
+                    "Find all roots of a function in a bracketed interval by "
+                    "scanning for sign changes and refining with Brent's method. "
+                    "Parameters: expression (str) – function expression, e.g. "
+                    "'x**2 - 4'; variable (str) – variable name; "
                     "lower (float) – left endpoint; "
                     "upper (float) – right endpoint; "
-                    "n_points (int, optional) – grid resolution (default 200); "
-                    "tolerance (float, optional) – root precision (default 1e-12). "
+                    "n_points (int, optional, default 200) – grid resolution; "
+                    "tolerance (float, optional, default 1e-12) – root precision. "
                     "Returns a list of found roots with residuals."
                 ),
             ),
             (
                 "bracket_root",
-                bracket_root,
+                mcp_bracket_root,
                 (
                     "Find intervals that bracket sign changes (potential roots) "
-                    "of a scalar function over an interval. "
-                    "Parameters: function – callable f(x) -> float; "
+                    "of a function over an interval. Useful for initializing "
+                    "root-finding algorithms. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – variable name; "
                     "lower (float) – left endpoint; "
                     "upper (float) – right endpoint; "
-                    "n_points (int, optional) – grid resolution (default 100). "
+                    "n_points (int, optional, default 100) – grid resolution. "
                     "Returns a list of brackets with function values."
                 ),
             ),
             (
                 "verify_root",
-                verify_root,
+                mcp_verify_root,
                 (
-                    "Verify a candidate root by evaluating residuals and "
-                    "derivative-based conditioning. "
-                    "Parameters: function – callable f(x) -> float; "
+                    "Verify a candidate root by evaluating residuals, absolute "
+                    "and relative residuals, derivative-based conditioning, and "
+                    "precision. Reports whether the candidate is a valid root. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – variable name; "
                     "candidate_root (float) – the proposed root; "
-                    "tolerance (float, optional) – acceptable residual "
-                    "(default 1e-12). "
-                    "Returns residual, absolute residual, derivative, "
-                    "precision achieved, and whether it is a valid root."
+                    "tolerance (float, optional, default 1e-12) – acceptable "
+                    "residual threshold. "
+                    "Returns residual, derivative, precision, and verification "
+                    "status."
+                ),
+            ),
+            (
+                "convergence_analysis",
+                convergence_analysis,
+                (
+                    "Analyze convergence behavior from a sequence of mesh "
+                    "resolutions and corresponding errors. Estimates the "
+                    "observed order of convergence. "
+                    "Parameters: resolutions (list[float]) – mesh sizes or "
+                    "step sizes; errors (list[float]) – corresponding errors; "
+                    "expected_order (int, optional) – expected convergence "
+                    "order for comparison. "
+                    "Returns observed convergence order, fitted rate, and "
+                    "diagnostics."
                 ),
             ),
             # ------------------------------------------------------------------
@@ -2837,6 +2940,225 @@ class NumerawisServer:
                     "square matrix/tensor. "
                     "Parameters: matrix (list[list[float]]) – square matrix. "
                     "Returns the trace value and shape."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Optimization (linear programming)
+            # ------------------------------------------------------------------
+            (
+                "linear_program",
+                mcp_linear_program,
+                (
+                    "Solve a linear programming problem: minimize c^T x "
+                    "subject to linear inequality and equality constraints "
+                    "and variable bounds. "
+                    "Parameters: objective (list[float]) – coefficients of "
+                    "the linear objective to minimize; "
+                    "inequality_matrix (list[list[float]], optional) – left-hand "
+                    "side of inequality constraints A_ub @ x <= b_ub; "
+                    "inequality_bounds (list[list[float]], optional) – right-hand "
+                    "side b_ub; "
+                    "equality_matrix (list[list[float]], optional) – left-hand "
+                    "side of equality constraints A_eq @ x = b_eq; "
+                    "equality_bounds (list[list[float]], optional) – right-hand "
+                    "side b_eq; "
+                    "bounds (list[list[float]], optional) – [lower, upper] for "
+                    "each variable. "
+                    "Returns the optimal value, solution vector, status, and "
+                    "solver diagnostics."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Dynamical Systems
+            # ------------------------------------------------------------------
+            (
+                "find_equilibria",
+                find_equilibria,
+                (
+                    "Find equilibrium points of an autonomous ODE system "
+                    "dx/dt = f(x) by solving f(x) = 0 symbolically. "
+                    "Parameters: equations (list[str]) – right-hand side "
+                    "expressions f_i, one per state variable; "
+                    "variables (list[str]) – state variable names. "
+                    "Returns all equilibria found as dictionaries of "
+                    "variable values."
+                ),
+            ),
+            (
+                "jacobian_at_equilibrium",
+                jacobian_at_equilibrium,
+                (
+                    "Compute the Jacobian matrix of partial derivatives at "
+                    "a specific equilibrium point of an ODE system. "
+                    "Parameters: equations (list[str]) – RHS expressions; "
+                    "variables (list[str]) – variable names; "
+                    "equilibrium (dict[str,float|str]) – the equilibrium "
+                    "point, e.g. {'x': 0, 'y': 0}. "
+                    "Returns the symbolic and evaluated Jacobian, and "
+                    "eigenvalues."
+                ),
+            ),
+            (
+                "linearize_system",
+                linearize_system,
+                (
+                    "Linearize an autonomous ODE system around an "
+                    "equilibrium point. Returns the Jacobian, eigenvalues, "
+                    "linearized equations, and local stability classification. "
+                    "Parameters: equations (list[str]) – RHS expressions; "
+                    "variables (list[str]) – variable names; "
+                    "equilibrium (dict[str,float|str]) – the equilibrium. "
+                    "Returns linearized system and stability verdict."
+                ),
+            ),
+            (
+                "stability_of_equilibrium",
+                stability_of_equilibrium,
+                (
+                    "Determine the local stability of an equilibrium point "
+                    "by classifying the eigenvalues of the Jacobian. "
+                    "Parameters: equations (list[str]) – RHS expressions; "
+                    "variables (list[str]) – variable names; "
+                    "equilibrium (dict[str,float|str]) – the equilibrium. "
+                    "Returns stability classification (asymptotically stable, "
+                    "unstable, or inconclusive) with eigenvalue details."
+                ),
+            ),
+            (
+                "nullclines",
+                nullclines,
+                (
+                    "Compute nullclines of an autonomous ODE system. "
+                    "Nullclines are the sets where dx_i/dt = 0 for each "
+                    "variable. Their intersections are equilibria. "
+                    "Parameters: equations (list[str]) – RHS expressions; "
+                    "variables (list[str]) – variable names. "
+                    "Returns nullcline conditions and solutions."
+                ),
+            ),
+            (
+                "phase_portrait",
+                phase_portrait,
+                (
+                    "Compute numerical trajectories for multiple initial "
+                    "conditions to visualize the phase portrait. "
+                    "Parameters: equations (list[str]) – RHS expressions; "
+                    "variables (list[str]) – variable names; "
+                    "initial_states (list[list[float]]) – list of initial "
+                    "state vectors; t_span (list[float]) – [t_start, t_end]; "
+                    "method (str, optional, default 'RK45') – integrator; "
+                    "t_eval (list[float], optional) – output times. "
+                    "Returns trajectory data for each initial condition."
+                ),
+            ),
+            (
+                "lyapunov_exponent",
+                lyapunov_exponent,
+                (
+                    "Estimate the maximal Lyapunov exponent of an ODE "
+                    "system using discrete re-normalization. Positive → "
+                    "chaotic/unstable; negative → stable; zero → marginal. "
+                    "Parameters: equations (list[str]) – RHS expressions; "
+                    "variables (list[str]) – variable names; "
+                    "initial_state (list[float]) – starting point; "
+                    "t_span (list[float], optional) – integration time; "
+                    "dt (float, optional, default 0.01) – time step; "
+                    "n_steps (int, optional, default 10000) – iterations. "
+                    "Returns the maximal Lyapunov exponent and interpretation."
+                ),
+            ),
+            (
+                "bifurcation_analysis",
+                bifurcation_analysis,
+                (
+                    "Perform a parameter-sweep bifurcation analysis of an "
+                    "ODE system. Sweeps a parameter over a range, finds "
+                    "equilibria at each value, classifies stability, and "
+                    "reports bifurcation points where stability changes. "
+                    "Parameters: equations (list[str]) – RHS expressions; "
+                    "variables (list[str]) – variable names; "
+                    "parameter (str) – parameter name to vary; "
+                    "parameter_range (list[float]) – [min, max]; "
+                    "n_points (int, optional, default 200) – sweep resolution. "
+                    "Returns equilibria trace, bifurcation points, and "
+                    "stability classification."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Transforms
+            # ------------------------------------------------------------------
+            (
+                "fourier_transform",
+                fourier_transform,
+                (
+                    "Compute the continuous Fourier transform of a function. "
+                    "F(ω) = ∫ f(t) e^{-iωt} dt. "
+                    "Parameters: expression (str) – function f(t); "
+                    "variable (str) – time variable t; "
+                    "frequency (str, optional, default 'w') – frequency "
+                    "variable. "
+                    "Returns the Fourier transform expression."
+                ),
+            ),
+            (
+                "inverse_fourier_transform",
+                inverse_fourier_transform,
+                (
+                    "Compute the inverse Fourier transform. "
+                    "f(t) = (1/2π) ∫ F(ω) e^{iωt} dω. "
+                    "Parameters: expression (str) – F(ω); "
+                    "frequency (str) – frequency variable; "
+                    "variable (str, optional, default 't') – time variable. "
+                    "Returns the inverse transform expression."
+                ),
+            ),
+            (
+                "laplace_transform",
+                laplace_transform,
+                (
+                    "Compute the unilateral Laplace transform. "
+                    "F(s) = ∫_0^∞ f(t) e^{-st} dt. "
+                    "Parameters: expression (str) – function f(t); "
+                    "variable (str) – time variable t; "
+                    "s_variable (str, optional, default 's') – Laplace "
+                    "variable. "
+                    "Returns the Laplace transform expression."
+                ),
+            ),
+            (
+                "inverse_laplace_transform",
+                inverse_laplace_transform,
+                (
+                    "Compute the inverse Laplace transform via Bromwich "
+                    "contour integration. "
+                    "Parameters: expression (str) – F(s); "
+                    "s_variable (str) – Laplace variable; "
+                    "variable (str, optional, default 't') – time variable. "
+                    "Returns the inverse transform expression."
+                ),
+            ),
+            (
+                "z_transform",
+                z_transform,
+                (
+                    "Compute the Z-transform of a discrete-time sequence. "
+                    "F(z) = Σ_{n=0}^{∞} f(n) z^{-n}. "
+                    "Parameters: expression (str) – sequence f(n); "
+                    "variable (str) – discrete variable n; "
+                    "z_variable (str, optional, default 'z') – Z variable. "
+                    "Returns the Z-transform expression."
+                ),
+            ),
+            (
+                "inverse_z_transform",
+                inverse_z_transform,
+                (
+                    "Compute the inverse Z-transform. "
+                    "Parameters: expression (str) – F(z); "
+                    "z_variable (str) – Z variable; "
+                    "variable (str, optional, default 'n') – discrete "
+                    "variable. "
+                    "Returns the inverse transform expression."
                 ),
             ),
         )
