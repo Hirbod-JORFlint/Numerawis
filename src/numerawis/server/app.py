@@ -223,6 +223,7 @@ from numerawis.tools.mcp_wrappers import (
 )
 from numerawis.tools.sequences_series import (
     asymptotic_behavior,
+    compare_growth_rates,
     recurrence_generate,
     recurrence_solve,
     sequence_convergence,
@@ -2149,6 +2150,19 @@ class NumerawisServer:
                     "Parameters: expression (str) – closed-form expression; "
                     "variable (str) – the variable going to infinity. "
                     "Returns leading term and growth rate classification."
+                ),
+            ),
+            (
+                "compare_growth_rates",
+                compare_growth_rates,
+                (
+                    "Compare the asymptotic growth rates of multiple expressions "
+                    "using limit comparisons as the variable approaches infinity. "
+                    "Parameters: expressions (list[str]) – list of closed-form "
+                    "expressions to compare, e.g. ['log(n)', 'n', 'n**2', '2**n']; "
+                    "variable (str) – the variable going to infinity, e.g. 'n'. "
+                    "Returns ordering (slowest to fastest), pairwise comparisons "
+                    "with limit values, and growth class classification for each expression."
                 ),
             ),
             # ------------------------------------------------------------------

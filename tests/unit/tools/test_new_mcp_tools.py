@@ -373,11 +373,11 @@ class TestMcpToolRegistration:
                 f"Tool {tool['name']} description too short"
             )
 
-    def test_total_tool_count_is_217(self) -> None:
+    def test_total_tool_count_is_218(self) -> None:
         from numerawis.server.app import get_server
 
         server = get_server()
-        assert server.health()["tool_count"] == 217
+        assert server.health()["tool_count"] == 218
 
     def test_all_graph_theory_tools_registered(self) -> None:
         names = self._get_tool_names()
@@ -407,6 +407,7 @@ class TestMcpToolRegistration:
             "recurrence_solve",
             "recurrence_generate",
             "asymptotic_behavior",
+            "compare_growth_rates",
         ]:
             assert tool in names, f"{tool} not registered"
 

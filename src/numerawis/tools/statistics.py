@@ -910,6 +910,125 @@ class StatisticsTool:
             verification={"numerical": True},
         )
 
+    def logistic_regression(
+        self,
+        x: Sequence[float] | Sequence[Sequence[float]],
+        y: Sequence[float],
+        *,
+        add_intercept: bool = True,
+    ) -> dict[str, Any]:
+        """Fit a logistic regression model for binary classification.
+
+        Parameters
+        ----------
+        x:
+            Predictor(s). A 1-D list for simple regression, or a 2-D list
+            of columns for multiple regression.
+        y:
+            Binary response variable (0/1, same length as x).
+        add_intercept:
+            Whether to include an intercept term (default True).
+
+        Returns
+        -------
+        dict with coefficients, odds ratios, standard errors, p-values,
+        pseudo R-squared, accuracy, and classification metrics.
+        """
+        import statsmodels.api as sm
+
+        y_arr = np.asarray(list(y), dtype=float)
+        x_raw = list(x)
+        if len(x_raw) == 0:
+            raise ModelValidationError("x must not be empty.")
+        if isinstance(x_raw[0], (list, tuple, np.ndarray)):
+            X_arr = np.asarray(x_raw, dtype=float)
+        else:
+            X_arr = np.asarray(x_raw, dtype=float).reshape(-1, 1)
+
+        if add_intercept:
+            X = sm.add_constant(X_arr)
+        else:
+            X = X_arr
+
+        if len(y_arr) != X.shape[0]:
+            raise ModelValidationError(
+                "x and y must have the same number of observations."
+            )
+        if X.shape[0] <= X.shape[1]:
+            raise ModelValidationError(
+                "Need more observations than parameters for logistic regression."
+            )
+
+        unique_y = np.unique(y_arr)
+        if not np.all(np.isin(unique_y, [0.0, 1.0])):
+            raise ModelValidationError(
+                "y must contain only binary values (0 and 1)."
+            )
+
+        model = sm.Logit(y_arr, X).fit(disp=0)
+        n, k = X.shape
+
+        predicted_probs = model.predict(X)
+        predicted_labels = (predicted_probs >= 0.5).astype(float)
+        accuracy = float(np.mean(predicted_labels == y_arr))
+
+        # Confusion matrix components
+        tp = float(np.sum((predicted_labels == 1) & (y_arr == 1)))
+        tn = float(np.sum((predicted_labels == 0) & (y_arr == 0)))
+        fp = float(np.sum((predicted_labels == 1) & (y_arr == 0)))
+        fn = float(np.sum((predicted_labels == 0) & (y_arr == 1)))
+        sensitivity = tp / (tp + fn) if (tp + fn) > 0 else None
+        specificity = tn / (tn + fp) if (tn + fp) > 0 else None
+
+        # McFadden's pseudo R-squared
+        ll_model = float(model.llf)
+        ll_null = float(model.llnull) if hasattr(model, 'llnull') else None
+        pseudo_r2 = 1.0 - ll_model / ll_null if ll_null is not None and ll_null != 0 else None
+
+        return self._result(
+            result={
+                "coefficients": {
+                    f"coef_{i}": float(c) for i, c in enumerate(model.params)
+                },
+                "standard_errors": {
+                    f"se_{i}": float(s) for i, s in enumerate(model.bse)
+                },
+                "p_values": {
+                    f"p_{i}": float(p) for i, p in enumerate(model.pvalues)
+                },
+                "confidence_intervals": {
+                    f"coef_{i}": [float(ci[0]), float(ci[1])]
+                    for i, ci in enumerate(model.conf_int())
+                },
+                "odds_ratios": {
+                    f"or_{i}": float(np.exp(c)) for i, c in enumerate(model.params)
+                },
+                "pseudo_r_squared": pseudo_r2,
+                "log_likelihood": ll_model,
+                "aic": float(model.aic),
+                "bic": float(model.bic),
+                "accuracy": accuracy,
+                "confusion_matrix": {
+                    "true_positive": tp,
+                    "true_negative": tn,
+                    "false_positive": fp,
+                    "false_negative": fn,
+                },
+                "sensitivity": sensitivity,
+                "specificity": specificity,
+                "n_observations": n,
+                "n_parameters": k,
+            },
+            method="statsmodels.Logit",
+            assumptions=[
+                "Binary logistic regression (binary outcome: 0 or 1).",
+                "Logit link function maps linear predictor to probability.",
+                "Maximum likelihood estimation.",
+                "Pseudo R-squared is McFadden's; not directly comparable to OLS R-squared.",
+            ],
+            verification={"numerical": True},
+        )
+
     @staticmethod
     def _result(
         *,
@@ -1315,11 +1434,152 @@ def regression_diagnostics(
     )
 
 
+def logistic_regression(
+    x: Sequence[float] | Sequence[Sequence[float]],
+    y: Sequence[float],
+    *,
+    add_intercept: bool = True,
+) -> dict[str, Any]:
+    """Fit a logistic regression model for binary classification.
+
+    Parameters
+    ----------
+    x:
+        Predictor(s). A 1-D list for simple regression, or a 2-D list
+        of columns for multiple regression.
+    y:
+        Binary response variable (0/1, same length as x).
+    add_intercept:
+        Whether to include an intercept term (default True).
+
+    Returns
+    -------
+    dict with coefficients, odds ratios, standard errors, p-values,
+    pseudo R-squared, accuracy, and classification metrics.
+    """
+    return get_statistics_tool().logistic_regression(
+        x, y, add_intercept=add_intercept,
+    )
+
+
+def compare_distributions(
+    values: list[float],
+    *,
+    distributions: list[str] | None = None,
+) -> dict[str, Any]:
+    """Fit and compare candidate probability distributions to observed data.
+
+    Fits each candidate distribution via maximum likelihood and ranks them
+    by AIC, BIC, and log-likelihood. Reports the best distribution per
+    criterion without declaring a single 'winner' without context.
+
+    Parameters
+    ----------
+    values:
+        Observed data points.
+    distributions:
+        Candidate distribution names (default: ``['norm', 'expon', 'gamma',
+        'lognorm', 'beta', 'uniform', 'weibull_min', 'cauchy', 'laplace',
+        'rayleigh']``).
+
+    Returns
+    -------
+    dict with ``fits`` (per-distribution stats), ``ranking_aic``,
+    ``ranking_bic``, ``best_by_aic``, ``best_by_bic``, and ``n_observations``.
+    """
+    import scipy.stats as st
+
+    if distributions is None:
+        distributions = [
+            "norm", "expon", "gamma", "lognorm", "beta",
+            "uniform", "weibull_min", "cauchy", "laplace", "rayleigh",
+        ]
+
+    data = np.array(values, dtype=float)
+    n = len(data)
+
+    results: list[dict[str, Any]] = []
+    for dist_name in distributions:
+        try:
+            dist = getattr(st, dist_name)
+            params = dist.fit(data)
+            loglik = float(np.sum(dist.logpdf(data, *params)))
+            k = len(params)
+            aic = 2 * k - 2 * loglik
+            bic = k * np.log(n) - 2 * loglik
+
+            # Kolmogorov-Smirnov goodness-of-fit
+            ks_stat, ks_p = st.kstest(data, dist_name, args=params)
+
+            results.append({
+                "distribution": dist_name,
+                "parameters": {f"param_{i}": float(p) for i, p in enumerate(params)},
+                "log_likelihood": loglik,
+                "aic": float(aic),
+                "bic": float(bic),
+                "n_parameters": k,
+                "ks_statistic": float(ks_stat),
+                "ks_p_value": float(ks_p),
+                "status": "success",
+            })
+        except Exception as exc:
+            results.append({
+                "distribution": dist_name,
+                "status": "failed",
+                "error": str(exc),
+            })
+
+    successful = [r for r in results if r["status"] == "success"]
+
+    # Rankings (lower AIC/BIC is better; higher log-likelihood is better)
+    ranking_aic = sorted(
+        [r["distribution"] for r in successful],
+        key=lambda d: next(r["aic"] for r in successful if r["distribution"] == d),
+    )
+    ranking_bic = sorted(
+        [r["distribution"] for r in successful],
+        key=lambda d: next(r["bic"] for r in successful if r["distribution"] == d),
+    )
+    ranking_ll = sorted(
+        [r["distribution"] for r in successful],
+        key=lambda d: next(r["log_likelihood"] for r in successful if r["distribution"] == d),
+        reverse=True,
+    )
+
+    best_aic = ranking_aic[0] if ranking_aic else None
+    best_bic = ranking_bic[0] if ranking_bic else None
+
+    return {
+        "status": "success",
+        "result": {
+            "fits": results,
+            "ranking_aic": ranking_aic,
+            "ranking_bic": ranking_bic,
+            "ranking_log_likelihood": ranking_ll,
+            "best_by_aic": best_aic,
+            "best_by_bic": best_bic,
+            "n_observations": n,
+        },
+        "method": "scipy.stats.fit (MLE) + KS test",
+        "precision": "floating_point",
+        "assumptions": [
+            "Each candidate distribution is fitted by maximum likelihood.",
+            "AIC and BIC are used to rank distributions (lower is better).",
+            "KS test assesses goodness-of-fit (higher p-value is better).",
+            "Different criteria may select different 'best' distributions.",
+            "Goodness-of-fit should be validated visually and statistically.",
+        ],
+        "warnings": [],
+        "verification": {},
+    }
+
+
 __all__ = [
     "StatisticsTool",
     "anova",
     "chi_square_test",
     "cohens_d",
+    "compare_distributions",
     "confidence_interval_mean",
     "correlation",
     "correlation_test",
@@ -1331,6 +1591,7 @@ __all__ = [
     "independent_t_test",
     "kurtosis",
     "linear_regression",
+    "logistic_regression",
     "mann_whitney",
     "mean",
     "normality_test",

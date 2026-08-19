@@ -460,6 +460,126 @@ class SequencesSeriesTool:
             precision="exact",
         )
 
+    def compare_growth_rates(
+        self,
+        expressions: list[str],
+        variable: str,
+    ) -> dict[str, Any]:
+        """Compare the asymptotic growth rates of multiple expressions.
+
+        Uses limit comparisons (f/g as variable -> oo) to establish a
+        mathematically justified ordering from slowest to fastest growing.
+
+        Parameters
+        ----------
+        expressions: list of closed-form expressions as strings, e.g.
+            ``['log(n)', 'n', 'n**2', '2**n']``.
+        variable: the variable going to infinity.
+
+        Returns
+        -------
+        dict with ``ordering`` (sorted slowest to fastest),
+        ``comparisons`` (pairwise limit results), and ``classification``
+        (each expression's growth class).
+        """
+        if len(expressions) < 2:
+            raise ModelValidationError(
+                "Need at least 2 expressions to compare."
+            )
+
+        sym = self._symbol(variable)
+        parsed: list[tuple[str, sp.Basic]] = []
+        for expr in expressions:
+            sym_expr = self._parse(expr)
+            parsed.append((expr, sym_expr))
+
+        # Standard growth classes ordered slowest to fastest
+        growth_classes = [
+            ("O(1)", sp.S.One),
+            ("O(log n)", sp.log(sym)),
+            ("O(sqrt(n))", sp.sqrt(sym)),
+            ("O(n)", sym),
+            ("O(n log n)", sym * sp.log(sym)),
+            ("O(n^2)", sym**2),
+            ("O(n^3)", sym**3),
+            ("O(2^n)", 2**sym),
+            ("O(n!)", sp.factorial(sym)),
+        ]
+
+        # Classify each expression
+        classifications: list[dict[str, Any]] = []
+        for expr_str, sym_expr in parsed:
+            growth_class = None
+            # Try to get leading term, but fall back to full expression for non-polynomials
+            try:
+                leading_term = str(sp.LT(sym_expr, sym))
+            except Exception:
+                leading_term = str(sym_expr)
+            for name, ref in growth_classes:
+                try:
+                    lim = sp.limit(sym_expr / ref, sym, sp.oo)
+                    if lim.is_finite and lim != 0:
+                        growth_class = name
+                        break
+                except Exception:
+                    continue
+            classifications.append({
+                "expression": expr_str,
+                "leading_term": leading_term,
+                "growth_class": growth_class,
+            })
+
+        # Pairwise comparisons
+        comparisons: list[dict[str, Any]] = []
+        n = len(parsed)
+        for i in range(n):
+            for j in range(i + 1, n):
+                expr_i, sym_i = parsed[i]
+                expr_j, sym_j = parsed[j]
+                try:
+                    ratio = sp.simplify(sym_i / sym_j)
+                    lim = sp.limit(ratio, sym, sp.oo)
+                    if lim == 0:
+                        relation = f"{expr_i} = o({expr_j})"
+                    elif lim == sp.oo:
+                        relation = f"{expr_j} = o({expr_i})"
+                    elif lim.is_finite and lim != 0:
+                        relation = f"{expr_i} ~ c * {expr_j}"
+                    else:
+                        relation = "incomparable"
+                    comparisons.append({
+                        "left": expr_i,
+                        "right": expr_j,
+                        "limit": str(lim),
+                        "relation": relation,
+                    })
+                except Exception as exc:
+                    comparisons.append({
+                        "left": expr_i,
+                        "right": expr_j,
+                        "limit": None,
+                        "relation": "error",
+                        "error": str(exc),
+                    })
+
+        # Build ordering: sort by assigned growth class index
+        class_index = {name: idx for idx, (name, _) in enumerate(growth_classes)}
+        indexed = list(range(n))
+        indexed.sort(key=lambda k: class_index.get(
+            classifications[k]["growth_class"] or "", 999
+        ))
+        ordering = [parsed[k][0] for k in indexed]
+
+        return self._result(
+            result={
+                "ordering": ordering,
+                "comparisons": comparisons,
+                "classification": classifications,
+            },
+            method="pairwise_limit_comparison",
+            precision="exact",
+        )
+
     # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
@@ -613,9 +733,20 @@ def asymptotic_behavior(
     )
 
 
+def compare_growth_rates(
+    expressions: list[str],
+    variable: str,
+) -> dict[str, Any]:
+    """Compare the asymptotic growth rates of multiple expressions."""
+    return get_sequences_series_tool().compare_growth_rates(
+        expressions, variable,
+    )
+
+
 __all__ = [
     "SequencesSeriesTool",
     "asymptotic_behavior",
+    "compare_growth_rates",
     "get_sequences_series_tool",
     "recurrence_generate",
     "recurrence_solve",

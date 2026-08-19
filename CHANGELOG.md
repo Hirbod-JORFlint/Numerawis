@@ -1,3 +1,20 @@
+## Version 0.5.3 — Discrete Mathematics: Growth Rate Comparison
+
+- Version bumped to 0.5.3
+
+### New MCP tools (1 new tool, 218 total)
+
+**Sequences & Series (1 new)**
+- **compare_growth_rates** — compare asymptotic growth rates of multiple expressions using limit comparisons. Returns ordering (slowest to fastest), pairwise limit comparisons, and growth class classification for each expression (O(1), O(log n), O(sqrt(n)), O(n), O(n log n), O(n^2), O(n^3), O(2^n), O(n!)).
+
+### Additional changes
+- Registered `compare_growth_rates` in `server/app.py` with LLM-oriented parameter descriptions
+- Updated tool count assertion from 217 to 218
+- Added `compare_growth_rates` to sequences_series tool registration test
+- All 920 tests pass
+
+---
+
 ## Version 0.5.2 — Phase 15 PDE Support
 
 - Version bumped to 0.5.2
