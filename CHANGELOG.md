@@ -1,3 +1,26 @@
+## Version 0.5.2 — Phase 15 PDE Support
+
+- Version bumped to 0.5.2
+
+### New MCP tools (4 new tools, 217 total)
+
+**PDE Solver (4 new)**
+- **solve_heat_equation** — 1D heat equation solver with FTCS explicit and Crank-Nicolson methods, Fourier number stability analysis, and convergence diagnostics
+- **solve_wave_equation** — 1D wave equation solver with central difference (Verlet) method, CFL number analysis
+- **solve_laplace_equation** — 2D Laplace equation solver with Jacobi, Gauss-Seidel, and SOR methods, convergence history
+- **solve_poisson_equation** — 2D Poisson equation solver with Jacobi, Gauss-Seidel, and SOR methods, arbitrary source term support
+
+### Additional changes
+- Dirichlet and Neumann boundary condition support for all PDE solvers
+- Stability analysis (Fourier number, CFL) with warnings for unstable configurations
+- Convergence diagnostics (iteration count, residual L2 norm, convergence history)
+- Fixed infinite recursion bug in heat convergence check
+- Added 33 PDE unit tests (all passing)
+- Updated tool count assertion from 213 to 217
+- All 920 tests pass
+
+---
+
 ## Version 0.5.1 — Bug Fixes & Missing Registrations
 
 - Version bumped to 0.5.1

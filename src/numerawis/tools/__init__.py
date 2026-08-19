@@ -302,6 +302,14 @@ from numerawis.tools.transforms import (
     z_transform,
     inverse_z_transform,
 )
+from numerawis.tools.pde import (
+    PDETool,
+    get_pde_tool,
+    solve_heat_equation,
+    solve_laplace_equation,
+    solve_poisson_equation,
+    solve_wave_equation,
+)
 from numerawis.tools.verification import (
     VerificationTool,
     get_verification_tool,
@@ -566,4 +574,11 @@ __all__ = [
     "inverse_z_transform",
     "laplace_transform",
     "z_transform",
+    # PDE
+    "PDETool",
+    "get_pde_tool",
+    "solve_heat_equation",
+    "solve_laplace_equation",
+    "solve_poisson_equation",
+    "solve_wave_equation",
 ]

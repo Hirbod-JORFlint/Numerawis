@@ -259,6 +259,12 @@ from numerawis.tools.transforms import (
     z_transform,
     inverse_z_transform,
 )
+from numerawis.tools.pde import (
+    solve_heat_equation,
+    solve_laplace_equation,
+    solve_poisson_equation,
+    solve_wave_equation,
+)
 
 
 class NumerawisServer:
@@ -3176,6 +3182,95 @@ class NumerawisServer:
                     "variable (str, optional, default 'n') – discrete "
                     "variable. "
                     "Returns the inverse transform expression."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # PDE Solvers
+            # ------------------------------------------------------------------
+            (
+                "solve_heat_equation",
+                solve_heat_equation,
+                (
+                    "Solve the 1D heat equation u_t = α u_xx on [0, length] "
+                    "using finite-difference methods. "
+                    "Parameters: length (float) – domain length L; "
+                    "alpha (float) – thermal diffusivity α > 0; "
+                    "nx (int) – number of spatial grid points (≥ 3); "
+                    "t_end (float) – final time T > 0; "
+                    "dt (float, optional) – time step (auto if None); "
+                    "initial_condition (str, optional, default 'sin(pi*x/L)') "
+                    "– initial temperature expression (vars: x, L); "
+                    "left_boundary (dict, optional) – {type: 'dirichlet'|"
+                    "'neumann', value: float, gradient: float}; "
+                    "right_boundary (dict, optional) – same format; "
+                    "n_save (int, optional, default 100) – snapshots; "
+                    "method (str, optional, default 'explicit') – "
+                    "'explicit' (FTCS) or 'crank_nicolson'. "
+                    "Returns solution snapshots, grid, CFL/Fourier number, "
+                    "and convergence diagnostics."
+                ),
+            ),
+            (
+                "solve_wave_equation",
+                solve_wave_equation,
+                (
+                    "Solve the 1D wave equation u_tt = c² u_xx on "
+                    "[0, length] using central finite differences. "
+                    "Parameters: length (float) – domain length L; "
+                    "wave_speed (float) – wave speed c > 0; "
+                    "nx (int) – number of spatial grid points (≥ 3); "
+                    "t_end (float) – final time T > 0; "
+                    "dt (float, optional) – time step (auto for CFL ≤ 1); "
+                    "initial_displacement (str, optional, default "
+                    "'sin(pi*x/L)') – u(x,0) expression (vars: x, L); "
+                    "initial_velocity (str, optional, default '0') – "
+                    "u_t(x,0) expression; "
+                    "left_boundary (dict, optional) – boundary condition; "
+                    "right_boundary (dict, optional) – boundary condition; "
+                    "n_save (int, optional, default 100) – snapshots. "
+                    "Returns solution snapshots, grid, and CFL number."
+                ),
+            ),
+            (
+                "solve_laplace_equation",
+                solve_laplace_equation,
+                (
+                    "Solve the 2D Laplace equation ∇²u = 0 on a "
+                    "rectangular domain using iterative relaxation. "
+                    "Parameters: nx (int) – x grid points (≥ 3); "
+                    "ny (int) – y grid points (≥ 3); "
+                    "length_x (float, optional, default 1.0) – domain x-length; "
+                    "length_y (float, optional, default 1.0) – domain y-length; "
+                    "max_iterations (int, optional, default 10000) – solver limit; "
+                    "tolerance (float, optional, default 1e-6) – convergence tol; "
+                    "method (str, optional, default 'jacobi') – 'jacobi', "
+                    "'gauss_seidel', or 'sor'; "
+                    "boundary_left/right/bottom/top (dict, optional) – "
+                    "boundary conditions {type, value, gradient}; "
+                    "initial_guess (str, optional) – initial guess expression. "
+                    "Returns solution grid, convergence history, and residual."
+                ),
+            ),
+            (
+                "solve_poisson_equation",
+                solve_poisson_equation,
+                (
+                    "Solve the 2D Poisson equation ∇²u = f(x,y) on a "
+                    "rectangular domain using iterative relaxation. "
+                    "Parameters: nx (int) – x grid points (≥ 3); "
+                    "ny (int) – y grid points (≥ 3); "
+                    "source_function (str, optional, default '0') – f(x,y) "
+                    "expression (vars: x, y, Lx, Ly); "
+                    "length_x (float, optional, default 1.0) – domain x-length; "
+                    "length_y (float, optional, default 1.0) – domain y-length; "
+                    "max_iterations (int, optional, default 10000) – solver limit; "
+                    "tolerance (float, optional, default 1e-6) – convergence tol; "
+                    "method (str, optional, default 'jacobi') – 'jacobi', "
+                    "'gauss_seidel', or 'sor'; "
+                    "boundary_left/right/bottom/top (dict, optional) – "
+                    "boundary conditions; "
+                    "initial_guess (str, optional) – initial guess expression. "
+                    "Returns solution grid, source grid, convergence, and residual."
                 ),
             ),
         )

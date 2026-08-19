@@ -373,11 +373,11 @@ class TestMcpToolRegistration:
                 f"Tool {tool['name']} description too short"
             )
 
-    def test_total_tool_count_is_213(self) -> None:
+    def test_total_tool_count_is_217(self) -> None:
         from numerawis.server.app import get_server
 
         server = get_server()
-        assert server.health()["tool_count"] == 213
+        assert server.health()["tool_count"] == 217
 
     def test_all_graph_theory_tools_registered(self) -> None:
         names = self._get_tool_names()
@@ -460,5 +460,15 @@ class TestMcpToolRegistration:
             "analyze_function",
             "analyze_distribution",
             "analyze_dynamical_system",
+        ]:
+            assert tool in names, f"{tool} not registered"
+
+    def test_all_pde_tools_registered(self) -> None:
+        names = self._get_tool_names()
+        for tool in [
+            "solve_heat_equation",
+            "solve_wave_equation",
+            "solve_laplace_equation",
+            "solve_poisson_equation",
         ]:
             assert tool in names, f"{tool} not registered"
