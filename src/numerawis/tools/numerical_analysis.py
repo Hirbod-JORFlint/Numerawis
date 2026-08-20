@@ -2087,17 +2087,64 @@ def verify_root(
     )
 
 
+def derivative_convergence(
+    function: ScalarFunction,
+    x: float,
+    *,
+    exact_derivative: float | None = None,
+    steps: Sequence[float] | None = None,
+    method: str = "central",
+) -> dict[str, Any]:
+    """Study finite-difference convergence as the step decreases."""
+    return get_numerical_analysis_tool().derivative_convergence(
+        function,
+        x,
+        exact_derivative=exact_derivative,
+        steps=steps,
+        method=method,
+    )
+
+
+def compare_integration_methods(
+    function: ScalarFunction,
+    lower: float,
+    upper: float,
+    *,
+    intervals: Sequence[int] = (16, 32, 64, 128),
+    tolerance: float = 1e-10,
+) -> dict[str, Any]:
+    """Compare composite trapezoidal results with adaptive quadrature."""
+    return get_numerical_analysis_tool().compare_integration_methods(
+        function,
+        lower,
+        upper,
+        intervals=intervals,
+        tolerance=tolerance,
+    )
+
+
+def residual(
+    function: ScalarFunction,
+    x: float,
+) -> dict[str, Any]:
+    """Evaluate a scalar function and report its residual."""
+    return get_numerical_analysis_tool().residual(function, x)
+
+
 __all__ = [
     "NumericalAnalysisTools",
     "bracket_root",
+    "compare_integration_methods",
     "condition_number",
     "convergence_analysis",
+    "derivative_convergence",
     "differentiate",
     "find_all_roots",
     "find_root",
     "get_numerical_analysis_tool",
     "integrate",
     "interpolate",
+    "residual",
     "richardson_extrapolation",
     "stability_analysis",
     "verify_root",

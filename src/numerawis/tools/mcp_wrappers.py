@@ -1005,11 +1005,378 @@ def find_counterexample(
     )
 
 
+def numerical_residual(
+    expression: str,
+    variable: str,
+    candidate_root: float,
+) -> dict[str, Any]:
+    """Evaluate a scalar function at a candidate root and report the residual.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'x**2 - 4'``.
+    variable:
+        Variable name.
+    candidate_root:
+        The proposed root value.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured result with residual, absolute residual, and
+        verification status.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.residual(func, candidate_root)
+
+
+def numerical_derivative_convergence(
+    expression: str,
+    variable: str,
+    point: float,
+    *,
+    exact_derivative: float | None = None,
+    step_sizes: list[float] | None = None,
+    order: int = 1,
+) -> dict[str, Any]:
+    """Analyze convergence of numerical derivative approximations.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'sin(x)'``.
+    variable:
+        Differentiation variable.
+    point:
+        Evaluation point.
+    exact_derivative:
+        Optional known exact derivative for error computation.
+    step_sizes:
+        Optional list of step sizes to test.
+    order:
+        Derivative order.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured result with convergence analysis, observed order,
+        extrapolated value, and error estimates.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.derivative_convergence(
+        func,
+        point,
+        exact_derivative=exact_derivative,
+        step_sizes=step_sizes,
+        order=order,
+    )
+
+
+def numerical_compare_integration_methods(
+    expression: str,
+    variable: str,
+    lower: float,
+    upper: float,
+) -> dict[str, Any]:
+    """Compare multiple numerical integration methods on the same integrand.
+
+    Parameters
+    ----------
+    expression:
+        Integrand expression, e.g. ``'x**2'``.
+    variable:
+        Integration variable.
+    lower:
+        Lower bound.
+    upper:
+        Upper bound.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured results from each method with comparison and
+        discrepancy analysis.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.compare_integration_methods(func, lower, upper)
+
+
+def simulate_ode_euler(
+    expression: str,
+    independent_variable: str,
+    dependent_variable: str,
+    t_span: list[float],
+    initial_state: list[float],
+    dt: float,
+) -> dict[str, Any]:
+    """Simulate an ODE using the forward Euler method.
+
+    Parameters
+    ----------
+    expression:
+        Right-hand side expression, e.g. ``'-y'`` for dy/dt = -y.
+    independent_variable:
+        Independent variable name, typically ``'t'``.
+    dependent_variable:
+        Dependent variable name, e.g. ``'y'``.
+    t_span:
+        Integration interval ``[t_start, t_end]``.
+    initial_state:
+        Initial state vector ``[y0]``.
+    dt:
+        Time step for the Euler method.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured ODE solution result.
+    """
+    from numerawis.tools.simulation import SimulationTool
+
+    n_states = len(initial_state)
+    ode_func = _expression_to_ode_callable(
+        expression,
+        dependent_variable,
+        independent_variable,
+        n_states=n_states,
+    )
+    tool = SimulationTool()
+    return tool.simulate_ode_euler(
+        ode_func,
+        t_span[0],
+        initial_state[0],
+        t_span[1],
+        max(1, int((t_span[1] - t_span[0]) / dt)),
+    )
+
+
+def simulate_ode_rk4(
+    expression: str,
+    independent_variable: str,
+    dependent_variable: str,
+    t_span: list[float],
+    initial_state: list[float],
+    dt: float,
+) -> dict[str, Any]:
+    """Simulate an ODE using the classical 4th-order Runge-Kutta method.
+
+    Parameters
+    ----------
+    expression:
+        Right-hand side expression, e.g. ``'-y'`` for dy/dt = -y.
+    independent_variable:
+        Independent variable name, typically ``'t'``.
+    dependent_variable:
+        Dependent variable name, e.g. ``'y'``.
+    t_span:
+        Integration interval ``[t_start, t_end]``.
+    initial_state:
+        Initial state vector ``[y0]``.
+    dt:
+        Time step for the RK4 method.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured ODE solution result.
+    """
+    from numerawis.tools.simulation import SimulationTool
+
+    n_states = len(initial_state)
+    ode_func = _expression_to_ode_callable(
+        expression,
+        dependent_variable,
+        independent_variable,
+        n_states=n_states,
+    )
+    tool = SimulationTool()
+    return tool.simulate_ode_rk4(
+        ode_func,
+        t_span[0],
+        initial_state[0],
+        t_span[1],
+        max(1, int((t_span[1] - t_span[0]) / dt)),
+    )
+
+
+def simulation_compare_ode_methods(
+    expression: str,
+    independent_variable: str,
+    dependent_variable: str,
+    t_span: list[float],
+    initial_state: list[float],
+    dt: float,
+) -> dict[str, Any]:
+    """Compare Euler, RK4, and scipy integrators on the same ODE problem.
+
+    Parameters
+    ----------
+    expression:
+        Right-hand side expression, e.g. ``'-y'`` for dy/dt = -y.
+    independent_variable:
+        Independent variable name, typically ``'t'``.
+    dependent_variable:
+        Dependent variable name, e.g. ``'y'``.
+    t_span:
+        Integration interval ``[t_start, t_end]``.
+    initial_state:
+        Initial state vector ``[y0]``.
+    dt:
+        Time step for fixed-step methods.
+
+    Returns
+    -------
+    dict[str, Any]
+        Comparison results including solutions and discrepancy analysis.
+    """
+    from numerawis.tools.simulation import SimulationTool
+
+    n_states = len(initial_state)
+    ode_func = _expression_to_ode_callable(
+        expression,
+        dependent_variable,
+        independent_variable,
+        n_states=n_states,
+    )
+    tool = SimulationTool()
+    return tool.compare_ode_methods(
+        ode_func,
+        t_span[0],
+        initial_state[0],
+        t_span[1],
+        max(1, int((t_span[1] - t_span[0]) / dt)),
+    )
+
+
+def estimate_probability(
+    expression: str,
+    variable: str,
+    samples: int,
+    *,
+    lower_bound: float = -10.0,
+    upper_bound: float = 10.0,
+    seed: int | None = 0,
+    confidence: float = 0.95,
+) -> dict[str, Any]:
+    """Estimate the probability that a predicate holds over a domain.
+
+    Parameters
+    ----------
+    expression:
+        Expression that should be non-negative when true,
+        e.g. ``'x**2 - 4'`` is true when the expression is >= 0.
+    variable:
+        Variable name.
+    samples:
+        Number of Monte Carlo samples.
+    lower_bound:
+        Domain lower bound.
+    upper_bound:
+        Domain upper bound.
+    seed:
+        Optional random seed for reproducibility.
+    confidence:
+        Confidence level for the interval.
+
+    Returns
+    -------
+    dict[str, Any]
+        Estimated probability, standard error, and confidence interval.
+    """
+    from numerawis.tools.simulation import SimulationTool
+
+    func = _expression_to_callable(expression, variable)
+
+    def _event(rng: Any) -> bool:
+        x = lower_bound + rng.random() * (upper_bound - lower_bound)
+        return float(func(x)) >= 0
+
+    tool = SimulationTool()
+    return tool.estimate_probability(
+        _event,
+        samples,
+        seed=seed,
+        confidence=confidence,
+    )
+
+
+def angle(
+    vector_a: list[float],
+    vector_b: list[float],
+    *,
+    unit: str = "radians",
+) -> dict[str, Any]:
+    """Compute the angle between two vectors (MCP-compatible)."""
+    from numerawis.tools.geometry import get_geometry_tool
+    return get_geometry_tool().angle(vector_a, vector_b, unit=unit)
+
+
+def vector(
+    point_a: list[float],
+    point_b: list[float],
+) -> dict[str, Any]:
+    """Compute the vector from point_a to point_b (MCP-compatible)."""
+    from numerawis.tools.geometry import get_geometry_tool
+    return get_geometry_tool().vector(point_a, point_b)
+
+
+def norm(
+    vector: list[float],
+    *,
+    order: float = 2.0,
+) -> dict[str, Any]:
+    """Compute the norm (magnitude) of a vector (MCP-compatible)."""
+    from numerawis.tools.geometry import get_geometry_tool
+    return get_geometry_tool().norm(vector, order=order)
+
+
+def median(values: list[float]) -> dict[str, Any]:
+    """Compute the median of a dataset (MCP-compatible)."""
+    from numerawis.tools.statistics import get_statistics_tool
+    return get_statistics_tool().median(values)
+
+
+def mode(values: list[float]) -> dict[str, Any]:
+    """Compute the mode(s) of a dataset (MCP-compatible)."""
+    from numerawis.tools.statistics import get_statistics_tool
+    return get_statistics_tool().mode(values)
+
+
+def percentile(values: list[float], percentile: float) -> dict[str, Any]:
+    """Compute a specific percentile of a dataset (MCP-compatible)."""
+    from numerawis.tools.statistics import get_statistics_tool
+    return get_statistics_tool().percentile(values, percentile)
+
+
+def quantile(values: list[float], probability: float) -> dict[str, Any]:
+    """Compute a quantile of a dataset (MCP-compatible)."""
+    from numerawis.tools.statistics import get_statistics_tool
+    return get_statistics_tool().quantile(values, probability)
+
+
+def normalize(expression: str) -> dict[str, Any]:
+    """Normalize a logical expression (MCP-compatible, accepts str only)."""
+    from numerawis.tools.logic import get_logic_tool
+    return get_logic_tool().normalize(expression)
+
+
 __all__ = [
+    "angle",
     "bracket_root",
     "compare_integration_methods",
     "compare_methods",
     "derivative_convergence",
+    "estimate_probability",
     "find_all_roots",
     "find_counterexample",
     "find_root",
@@ -1017,12 +1384,25 @@ __all__ = [
     "grid_search",
     "least_squares",
     "linear_program",
+    "median",
     "minimize_scalar",
+    "mode",
+    "norm",
+    "normalize",
     "monte_carlo_integral",
     "monte_carlo_mean",
+    "numerical_compare_integration_methods",
+    "numerical_derivative_convergence",
     "numerical_differentiate",
     "numerical_integrate",
+    "numerical_residual",
     "optimize",
+    "percentile",
+    "quantile",
+    "simulate_ode_euler",
+    "simulate_ode_rk4",
+    "simulation_compare_ode_methods",
     "solve_ode",
+    "vector",
     "verify_root",
 ]

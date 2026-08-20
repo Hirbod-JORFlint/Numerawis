@@ -1343,6 +1343,99 @@ def check_sat(
     )
 
 
+def evaluate(
+    expression: str | LogicalExpression,
+    assignment: dict[str, bool],
+) -> dict[str, Any]:
+    """Evaluate a logical expression under an assignment."""
+    return get_logic_tool().evaluate(
+        expression,
+        assignment,
+    )
+
+
+def find_model(
+    expression: str | LogicalExpression,
+) -> dict[str, Any]:
+    """Find one satisfying Boolean model."""
+    return get_logic_tool().find_model(
+        expression,
+    )
+
+
+def truth_table(
+    expression: str | LogicalExpression,
+) -> dict[str, Any]:
+    """Generate the complete truth table for a formula."""
+    return get_logic_tool().truth_table(
+        expression,
+    )
+
+
+def is_tautology(
+    expression: str | LogicalExpression,
+) -> dict[str, Any]:
+    """Determine whether a formula is true under every assignment."""
+    return get_logic_tool().is_tautology(
+        expression,
+    )
+
+
+def is_contradiction(
+    expression: str | LogicalExpression,
+) -> dict[str, Any]:
+    """Determine whether a formula is false under every assignment."""
+    return get_logic_tool().is_contradiction(
+        expression,
+    )
+
+
+def equivalent(
+    left: str | LogicalExpression,
+    right: str | LogicalExpression,
+) -> dict[str, Any]:
+    """Determine whether two formulas are logically equivalent."""
+    return get_logic_tool().equivalent(
+        left,
+        right,
+    )
+
+
+def entails(
+    premises: list[str | LogicalExpression] | tuple[
+        str | LogicalExpression,
+        ...,
+    ],
+    conclusion: str | LogicalExpression,
+) -> dict[str, Any]:
+    """Determine whether premises logically entail a conclusion."""
+    return get_logic_tool().entails(
+        premises,
+        conclusion,
+    )
+
+
+def satisfiable_with(
+    constraints: list[str | LogicalExpression] | tuple[
+        str | LogicalExpression,
+        ...,
+    ],
+) -> dict[str, Any]:
+    """Find an assignment satisfying every supplied constraint."""
+    return get_logic_tool().satisfiable_with(
+        constraints,
+    )
+
+
+def normalize(
+    expression: str | LogicalExpression,
+) -> dict[str, Any]:
+    """Parse and return a canonical parenthesized representation."""
+    return get_logic_tool().normalize(
+        expression,
+    )
+
+
 __all__ = [
     "LogicError",
     "LogicOperator",
@@ -1350,5 +1443,14 @@ __all__ = [
     "LogicalExpression",
     "LogicTool",
     "check_sat",
+    "entails",
+    "equivalent",
+    "evaluate",
+    "find_model",
     "get_logic_tool",
+    "is_contradiction",
+    "is_tautology",
+    "normalize",
+    "satisfiable_with",
+    "truth_table",
 ]

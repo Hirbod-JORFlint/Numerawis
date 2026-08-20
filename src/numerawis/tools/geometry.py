@@ -1057,11 +1057,128 @@ def sphere(radius: float) -> dict[str, Any]:
     return get_geometry_tool().sphere(radius)
 
 
+def midpoint(
+    point_a: Sequence[float],
+    point_b: Sequence[float],
+) -> dict[str, Any]:
+    """Compute the midpoint of two points."""
+    return get_geometry_tool().midpoint(point_a, point_b)
+
+
+def vector(
+    point_a: Sequence[float],
+    point_b: Sequence[float],
+) -> dict[str, Any]:
+    """Return the displacement vector from ``point_a`` to ``point_b``."""
+    return get_geometry_tool().vector(point_a, point_b)
+
+
+def dot_product(
+    vector_a: Sequence[float],
+    vector_b: Sequence[float],
+) -> dict[str, Any]:
+    """Compute the Euclidean inner product."""
+    return get_geometry_tool().dot_product(vector_a, vector_b)
+
+
+def norm(
+    vector: Sequence[float],
+    *,
+    order: float = 2.0,
+) -> dict[str, Any]:
+    """Compute an L^p vector norm."""
+    return get_geometry_tool().norm(vector, order=order)
+
+
+def angle(
+    vector_a: Sequence[float],
+    vector_b: Sequence[float],
+    *,
+    unit: str = "radians",
+) -> dict[str, Any]:
+    """Compute the angle between two nonzero vectors."""
+    return get_geometry_tool().angle(vector_a, vector_b, unit=unit)
+
+
+def cross_product(
+    vector_a: Sequence[float],
+    vector_b: Sequence[float],
+) -> dict[str, Any]:
+    """Compute the three-dimensional cross product."""
+    return get_geometry_tool().cross_product(vector_a, vector_b)
+
+
+def polygon_area(
+    vertices: Sequence[Sequence[float]],
+) -> dict[str, Any]:
+    """Compute the area of a simple 2D polygon."""
+    return get_geometry_tool().polygon_area(vertices)
+
+
+def polygon_centroid(
+    vertices: Sequence[Sequence[float]],
+) -> dict[str, Any]:
+    """Compute the centroid of a simple nondegenerate 2D polygon."""
+    return get_geometry_tool().polygon_centroid(vertices)
+
+
+def cylinder(
+    radius: float,
+    height: float,
+) -> dict[str, Any]:
+    """Return lateral area, surface area, and volume of a cylinder."""
+    return get_geometry_tool().cylinder(radius, height)
+
+
+def sphere_distance(
+    point_a: Sequence[float],
+    point_b: Sequence[float],
+    radius: float,
+) -> dict[str, Any]:
+    """Compute great-circle distance between two latitude/longitude points."""
+    return get_geometry_tool().sphere_distance(point_a, point_b, radius)
+
+
+def line_intersection(
+    line1_point: Sequence[float],
+    line1_direction: Sequence[float],
+    line2_point: Sequence[float],
+    line2_direction: Sequence[float],
+) -> dict[str, Any]:
+    """Find the intersection of two 2D parametric lines."""
+    return get_geometry_tool().line_intersection(
+        line1_point, line1_direction, line2_point, line2_direction,
+    )
+
+
+def project_point_onto_line(
+    point: Sequence[float],
+    line_point: Sequence[float],
+    line_direction: Sequence[float],
+) -> dict[str, Any]:
+    """Project a point orthogonally onto a line."""
+    return get_geometry_tool().project_point_onto_line(
+        point, line_point, line_direction,
+    )
+
+
 __all__ = [
     "GeometryTool",
+    "angle",
     "circle",
+    "cross_product",
+    "cylinder",
     "distance",
+    "dot_product",
     "get_geometry_tool",
+    "line_intersection",
+    "midpoint",
+    "norm",
+    "polygon_area",
+    "polygon_centroid",
+    "project_point_onto_line",
     "sphere",
+    "sphere_distance",
     "triangle_area",
+    "vector",
 ]

@@ -25,46 +25,74 @@ from numerawis.server.registry import (
 )
 from numerawis.tools import (
     add,
+    algebraic_continued_fraction,
+    algebraic_simplify,
+    all_pairs_shortest_paths,
+    analyticity_check,
     analyze_distribution,
     analyze_dynamical_system,
     analyze_expression,
     analyze_function,
     analyze_matrix,
+    angle,
     anova,
+    asymptotic_behavior,
     bayes_theorem,
+    bell,
+    bifurcation_analysis,
+    binomial_coefficient,
     binomial_distribution,
     binomial_mean,
     binomial_probability,
     binomial_variance,
     bootstrap_mean,
+    bracket_root,
+    branching_process,
     calculate,
     calculus_differentiate,
     calculus_integrate,
     calculus_limit,
     calculus_series,
+    catalan,
+    centrality_degree,
     characteristic_polynomial,
     check_sat,
+    check_solution,
     chi_square_test,
     cholesky_decomposition,
     circle,
+    classify_singularity,
+    cohens_d,
     combinations,
-    compare_expressions,
-    compare_series,
+    combinations_with_replacement,
     compare_derivatives,
+    compare_distributions,
+    compare_expressions,
+    compare_growth_rates,
     compare_optimizers,
     compare_root_methods,
+    compare_series,
+    complex_conjugate,
+    complex_polar_form,
+    complex_residue,
+    complex_roots,
+    complex_simplify,
+    compositions,
     condition_number,
-    confidence_interval_mean,
     conditional_probability,
+    confidence_interval_mean,
+    connected_components,
+    contour_integral,
     convergence_analysis,
     correlation,
     correlation_test,
     covariance,
+    cross_product,
+    derangements,
     determinant,
     directional_derivative,
     discrete_variance,
     distance,
-    divide,
     distribution_cdf,
     distribution_entropy,
     distribution_mean,
@@ -72,31 +100,73 @@ from numerawis.tools import (
     distribution_quantile,
     distribution_sample,
     distribution_variance,
+    divide,
+    divisors,
     domain_analysis,
+    dot_product,
+    durbin_watson,
     eigenvalues,
     eigenvectors,
+    einsum,
+    entails,
+    equivalent,
+    estimate_probability,
+    euler_totient,
+    evaluate,
+    exact_compare,
     expand,
     expectation,
     expression_symbols,
     expression_to_latex,
+    extended_gcd,
     factor,
     factorial,
+    find_all_roots,
+    find_equilibria,
+    find_model,
+    find_root,
+    find_singularities,
+    fisher_exact_test,
     fit_distribution,
+    fourier_transform,
     gcd,
+    geometric_brownian_motion,
     gradient,
+    graph_coloring,
     hessian,
+    horizontal_asymptotes,
+    independent_t_test,
+    integer_partition_number,
+    integer_roots,
     interpolate,
+    inverse_fourier_transform,
+    inverse_laplace_transform,
     inverse_matrix,
+    inverse_z_transform,
+    is_bipartite,
+    is_contradiction,
     is_invertible,
     is_orthogonal,
     is_positive_definite,
     is_prime,
     is_symmetric,
-    independent_t_test,
+    is_tautology,
+    is_tree,
+    jacobi_symbol,
+    jacobian_at_equilibrium,
+    kronecker_product,
     kurtosis,
+    laplace_transform,
     lcm,
+    legendre_symbol,
+    line_intersection,
     linear_regression,
+    linearize_system,
+    logistic_regression,
     lu_decomposition,
+    lyapunov_exponent,
+    mann_whitney,
+    markov_chain,
     matrix_add,
     matrix_condition,
     matrix_multiply,
@@ -104,39 +174,102 @@ from numerawis.tools import (
     matrix_power,
     matrix_rank,
     matrix_subtract,
+    maximum_flow,
     mean,
+    median,
+    midpoint,
+    minimal_polynomial,
+    minimum_spanning_tree,
+    mobius,
+    mode,
+    modular_inverse,
     modular_power,
+    moebius_mu,
+    monte_carlo_integral,
+    monte_carlo_mean,
+    multinomial,
+    multinomial_from_total,
     multiply,
+    next_prime,
+    norm,
     normality_test,
+    normalize,
+    nullclines,
+    numerical_compare_integration_methods,
+    numerical_derivative_convergence,
+    numerical_differentiate,
+    numerical_integrate,
+    numerical_residual,
+    oblique_asymptotes,
+    occupancy_count,
     one_sample_t_test,
     optimization_diagnostics,
+    optimize,
     paired_t_test,
+    percentile,
     permutations,
+    phase_portrait,
     plot_convergence,
-    polynomial_regression,
     plot_error,
     plot_function,
     plot_heatmap,
     plot_histogram,
     plot_lines,
     plot_scatter,
+    polygon_area,
+    polygon_centroid,
+    polynomial_regression,
+    previous_prime,
     prime_factors,
     probability_mass_check,
+    project_point_onto_line,
     proof_evidence,
     qr_decomposition,
+    quantile,
+    random_walk,
+    random_walk_ensemble,
+    rational_approximation,
+    recurrence_generate,
+    recurrence_solve,
+    regression_diagnostics,
     richardson_extrapolation,
     sample_distribution,
-    skewness,
+    satisfiable_with,
+    sequence_convergence,
+    sequence_generate,
+    sequence_limit,
+    series_convergence,
+    series_sum,
+    shortest_path,
     simplify,
+    simulate_ode_euler,
+    simulate_ode_rk4,
+    simulation_compare_ode_methods,
+    skewness,
     solve_equation,
+    solve_heat_equation,
+    solve_inequality,
+    solve_laplace_equation,
     solve_linear_system,
+    solve_numeric,
+    solve_ode,
+    solve_polynomial,
+    solve_poisson_equation,
+    solve_system,
+    solve_wave_equation,
     spearman_correlation,
     sphere,
+    sphere_distance,
     stability_analysis,
+    stability_of_equilibrium,
     standard_deviation,
     stationary_points,
+    statistics_covariance,
     statistics_entropy,
     statistics_variance,
+    stirling_first_kind,
+    stirling_second_kind,
+    strongly_connected_components,
     substitute,
     subtract,
     summary,
@@ -146,65 +279,34 @@ from numerawis.tools import (
     symbolic_solve,
     symbolic_together,
     taylor_polynomial,
+    tensor_contract,
+    tensor_dot,
+    tensor_norm,
+    tensor_product,
+    tensor_trace,
+    tensor_transpose,
+    topological_sort,
+    totient,
     trace,
     transpose,
     triangle_area,
+    truth_table,
+    vector,
     verify_claim,
     verify_numerical_result,
-    z_scores,
-    # New non-parametric statistics
-    cohens_d,
-    durbin_watson,
-    fisher_exact_test,
-    mann_whitney,
-    regression_diagnostics,
-    wilcoxon,
-)
-from numerawis.tools.algebraic import (
-    algebraic_simplify,
-    euler_totient,
-    exact_compare,
-    minimal_polynomial,
-    moebius_mu,
-    rational_approximation,
-)
-from numerawis.tools.algebraic import (
-    continued_fraction as algebraic_continued_fraction,
-)
-from numerawis.tools.complex_analysis import (
-    analyticity_check,
-    classify_singularity,
-    complex_conjugate,
-    complex_polar_form,
-    complex_roots,
-    complex_simplify,
-    contour_integral,
-    find_singularities,
-    horizontal_asymptotes,
-    oblique_asymptotes,
+    verify_root,
     vertical_asymptotes,
-)
-from numerawis.tools.complex_analysis import (
-    residue as complex_residue,
-)
-from numerawis.tools.graph_theory import (
-    all_pairs_shortest_paths,
-    centrality_degree,
-    connected_components,
-    graph_coloring,
-    is_bipartite,
-    is_tree,
-    maximum_flow,
-    minimum_spanning_tree,
-    shortest_path,
-    strongly_connected_components,
-    topological_sort,
+    wilcoxon,
+    z_scores,
+    z_transform,
 )
 from numerawis.tools.mcp_wrappers import (
+    angle as mcp_angle,
     bracket_root as mcp_bracket_root,
     compare_integration_methods as mcp_compare_integration_methods,
     compare_methods as mcp_compare_methods,
     derivative_convergence as mcp_derivative_convergence,
+    estimate_probability as mcp_estimate_probability,
     find_all_roots as mcp_find_all_roots,
     find_counterexample as mcp_find_counterexample,
     find_root as mcp_find_root,
@@ -212,59 +314,27 @@ from numerawis.tools.mcp_wrappers import (
     grid_search as mcp_grid_search,
     least_squares as mcp_least_squares,
     linear_program as mcp_linear_program,
+    median as mcp_median,
     minimize_scalar as mcp_minimize_scalar,
+    mode as mcp_mode,
+    norm as mcp_norm,
+    normalize as mcp_normalize,
     monte_carlo_integral as mcp_monte_carlo_integral,
     monte_carlo_mean as mcp_monte_carlo_mean,
+    numerical_compare_integration_methods as mcp_numerical_compare_integration_methods,
+    numerical_derivative_convergence as mcp_numerical_derivative_convergence,
     numerical_differentiate as mcp_numerical_differentiate,
     numerical_integrate as mcp_numerical_integrate,
+    numerical_residual as mcp_numerical_residual,
     optimize as mcp_optimize,
+    percentile as mcp_percentile,
+    quantile as mcp_quantile,
+    simulate_ode_euler as mcp_simulate_ode_euler,
+    simulate_ode_rk4 as mcp_simulate_ode_rk4,
+    simulation_compare_ode_methods as mcp_simulation_compare_ode_methods,
     solve_ode as mcp_solve_ode,
+    vector as mcp_vector,
     verify_root as mcp_verify_root,
-)
-from numerawis.tools.sequences_series import (
-    asymptotic_behavior,
-    compare_growth_rates,
-    recurrence_generate,
-    recurrence_solve,
-    sequence_convergence,
-    sequence_generate,
-    sequence_limit,
-    series_convergence,
-    series_sum,
-)
-from numerawis.tools.tensor import (
-    einsum,
-    kronecker_product,
-    tensor_contract,
-    tensor_dot,
-    tensor_norm,
-    tensor_product,
-    tensor_trace,
-    tensor_transpose,
-)
-from numerawis.tools.dynamical_systems import (
-    bifurcation_analysis,
-    find_equilibria,
-    jacobian_at_equilibrium,
-    linearize_system,
-    lyapunov_exponent,
-    nullclines,
-    phase_portrait,
-    stability_of_equilibrium,
-)
-from numerawis.tools.transforms import (
-    fourier_transform,
-    inverse_fourier_transform,
-    laplace_transform,
-    inverse_laplace_transform,
-    z_transform,
-    inverse_z_transform,
-)
-from numerawis.tools.pde import (
-    solve_heat_equation,
-    solve_laplace_equation,
-    solve_poisson_equation,
-    solve_wave_equation,
 )
 
 
@@ -651,6 +721,66 @@ class NumerawisServer:
                     "optional, default 1e-6); absolute_tolerance (float, "
                     "optional, default 1e-9). "
                     "Returns the solution as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Equation Solving (extended)
+            # ------------------------------------------------------------------
+            (
+                "check_solution",
+                check_solution,
+                (
+                    "Check whether a given value or set of values satisfies "
+                    "one or more equations. "
+                    "Parameters: equations (list[str]) – equations to check, "
+                    "e.g. ['x**2 - 4 = 0']; solutions (dict[str, float]) – "
+                    "proposed solution mapping, e.g. {'x': 2}. "
+                    "Returns whether each equation is satisfied and residual "
+                    "values."
+                ),
+            ),
+            (
+                "solve_inequality",
+                solve_inequality,
+                (
+                    "Solve a symbolic inequality for a variable. "
+                    "Parameters: inequality (str) – the inequality expression, "
+                    "e.g. 'x**2 - 4 > 0'; variable (str) – variable to solve "
+                    "for. "
+                    "Returns the solution set as a structured result."
+                ),
+            ),
+            (
+                "solve_numeric",
+                solve_numeric,
+                (
+                    "Solve a single equation numerically for a variable using "
+                    "a specified initial guess. "
+                    "Parameters: equation (str) – equation equal to zero; "
+                    "variable (str) – variable to solve for; "
+                    "initial_guess (float) – starting point. "
+                    "Returns the numerical root as a structured result."
+                ),
+            ),
+            (
+                "solve_polynomial",
+                solve_polynomial,
+                (
+                    "Find all roots (real and complex) of a polynomial "
+                    "equation. "
+                    "Parameters: expression (str) – polynomial expression "
+                    "equal to zero; variable (str) – the variable. "
+                    "Returns all roots with exact, numeric, and modulus info."
+                ),
+            ),
+            (
+                "solve_system",
+                solve_system,
+                (
+                    "Solve a system of symbolic equations simultaneously. "
+                    "Parameters: equations (list[str]) – equations equal to "
+                    "zero; variables (list[str]) – variables to solve for. "
+                    "Returns all solution sets as a structured result."
                 ),
             ),
             # ------------------------------------------------------------------
@@ -1366,6 +1496,122 @@ class NumerawisServer:
                 ),
             ),
             # ------------------------------------------------------------------
+            # Number Theory (extended)
+            # ------------------------------------------------------------------
+            (
+                "binomial_coefficient",
+                binomial_coefficient,
+                (
+                    "Compute the binomial coefficient C(n, k) = n! / (k! * "
+                    "(n-k)!). "
+                    "Parameters: n (int) – total items; k (int) – items to "
+                    "choose. "
+                    "Returns the binomial coefficient as a structured result."
+                ),
+            ),
+            (
+                "divisors",
+                divisors,
+                (
+                    "Find all positive divisors of an integer. "
+                    "Parameters: n (int) – the integer. "
+                    "Returns the list of divisors and their count."
+                ),
+            ),
+            (
+                "extended_gcd",
+                extended_gcd,
+                (
+                    "Compute the extended greatest common divisor, returning "
+                    "gcd(a,b) and the Bezout coefficients x, y such that "
+                    "a*x + b*y = gcd(a,b). "
+                    "Parameters: a (int) – first integer; b (int) – second "
+                    "integer. "
+                    "Returns gcd, x, and y as a structured result."
+                ),
+            ),
+            (
+                "integer_roots",
+                integer_roots,
+                (
+                    "Find all integer roots of a polynomial expression. "
+                    "Parameters: expression (str) – polynomial equal to zero; "
+                    "variable (str) – the variable. "
+                    "Returns integer roots as a structured result."
+                ),
+            ),
+            (
+                "jacobi_symbol",
+                jacobi_symbol,
+                (
+                    "Compute the Jacobi symbol (a|n), a generalization of "
+                    "the Legendre symbol to composite moduli. "
+                    "Parameters: a (int) – numerator; n (int) – odd positive "
+                    "denominator. "
+                    "Returns -1, 0, or 1 as a structured result."
+                ),
+            ),
+            (
+                "legendre_symbol",
+                legendre_symbol,
+                (
+                    "Compute the Legendre symbol (a|p) for an odd prime p. "
+                    "Returns 0 if a is divisible by p, 1 if a is a quadratic "
+                    "residue, or -1 otherwise. "
+                    "Parameters: a (int) – numerator; p (int) – odd prime. "
+                    "Returns -1, 0, or 1 as a structured result."
+                ),
+            ),
+            (
+                "mobius",
+                mobius,
+                (
+                    "Compute the Mobius function mu(n): returns 0 if n has a "
+                    "squared prime factor, (-1)^k if n is a product of k "
+                    "distinct primes, and 1 if n=1. "
+                    "Parameters: n (int) – positive integer. "
+                    "Returns mu(n) as a structured result."
+                ),
+            ),
+            (
+                "modular_inverse",
+                modular_inverse,
+                (
+                    "Compute the modular multiplicative inverse of a modulo m, "
+                    "i.e. x such that a*x = 1 (mod m). "
+                    "Parameters: a (int) – the integer; m (int) – the modulus. "
+                    "Returns the inverse or indicates non-existence."
+                ),
+            ),
+            (
+                "next_prime",
+                next_prime,
+                (
+                    "Find the smallest prime strictly greater than n. "
+                    "Parameters: n (int) – starting integer. "
+                    "Returns the next prime as a structured result."
+                ),
+            ),
+            (
+                "previous_prime",
+                previous_prime,
+                (
+                    "Find the largest prime strictly less than n. "
+                    "Parameters: n (int) – starting integer. "
+                    "Returns the previous prime as a structured result."
+                ),
+            ),
+            (
+                "totient",
+                totient,
+                (
+                    "Compute Euler's totient function phi(n), counting "
+                    "integers from 1 to n that are coprime to n. "
+                    "Parameters: n (int) – positive integer. "
+                    "Returns phi(n) as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
             # Combinatorics
             # ------------------------------------------------------------------
             (
@@ -1398,6 +1644,133 @@ class NumerawisServer:
                     "Parameters: n (int) – total items; r (int) – items to "
                     "select. "
                     "Returns the combination count as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Combinatorics (extended)
+            # ------------------------------------------------------------------
+            (
+                "bell",
+                bell,
+                (
+                    "Compute the nth Bell number, which counts the number of "
+                    "partitions of a set of n elements. "
+                    "Parameters: n (int) – non-negative integer. "
+                    "Returns the Bell number as a structured result."
+                ),
+            ),
+            (
+                "catalan",
+                catalan,
+                (
+                    "Compute the nth Catalan number, which appears in many "
+                    "counting problems (e.g. balanced parentheses, binary "
+                    "trees). "
+                    "Parameters: n (int) – non-negative integer. "
+                    "Returns the Catalan number as a structured result."
+                ),
+            ),
+            (
+                "combinations_with_replacement",
+                combinations_with_replacement,
+                (
+                    "Compute the number of combinations with replacement: "
+                    "choosing r items from n with repetition allowed. "
+                    "Parameters: n (int) – total items; r (int) – items to "
+                    "select. "
+                    "Returns the count as a structured result."
+                ),
+            ),
+            (
+                "compositions",
+                compositions,
+                (
+                    "Generate all compositions (ordered partitions) of a "
+                    "positive integer n into parts. Optionally restrict to "
+                    "exactly k parts. "
+                    "Parameters: n (int) – positive integer; k (int, optional) "
+                    "– number of parts. "
+                    "Returns the list of compositions and total count."
+                ),
+            ),
+            (
+                "derangements",
+                derangements,
+                (
+                    "Compute the number of derangements (permutations with no "
+                    "fixed points) of n elements. "
+                    "Parameters: n (int) – non-negative integer. "
+                    "Returns the derangement count as a structured result."
+                ),
+            ),
+            (
+                "integer_partition_number",
+                integer_partition_number,
+                (
+                    "Count the number of integer partitions of n, i.e. the "
+                    "number of ways to write n as a sum of positive integers. "
+                    "Parameters: n (int) – non-negative integer. "
+                    "Returns the partition count as a structured result."
+                ),
+            ),
+            (
+                "multinomial",
+                multinomial,
+                (
+                    "Compute the multinomial coefficient (n1+n2+...+nk)! / "
+                    "(n1! * n2! * ... * nk!). "
+                    "Parameters: counts (list[int]) – list of non-negative "
+                    "integer group sizes. "
+                    "Returns the multinomial coefficient as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "multinomial_from_total",
+                multinomial_from_total,
+                (
+                    "Compute the multinomial coefficient given a total and a "
+                    "list of group sizes, where the last group is determined "
+                    "by the remainder. "
+                    "Parameters: n (int) – total count; counts (list[int]) – "
+                    "first k group sizes. "
+                    "Returns the multinomial coefficient as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "occupancy_count",
+                occupancy_count,
+                (
+                    "Count the number of ways to distribute distinguishable "
+                    "balls into distinguishable bins. "
+                    "Parameters: balls (int) – number of balls; bins (int) – "
+                    "number of bins. "
+                    "Returns the count as a structured result."
+                ),
+            ),
+            (
+                "stirling_first_kind",
+                stirling_first_kind,
+                (
+                    "Compute the unsigned Stirling number of the first kind, "
+                    "which counts permutations of n elements with exactly k "
+                    "cycles. "
+                    "Parameters: n (int) – total elements; k (int) – number "
+                    "of cycles. "
+                    "Returns the Stirling number as a structured result."
+                ),
+            ),
+            (
+                "stirling_second_kind",
+                stirling_second_kind,
+                (
+                    "Compute the Stirling number of the second kind, which "
+                    "counts ways to partition n elements into exactly k "
+                    "non-empty subsets. "
+                    "Parameters: n (int) – total elements; k (int) – number "
+                    "of subsets. "
+                    "Returns the Stirling number as a structured result."
                 ),
             ),
             # ------------------------------------------------------------------
@@ -1443,6 +1816,174 @@ class NumerawisServer:
                     "volume, diameter) given its radius. "
                     "Parameters: radius (float) – the sphere radius. "
                     "Returns sphere properties as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Geometry (extended)
+            # ------------------------------------------------------------------
+            (
+                "angle_between_vectors",
+                angle,
+                (
+                    "Compute the angle between two vectors in any dimension "
+                    "using the dot-product formula. "
+                    "Parameters: v1 (list[float]) – first vector; "
+                    "v2 (list[float]) – second vector. "
+                    "Returns the angle in radians and degrees as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "cross_product",
+                cross_product,
+                (
+                    "Compute the cross product of two 3D vectors. "
+                    "Parameters: v1 (list[float]) – first 3D vector; "
+                    "v2 (list[float]) – second 3D vector. "
+                    "Returns the cross product vector as a structured result."
+                ),
+            ),
+            (
+                "dot_product",
+                dot_product,
+                (
+                    "Compute the dot (scalar) product of two vectors of "
+                    "equal length. "
+                    "Parameters: v1 (list[float]) – first vector; "
+                    "v2 (list[float]) – second vector. "
+                    "Returns the dot product value as a structured result."
+                ),
+            ),
+            (
+                "line_intersection",
+                line_intersection,
+                (
+                    "Find the intersection point of two lines defined by "
+                    "point pairs in 2D. "
+                    "Parameters: line1_start (list[float]) – start of first "
+                    "line; line1_end (list[float]) – end of first line; "
+                    "line2_start (list[float]) – start of second line; "
+                    "line2_end (list[float]) – end of second line. "
+                    "Returns the intersection point or indicates parallel/"
+                    "coincident lines."
+                ),
+            ),
+            (
+                "midpoint",
+                midpoint,
+                (
+                    "Compute the midpoint between two points in any "
+                    "dimension. "
+                    "Parameters: p1 (list[float]) – first point; "
+                    "p2 (list[float]) – second point. "
+                    "Returns the midpoint coordinates as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "vector_norm",
+                norm,
+                (
+                    "Compute the norm (magnitude) of a vector. "
+                    "Parameters: v (list[float]) – the vector; "
+                    "ord (str|int, optional, default 2) – norm order "
+                    "(1, 2, 'inf', 'fro'). "
+                    "Returns the norm value as a structured result."
+                ),
+            ),
+            (
+                "polygon_area",
+                polygon_area,
+                (
+                    "Compute the area of a polygon given its vertices in "
+                    "order using the shoelace formula. "
+                    "Parameters: vertices (list[list[float]]) – ordered "
+                    "vertices as [x, y] pairs. "
+                    "Returns the area as a structured result."
+                ),
+            ),
+            (
+                "polygon_centroid",
+                polygon_centroid,
+                (
+                    "Compute the centroid (center of mass) of a polygon "
+                    "given its vertices in order. "
+                    "Parameters: vertices (list[list[float]]) – ordered "
+                    "vertices as [x, y] pairs. "
+                    "Returns the centroid coordinates as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "project_point_onto_line",
+                project_point_onto_line,
+                (
+                    "Project a point onto a line segment defined by two "
+                    "endpoints, returning the closest point on the line. "
+                    "Parameters: point (list[float]) – the point to project; "
+                    "line_start (list[float]) – start of line segment; "
+                    "line_end (list[float]) – end of line segment. "
+                    "Returns the projected point, parameter t, and distance."
+                ),
+            ),
+            (
+                "sphere_distance",
+                sphere_distance,
+                (
+                    "Compute the great-circle distance between two points "
+                    "on a sphere given their coordinates (lat/lon in degrees "
+                    "or Cartesian coordinates). "
+                    "Parameters: p1 (list[float]) – first point; "
+                    "p2 (list[float]) – second point; "
+                    "radius (float, optional, default 1.0) – sphere radius. "
+                    "Returns the geodesic distance as a structured result."
+                ),
+            ),
+            (
+                "vector_create",
+                vector,
+                (
+                    "Create a vector from components or generate a standard "
+                    "vector (e.g. zeros, ones, unit). "
+                    "Parameters: components (list[float], optional) – explicit "
+                    "components; size (int, optional) – dimension; "
+                    "kind (str, optional) – 'zeros', 'ones', 'unit', "
+                    "'random'. "
+                    "Returns the vector as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Geometry (MCP-compatible wrappers)
+            # ------------------------------------------------------------------
+            (
+                "angle",
+                mcp_angle,
+                (
+                    "Compute the angle between two vectors. "
+                    "Parameters: vector_a (list[float]) – first vector; "
+                    "vector_b (list[float]) – second vector; "
+                    "unit (str, optional, default 'radians') – angle unit. "
+                    "Returns the angle as a structured result."
+                ),
+            ),
+            (
+                "vector",
+                mcp_vector,
+                (
+                    "Compute the vector from point_a to point_b. "
+                    "Parameters: point_a (list[float]) – start point; "
+                    "point_b (list[float]) – end point. "
+                    "Returns the vector as a structured result."
+                ),
+            ),
+            (
+                "norm",
+                mcp_norm,
+                (
+                    "Compute the norm (magnitude) of a vector. "
+                    "Parameters: vector (list[float]) – the vector; "
+                    "order (float, optional, default 2.0) – norm order. "
+                    "Returns the norm value as a structured result."
                 ),
             ),
             # ------------------------------------------------------------------
@@ -1493,6 +2034,137 @@ class NumerawisServer:
                 ),
             ),
             # ------------------------------------------------------------------
+            # Simulation (extended)
+            # ------------------------------------------------------------------
+            (
+                "branching_process",
+                branching_process,
+                (
+                    "Simulate a Galton-Watson branching process where each "
+                    "individual produces a random number of offspring. "
+                    "Parameters: offspring_dist (str) – distribution name "
+                    "('poisson', 'geometric', 'uniform'); "
+                    "n_generations (int) – number of generations; "
+                    "initial_population (int, optional, default 1); "
+                    "seed (int, optional) – random seed. "
+                    "Returns population trajectory, extinction probability "
+                    "estimate, and generation statistics."
+                ),
+            ),
+            (
+                "estimate_probability",
+                mcp_estimate_probability,
+                (
+                    "Estimate the probability that a predicate holds over "
+                    "a domain using Monte Carlo sampling. "
+                    "Parameters: predicate (str) – expression that should be "
+                    "non-negative when true; variable (str) – variable name; "
+                    "lower_bound (float) – domain lower bound; "
+                    "upper_bound (float) – domain upper bound; "
+                    "n_samples (int, optional, default 10000); "
+                    "seed (int, optional). "
+                    "Returns estimated probability, standard error, and "
+                    "confidence interval."
+                ),
+            ),
+            (
+                "geometric_brownian_motion",
+                geometric_brownian_motion,
+                (
+                    "Simulate a geometric Brownian motion (GBM) path, "
+                    "commonly used in financial modeling. "
+                    "Parameters: initial_value (float) – S(0); "
+                    "mu (float) – drift rate; sigma (float) – volatility; "
+                    "t_end (float) – final time; n_steps (int) – time steps; "
+                    "seed (int, optional). "
+                    "Returns the simulated path and parameters."
+                ),
+            ),
+            (
+                "markov_chain",
+                markov_chain,
+                (
+                    "Simulate a discrete-time Markov chain given a "
+                    "transition matrix and initial state. "
+                    "Parameters: transition_matrix (list[list[float]]) – "
+                    "row-stochastic transition matrix; "
+                    "initial_state (int) – starting state index; "
+                    "n_steps (int) – number of transitions; "
+                    "seed (int, optional). "
+                    "Returns the state sequence and visit counts."
+                ),
+            ),
+            (
+                "random_walk",
+                random_walk,
+                (
+                    "Simulate a simple random walk on the integers. "
+                    "Parameters: n_steps (int) – number of steps; "
+                    "step_dist (str, optional, default 'uniform') – step "
+                    "distribution ('uniform', 'normal'); "
+                    "seed (int, optional). "
+                    "Returns the position trajectory and final position."
+                ),
+            ),
+            (
+                "random_walk_ensemble",
+                random_walk_ensemble,
+                (
+                    "Simulate multiple independent random walks and compute "
+                    "ensemble statistics (mean, variance, envelope). "
+                    "Parameters: n_walks (int) – number of walks; "
+                    "n_steps (int) – steps per walk; "
+                    "seed (int, optional). "
+                    "Returns ensemble mean, variance, and envelope at each "
+                    "step."
+                ),
+            ),
+            (
+                "simulate_ode_euler",
+                mcp_simulate_ode_euler,
+                (
+                    "Simulate an ODE using the forward Euler method. "
+                    "Parameters: expression (str) – RHS expression dy/dt = f; "
+                    "independent_variable (str) – e.g. 't'; "
+                    "dependent_variable (str) – e.g. 'y'; "
+                    "t_span (list[float]) – [t_start, t_end]; "
+                    "initial_state (list[float]) – initial values; "
+                    "dt (float) – time step. "
+                    "Returns the solution trajectory as a structured result."
+                ),
+            ),
+            (
+                "simulate_ode_rk4",
+                mcp_simulate_ode_rk4,
+                (
+                    "Simulate an ODE using the classical 4th-order "
+                    "Runge-Kutta method (RK4). "
+                    "Parameters: expression (str) – RHS expression dy/dt = f; "
+                    "independent_variable (str) – e.g. 't'; "
+                    "dependent_variable (str) – e.g. 'y'; "
+                    "t_span (list[float]) – [t_start, t_end]; "
+                    "initial_state (list[float]) – initial values; "
+                    "dt (float) – time step. "
+                    "Returns the solution trajectory as a structured result."
+                ),
+            ),
+            (
+                "simulation_compare_ode_methods",
+                mcp_simulation_compare_ode_methods,
+                (
+                    "Compare Euler, RK4, and scipy integrators on the same "
+                    "ODE problem to assess numerical accuracy. "
+                    "Parameters: expression (str) – RHS expression; "
+                    "independent_variable (str) – e.g. 't'; "
+                    "dependent_variable (str) – e.g. 'y'; "
+                    "t_span (list[float]) – [t_start, t_end]; "
+                    "initial_state (list[float]) – initial values; "
+                    "dt (float) – time step for fixed-step methods. "
+                    "Returns solutions from each method with discrepancy "
+                    "analysis."
+                ),
+            ),
+            # ------------------------------------------------------------------
             # Logic
             # ------------------------------------------------------------------
             (
@@ -1506,6 +2178,125 @@ class NumerawisServer:
                     "using operators AND, OR, NOT, IMPLIES, IFF, and "
                     "propositional variables, e.g. 'p AND (q OR NOT p)'. "
                     "Returns satisfiability status as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Logic (extended)
+            # ------------------------------------------------------------------
+            (
+                "entails",
+                entails,
+                (
+                    "Check whether a set of premises logically entails a "
+                    "conclusion using a SAT solver. "
+                    "Parameters: premises (list[str]) – list of logical "
+                    "premises; conclusion (str) – the conclusion to check. "
+                    "Returns whether the entailment holds as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "equivalent",
+                equivalent,
+                (
+                    "Check whether two Boolean expressions are logically "
+                    "equivalent. "
+                    "Parameters: expr1 (str) – first logical expression; "
+                    "expr2 (str) – second logical expression. "
+                    "Returns True if equivalent, False otherwise."
+                ),
+            ),
+            (
+                "evaluate",
+                evaluate,
+                (
+                    "Evaluate a Boolean logical expression under a given "
+                    "variable assignment. "
+                    "Parameters: expression (str) – the logical expression; "
+                    "assignment (dict[str, bool]) – variable values, e.g. "
+                    "{'p': True, 'q': False}. "
+                    "Returns the truth value as a structured result."
+                ),
+            ),
+            (
+                "find_model",
+                find_model,
+                (
+                    "Find a satisfying assignment (model) for a Boolean "
+                    "expression, or report unsatisfiability. "
+                    "Parameters: expression (str) – the logical expression. "
+                    "Returns a satisfying assignment dict or unsatisfiable "
+                    "status."
+                ),
+            ),
+            (
+                "is_contradiction",
+                is_contradiction,
+                (
+                    "Check whether a Boolean expression is a contradiction "
+                    "(false under all assignments). "
+                    "Parameters: expression (str) – the logical expression. "
+                    "Returns True if it is a contradiction, False otherwise."
+                ),
+            ),
+            (
+                "is_tautology",
+                is_tautology,
+                (
+                    "Check whether a Boolean expression is a tautology "
+                    "(true under all assignments). "
+                    "Parameters: expression (str) – the logical expression. "
+                    "Returns True if it is a tautology, False otherwise."
+                ),
+            ),
+            (
+                "normalize_logic",
+                normalize,
+                (
+                    "Convert a Boolean expression to a normalized form "
+                    "(e.g. negation normal form or conjunctive normal "
+                    "form). "
+                    "Parameters: expression (str) – the logical expression; "
+                    "form (str, optional, default 'nnf') – target normal "
+                    "form ('nnf', 'cnf', 'dnf'). "
+                    "Returns the normalized expression as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "satisfiable_with",
+                satisfiable_with,
+                (
+                    "Check whether a Boolean expression is satisfiable "
+                    "under given additional constraints or assumptions. "
+                    "Parameters: expression (str) – the logical expression; "
+                    "assumptions (list[str]) – additional assumptions to "
+                    "constrain the search. "
+                    "Returns satisfiability status and a model if "
+                    "satisfiable."
+                ),
+            ),
+            (
+                "truth_table",
+                truth_table,
+                (
+                    "Generate the complete truth table for a Boolean "
+                    "expression listing all variable assignments and their "
+                    "results. "
+                    "Parameters: expression (str) – the logical expression. "
+                    "Returns the truth table as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Logic (MCP-compatible wrappers)
+            # ------------------------------------------------------------------
+            (
+                "normalize",
+                mcp_normalize,
+                (
+                    "Normalize a logical expression to a standard form. "
+                    "Parameters: expression (str) – the logical expression. "
+                    "Returns the normalized expression as a structured result."
                 ),
             ),
             # ------------------------------------------------------------------
@@ -2775,6 +3566,106 @@ class NumerawisServer:
                 ),
             ),
             # ------------------------------------------------------------------
+            # Statistics (extended)
+            # ------------------------------------------------------------------
+            (
+                "statistics_median",
+                median,
+                (
+                    "Compute the median (middle value) of a dataset. "
+                    "Parameters: values (list[float]) – the data values. "
+                    "Returns the median as a structured result."
+                ),
+            ),
+            (
+                "statistics_mode",
+                mode,
+                (
+                    "Compute the mode (most frequent value) of a dataset. "
+                    "Parameters: values (list) – the data values. "
+                    "Returns the mode and its frequency as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "statistics_quantile",
+                quantile,
+                (
+                    "Compute a specific quantile of a dataset. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "q (float) – quantile level in (0, 1); "
+                    "interpolation (str, optional, default 'linear') – "
+                    "method. "
+                    "Returns the quantile value as a structured result."
+                ),
+            ),
+            (
+                "statistics_percentile",
+                percentile,
+                (
+                    "Compute a specific percentile of a dataset. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "p (float) – percentile level in [0, 100]; "
+                    "interpolation (str, optional, default 'linear') – "
+                    "method. "
+                    "Returns the percentile value as a structured result."
+                ),
+            ),
+            (
+                "statistics_covariance",
+                statistics_covariance,
+                (
+                    "Compute the sample covariance between two datasets. "
+                    "Parameters: x (list[float]) – first data set; "
+                    "y (list[float]) – second data set; "
+                    "ddof (int, optional, default 1) – degrees of freedom "
+                    "adjustment. "
+                    "Returns the covariance as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Statistics (MCP-compatible wrappers)
+            # ------------------------------------------------------------------
+            (
+                "median",
+                mcp_median,
+                (
+                    "Compute the median of a dataset. "
+                    "Parameters: values (list[float]) – the data values. "
+                    "Returns the median as a structured result."
+                ),
+            ),
+            (
+                "mode",
+                mcp_mode,
+                (
+                    "Compute the mode(s) of a dataset. "
+                    "Parameters: values (list[float]) – the data values. "
+                    "Returns the mode and its frequency as a structured "
+                    "result."
+                ),
+            ),
+            (
+                "percentile",
+                mcp_percentile,
+                (
+                    "Compute a specific percentile of a dataset. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "percentile (float) – percentile level in [0, 100]. "
+                    "Returns the percentile value as a structured result."
+                ),
+            ),
+            (
+                "quantile",
+                mcp_quantile,
+                (
+                    "Compute a quantile of a dataset. "
+                    "Parameters: values (list[float]) – the data values; "
+                    "probability (float) – quantile level in (0, 1). "
+                    "Returns the quantile value as a structured result."
+                ),
+            ),
+            # ------------------------------------------------------------------
             # Probability Distribution API
             # ------------------------------------------------------------------
             (
@@ -2921,6 +3812,57 @@ class NumerawisServer:
                     "order for comparison. "
                     "Returns observed convergence order, fitted rate, and "
                     "diagnostics."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Numerical Analysis (extended)
+            # ------------------------------------------------------------------
+            (
+                "numerical_residual",
+                mcp_numerical_residual,
+                (
+                    "Compute the residual |f(x*) - 0| of a candidate root x* "
+                    "for a function f, measuring how close it is to being a "
+                    "true root. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – variable name; "
+                    "candidate_root (float) – the proposed root value. "
+                    "Returns the residual, absolute residual, and "
+                    "verification status as a structured result."
+                ),
+            ),
+            (
+                "numerical_derivative_convergence",
+                mcp_numerical_derivative_convergence,
+                (
+                    "Analyze the convergence of numerical derivative "
+                    "approximations by computing finite differences at "
+                    "multiple step sizes and estimating the observed "
+                    "convergence rate. "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – differentiation variable; "
+                    "point (float) – evaluation point; "
+                    "order (int, optional, default 1) – derivative order; "
+                    "step_sizes (list[float], optional) – step sizes to "
+                    "test. "
+                    "Returns convergence analysis with observed order, "
+                    "extrapolated value, and error estimates."
+                ),
+            ),
+            (
+                "numerical_compare_integration_methods",
+                mcp_numerical_compare_integration_methods,
+                (
+                    "Compare multiple numerical integration methods "
+                    "(trapezoidal, Simpson's, adaptive quadrature, Gaussian "
+                    "quadrature) on the same integrand to assess accuracy "
+                    "and consistency. "
+                    "Parameters: expression (str) – integrand expression; "
+                    "variable (str) – integration variable; "
+                    "lower (float) – lower bound; "
+                    "upper (float) – upper bound. "
+                    "Returns results from each method with comparisons and "
+                    "discrepancy analysis."
                 ),
             ),
             # ------------------------------------------------------------------

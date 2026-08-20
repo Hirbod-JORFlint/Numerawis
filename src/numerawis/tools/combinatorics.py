@@ -853,10 +853,94 @@ def combinations(n: int, r: int) -> dict[str, Any]:
     return get_combinatorics_tool().combinations(n, r)
 
 
+def combinations_with_replacement(n: int, r: int) -> dict[str, Any]:
+    """Count multisets of size r chosen from n types."""
+    return get_combinatorics_tool().combinations_with_replacement(n, r)
+
+
+def multinomial(counts: Sequence[int]) -> dict[str, Any]:
+    """Compute a multinomial coefficient."""
+    return get_combinatorics_tool().multinomial(counts)
+
+
+def derangements(n: int) -> dict[str, Any]:
+    """Count derangements of n distinct objects."""
+    return get_combinatorics_tool().derangements(n)
+
+
+def catalan(n: int) -> dict[str, Any]:
+    """Compute the n-th Catalan number."""
+    return get_combinatorics_tool().catalan(n)
+
+
+def bell(n: int) -> dict[str, Any]:
+    """Compute the n-th Bell number."""
+    return get_combinatorics_tool().bell(n)
+
+
+def stirling_second_kind(n: int, k: int) -> dict[str, Any]:
+    """Compute a Stirling number of the second kind."""
+    return get_combinatorics_tool().stirling_second_kind(n, k)
+
+
+def stirling_first_kind(
+    n: int,
+    k: int,
+    *,
+    signed: bool = True,
+) -> dict[str, Any]:
+    """Compute a Stirling number of the first kind."""
+    return get_combinatorics_tool().stirling_first_kind(n, k, signed=signed)
+
+
+def integer_partition_number(n: int) -> dict[str, Any]:
+    """Compute the number p(n) of integer partitions of n."""
+    return get_combinatorics_tool().integer_partition_number(n)
+
+
+def compositions(
+    n: int,
+    parts: int,
+    *,
+    positive: bool = True,
+) -> dict[str, Any]:
+    """Count ordered compositions of an integer."""
+    return get_combinatorics_tool().compositions(n, parts, positive=positive)
+
+
+def multinomial_from_total(
+    n: int,
+    counts: Sequence[int],
+) -> dict[str, Any]:
+    """Compute a multinomial coefficient with an explicit total."""
+    return get_combinatorics_tool().multinomial_from_total(n, counts)
+
+
+def occupancy_count(
+    objects: int,
+    boxes: int,
+    *,
+    allow_empty: bool = True,
+) -> dict[str, Any]:
+    """Count assignments of labeled objects to labeled boxes."""
+    return get_combinatorics_tool().occupancy_count(objects, boxes, allow_empty=allow_empty)
+
+
 __all__ = [
     "CombinatoricsTool",
+    "bell",
+    "catalan",
     "combinations",
+    "combinations_with_replacement",
+    "compositions",
+    "derangements",
     "factorial",
     "get_combinatorics_tool",
+    "integer_partition_number",
+    "multinomial",
+    "multinomial_from_total",
+    "occupancy_count",
     "permutations",
+    "stirling_first_kind",
+    "stirling_second_kind",
 ]

@@ -344,8 +344,73 @@ def solve_equation(
     )
 
 
+def solve_system(
+    equations: list[str],
+    variables: list[str] | None = None,
+) -> dict[str, Any]:
+    """Solve a system of symbolic equations."""
+    return get_equation_tool().solve_system(
+        equations,
+        variables=variables,
+    )
+
+
+def solve_inequality(
+    inequality: str,
+    *,
+    variable: str | None = None,
+) -> dict[str, Any]:
+    """Solve a symbolic inequality."""
+    return get_equation_tool().solve_inequality(
+        inequality,
+        variable=variable,
+    )
+
+
+def solve_polynomial(
+    polynomial: str,
+    variable: str,
+) -> dict[str, Any]:
+    """Solve a polynomial equation for a specified variable."""
+    return get_equation_tool().solve_polynomial(
+        polynomial,
+        variable,
+    )
+
+
+def solve_numeric(
+    equation: str,
+    variable: str,
+    initial_guess: float,
+) -> dict[str, Any]:
+    """Find a numerical root near an initial guess."""
+    return get_equation_tool().solve_numeric(
+        equation,
+        variable,
+        initial_guess,
+    )
+
+
+def check_solution(
+    equation: str,
+    variable: str,
+    candidate: str,
+) -> dict[str, Any]:
+    """Check whether a candidate satisfies an equation."""
+    return get_equation_tool().check_solution(
+        equation,
+        variable,
+        candidate,
+    )
+
+
 __all__ = [
     "EquationTool",
+    "check_solution",
     "get_equation_tool",
     "solve_equation",
+    "solve_inequality",
+    "solve_numeric",
+    "solve_polynomial",
+    "solve_system",
 ]

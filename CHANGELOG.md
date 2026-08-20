@@ -1,3 +1,99 @@
+## Version 0.5.4 — Phase 1 Complete: Full Existing Capability Exposure
+
+- Version bumped to 0.5.4
+
+### New MCP tools (72 new tools, 290 total)
+
+**Combinatorics (11 new)**
+- **bell** — Bell numbers (total partitions of a set)
+- **catalan** — Catalan numbers
+- **compositions** — compositions of an integer
+- **combinations_with_replacement** — combinations allowing repeated elements
+- **derangements** — permutations with no fixed points (subfactorials)
+- **integer_partition_number** — number of ways to partition an integer
+- **multinomial** — multinomial coefficient
+- **multinomial_from_total** — multinomial coefficient from total count
+- **occupancy_count** — count of ways to distribute objects into boxes
+- **stirling_first_kind** — (unsigned) Stirling numbers of the first kind
+- **stirling_second_kind** — Stirling numbers of the second kind
+
+**Geometry (11 new)**
+- **angle** — angle between two vectors (MCP-compatible, uses list[float])
+- **vector** — compute vector from point_a to point_b
+- **norm** — vector norm/magnitude
+- **midpoint** — midpoint between two points
+- **dot_product** — dot product of two vectors
+- **cross_product** — cross product of two 3D vectors
+- **polygon_area** — area of a polygon from vertices
+- **polygon_centroid** — centroid of a polygon
+- **sphere_distance** — great-circle distance on a sphere
+- **line_intersection** — intersection of two lines in n-D
+- **project_point_onto_line** — orthogonal projection of a point onto a line
+
+**Equations (5 new)**
+- **check_solution** — verify if a value satisfies an equation
+- **solve_numeric** — numeric root finding for an equation with initial guess
+- **solve_polynomial** — find all roots of a polynomial
+- **solve_system** — solve a system of equations
+- **solve_inequality** — solve a symbolic inequality
+
+**Logic (9 new)**
+- **entails** — check if premises entail a conclusion
+- **equivalent** — check if two expressions are logically equivalent
+- **evaluate** — evaluate a logical expression with a variable assignment
+- **find_model** — find a satisfying assignment (model) for an expression
+- **is_contradiction** — check if an expression is always false
+- **is_tautology** — check if an expression is always true
+- **normalize** — normalize a logical expression (MCP-compatible, str only)
+- **satisfiable_with** — check satisfiability under constraints
+- **truth_table** — generate a full truth table for an expression
+
+**Number Theory (11 new)**
+- **binomial_coefficient** — binomial coefficient C(n,k)
+- **divisors** — all divisors of an integer
+- **extended_gcd** — extended Euclidean algorithm (returns gcd, x, y)
+- **integer_roots** — find integer roots of a polynomial
+- **jacobi_symbol** — Jacobi symbol (a|n)
+- **legendre_symbol** — Legendre symbol (a|p)
+- **mobius** — Möbius function μ(n)
+- **modular_inverse** — modular multiplicative inverse
+- **next_prime** — smallest prime greater than n
+- **previous_prime** — largest prime less than n
+- **totient** — Euler's totient function φ(n)
+
+**Simulation (9 new)**
+- **branching_process** — simulate a Galton-Watson branching process
+- **estimate_probability** — estimate event probability via Monte Carlo
+- **geometric_brownian_motion** — simulate a GBM path
+- **markov_chain** — simulate a discrete-time Markov chain
+- **random_walk** — simulate a single random walk
+- **random_walk_ensemble** — simulate ensemble of random walks
+- **simulate_ode_euler** — simulate ODE using Euler's method (MCP-compatible)
+- **simulate_ode_rk4** — simulate ODE using RK4 method (MCP-compatible)
+- **simulation_compare_ode_methods** — compare Euler vs RK4 on same ODE (MCP-compatible)
+
+**Statistics (5 new)**
+- **median** — median of a dataset (MCP-compatible)
+- **mode** — mode(s) of a dataset (MCP-compatible)
+- **percentile** — compute a specific percentile (MCP-compatible)
+- **quantile** — compute a quantile (MCP-compatible)
+- **statistics_covariance** — sample covariance of two datasets
+
+**Numerical Analysis (3 new)**
+- **numerical_residual** — compute residual f(x) - expected at a point (MCP-compatible)
+- **numerical_derivative_convergence** — analyze convergence of finite-difference derivatives at multiple step sizes (MCP-compatible)
+- **numerical_compare_integration_methods** — compare trapezoidal, Simpson's, adaptive, and Gaussian quadrature on same integrand (MCP-compatible)
+
+### Additional changes
+- Added standalone wrapper functions to combinatorics, geometry, equations, logic, number_theory, simulation, statistics, and numerical_analysis modules
+- Created MCP-compatible wrappers in `mcp_wrappers.py` for 8 tools that use `Sequence[float]` (converted to `list[float]` for JSON Schema compatibility)
+- Updated `tools/__init__.py` imports and `__all__` for all new functions
+- Updated `server/app.py` imports and MCP registrations for all 72 new tools
+- Updated tool count assertion from 218 to 290
+- All 920 tests pass
+
+---
+
 ## Version 0.5.3 — Discrete Mathematics: Growth Rate Comparison
 
 - Version bumped to 0.5.3

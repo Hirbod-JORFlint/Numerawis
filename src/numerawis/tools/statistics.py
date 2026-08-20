@@ -1076,6 +1076,42 @@ def mean(values: Sequence[float]) -> dict[str, Any]:
     return get_statistics_tool().mean(values)
 
 
+def median(values: Sequence[float]) -> dict[str, Any]:
+    """Compute the median."""
+    return get_statistics_tool().median(values)
+
+
+def mode(values: Sequence[float]) -> dict[str, Any]:
+    """Compute the statistical mode."""
+    return get_statistics_tool().mode(values)
+
+
+def quantile(
+    values: Sequence[float],
+    probability: float,
+) -> dict[str, Any]:
+    """Compute a quantile."""
+    return get_statistics_tool().quantile(values, probability)
+
+
+def percentile(
+    values: Sequence[float],
+    percentile: float,
+) -> dict[str, Any]:
+    """Compute a percentile."""
+    return get_statistics_tool().percentile(values, percentile)
+
+
+def covariance(
+    x: Sequence[float],
+    y: Sequence[float],
+    *,
+    sample: bool = True,
+) -> dict[str, Any]:
+    """Compute covariance between two variables."""
+    return get_statistics_tool().covariance(x, y, sample=sample)
+
+
 def variance(
     values: Sequence[float],
     *,
@@ -1583,6 +1619,7 @@ __all__ = [
     "confidence_interval_mean",
     "correlation",
     "correlation_test",
+    "covariance",
     "durbin_watson",
     "entropy",
     "fisher_exact_test",
@@ -1594,10 +1631,14 @@ __all__ = [
     "logistic_regression",
     "mann_whitney",
     "mean",
+    "median",
+    "mode",
     "normality_test",
     "one_sample_t_test",
     "paired_t_test",
+    "percentile",
     "polynomial_regression",
+    "quantile",
     "regression_diagnostics",
     "skewness",
     "spearman_correlation",

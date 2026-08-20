@@ -1737,10 +1737,176 @@ def bootstrap_mean(
     )
 
 
+def random_walk(
+    steps: int,
+    *,
+    dimensions: int = 1,
+    step_size: float = 1.0,
+    seed: int | None = 0,
+    drift: Sequence[float] | None = None,
+) -> dict[str, Any]:
+    """Simulate a symmetric lattice random walk."""
+    return get_simulation_tool().random_walk(
+        steps,
+        dimensions=dimensions,
+        step_size=step_size,
+        seed=seed,
+        drift=drift,
+    )
+
+
+def random_walk_ensemble(
+    walks: int,
+    steps: int,
+    *,
+    dimensions: int = 1,
+    step_size: float = 1.0,
+    seed: int | None = 0,
+) -> dict[str, Any]:
+    """Simulate an ensemble of independent random walks."""
+    return get_simulation_tool().random_walk_ensemble(
+        walks,
+        steps,
+        dimensions=dimensions,
+        step_size=step_size,
+        seed=seed,
+    )
+
+
+def markov_chain(
+    transition_matrix: Sequence[Sequence[float]],
+    initial_state: int,
+    steps: int,
+    *,
+    seed: int | None = 0,
+) -> dict[str, Any]:
+    """Simulate a finite-state discrete-time Markov chain."""
+    return get_simulation_tool().markov_chain(
+        transition_matrix,
+        initial_state,
+        steps,
+        seed=seed,
+    )
+
+
+def branching_process(
+    offspring_probabilities: Sequence[float],
+    generations: int,
+    *,
+    initial_population: int = 1,
+    seed: int | None = 0,
+) -> dict[str, Any]:
+    """Simulate a Galton-Watson branching process."""
+    return get_simulation_tool().branching_process(
+        offspring_probabilities,
+        generations,
+        initial_population=initial_population,
+        seed=seed,
+    )
+
+
+def simulate_ode_euler(
+    derivative: Callable[[float, float], float],
+    initial_time: float,
+    initial_value: float,
+    final_time: float,
+    steps: int,
+) -> dict[str, Any]:
+    """Simulate a scalar ODE with explicit Euler integration."""
+    return get_simulation_tool().simulate_ode_euler(
+        derivative,
+        initial_time,
+        initial_value,
+        final_time,
+        steps,
+    )
+
+
+def simulate_ode_rk4(
+    derivative: Callable[[float, float], float],
+    initial_time: float,
+    initial_value: float,
+    final_time: float,
+    steps: int,
+) -> dict[str, Any]:
+    """Simulate a scalar ODE with classical fourth-order Runge-Kutta."""
+    return get_simulation_tool().simulate_ode_rk4(
+        derivative,
+        initial_time,
+        initial_value,
+        final_time,
+        steps,
+    )
+
+
+def compare_ode_methods(
+    derivative: Callable[[float, float], float],
+    initial_time: float,
+    initial_value: float,
+    final_time: float,
+    steps: int,
+) -> dict[str, Any]:
+    """Compare explicit Euler and RK4 on the same scalar ODE."""
+    return get_simulation_tool().compare_ode_methods(
+        derivative,
+        initial_time,
+        initial_value,
+        final_time,
+        steps,
+    )
+
+
+def geometric_brownian_motion(
+    initial_value: float,
+    drift: float,
+    volatility: float,
+    final_time: float,
+    steps: int,
+    *,
+    paths: int = 1,
+    seed: int | None = 0,
+) -> dict[str, Any]:
+    """Simulate geometric Brownian motion with Euler-Maruyama."""
+    return get_simulation_tool().geometric_brownian_motion(
+        initial_value,
+        drift,
+        volatility,
+        final_time,
+        steps,
+        paths=paths,
+        seed=seed,
+    )
+
+
+def estimate_probability(
+    event: Callable[[Random], bool],
+    samples: int,
+    *,
+    seed: int | None = 0,
+    confidence: float = 0.95,
+) -> dict[str, Any]:
+    """Estimate the probability of a simulated event."""
+    return get_simulation_tool().estimate_probability(
+        event,
+        samples,
+        seed=seed,
+        confidence=confidence,
+    )
+
+
 __all__ = [
     "SimulationTool",
     "bootstrap_mean",
+    "branching_process",
+    "compare_ode_methods",
+    "estimate_probability",
+    "geometric_brownian_motion",
     "get_simulation_tool",
+    "markov_chain",
     "monte_carlo_integral",
     "monte_carlo_mean",
+    "random_walk",
+    "random_walk_ensemble",
+    "simulate_ode_euler",
+    "simulate_ode_rk4",
 ]

@@ -668,12 +668,78 @@ def modular_power(base: int, exponent: int, modulus: int) -> dict[str, Any]:
     return get_number_theory_tool().modular_power(base, exponent, modulus)
 
 
+def extended_gcd(a: int, b: int) -> dict[str, Any]:
+    """Compute the extended Euclidean algorithm."""
+    return get_number_theory_tool().extended_gcd(a, b)
+
+
+def next_prime(n: int) -> dict[str, Any]:
+    """Return the smallest prime strictly greater than n."""
+    return get_number_theory_tool().next_prime(n)
+
+
+def previous_prime(n: int) -> dict[str, Any]:
+    """Return the largest prime strictly smaller than n."""
+    return get_number_theory_tool().previous_prime(n)
+
+
+def divisors(n: int, *, proper: bool = False) -> dict[str, Any]:
+    """Return the positive divisors of a nonzero integer."""
+    return get_number_theory_tool().divisors(n, proper=proper)
+
+
+def totient(n: int) -> dict[str, Any]:
+    """Compute Euler's totient function."""
+    return get_number_theory_tool().totient(n)
+
+
+def mobius(n: int) -> dict[str, Any]:
+    """Compute the Mobius function mu(n)."""
+    return get_number_theory_tool().mobius(n)
+
+
+def modular_inverse(a: int, modulus: int) -> dict[str, Any]:
+    """Compute the multiplicative inverse of a modulo modulus."""
+    return get_number_theory_tool().modular_inverse(a, modulus)
+
+
+def legendre_symbol(a: int, prime: int) -> dict[str, Any]:
+    """Compute the Legendre symbol (a/p) for an odd prime p."""
+    return get_number_theory_tool().legendre_symbol(a, prime)
+
+
+def jacobi_symbol(a: int, modulus: int) -> dict[str, Any]:
+    """Compute the Jacobi symbol (a/n)."""
+    return get_number_theory_tool().jacobi_symbol(a, modulus)
+
+
+def binomial_coefficient(n: int, k: int) -> dict[str, Any]:
+    """Compute the binomial coefficient C(n,k)."""
+    return get_number_theory_tool().binomial_coefficient(n, k)
+
+
+def integer_roots(n: int, degree: int) -> dict[str, Any]:
+    """Find integer solutions to x^degree = n."""
+    return get_number_theory_tool().integer_roots(n, degree)
+
+
 __all__ = [
     "NumberTheoryTool",
+    "binomial_coefficient",
+    "divisors",
+    "extended_gcd",
     "gcd",
     "get_number_theory_tool",
+    "integer_roots",
     "is_prime",
+    "jacobi_symbol",
     "lcm",
+    "legendre_symbol",
+    "modular_inverse",
     "modular_power",
+    "mobius",
+    "next_prime",
+    "previous_prime",
     "prime_factors",
+    "totient",
 ]
