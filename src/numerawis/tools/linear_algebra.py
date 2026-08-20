@@ -407,6 +407,58 @@ class LinearAlgebraTool:
             ],
         )
 
+    def schur_decomposition(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Compute the Schur decomposition of a square matrix.
+
+        Returns T (quasi-upper-triangular) and Z (unitary) such that
+        A = Z * T * Z^H.
+        """
+        import numpy as np
+
+        numeric = np.array(
+            [[float(v) for v in row] for row in matrix],
+            dtype=float,
+        )
+        rows, columns = numeric.shape
+
+        if rows != columns:
+            raise ModelValidationError(
+                "Schur decomposition requires a square matrix."
+            )
+
+        try:
+            from scipy.linalg import schur as scipy_schur
+
+            t_mat, z_mat = scipy_schur(numeric)
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Schur decomposition failed: {exc}"
+            ) from exc
+
+        reconstructed = z_mat @ t_mat @ z_mat.T
+        error = float(np.linalg.norm(reconstructed - numeric))
+
+        return self._result(
+            result={
+                "T": t_mat.tolist(),
+                "Z": z_mat.tolist(),
+                "reconstruction_error": error,
+            },
+            method="scipy.linalg.schur",
+            precision="floating_point",
+            assumptions=[
+                "A = Z * T * Z^H where Z is unitary and T is "
+                "quasi-upper-triangular.",
+            ],
+            verification={
+                "numerical": True,
+                "reconstruction_error": error,
+            },
+        )
+
     def is_positive_definite(
         self,
         matrix: list[list[Any]],
@@ -807,6 +859,13 @@ def is_orthogonal(
     return get_linear_algebra_tool().is_orthogonal(matrix)
 
 
+def schur_decomposition(
+    matrix: list[list[Any]],
+) -> dict[str, Any]:
+    """Compute the Schur decomposition of a square matrix."""
+    return get_linear_algebra_tool().schur_decomposition(matrix)
+
+
 __all__ = [
     "LinearAlgebraTool",
     "cholesky_decomposition",
@@ -829,6 +888,7 @@ __all__ = [
     "matrix_rank",
     "matrix_subtract",
     "qr_decomposition",
+    "schur_decomposition",
     "solve_linear_system",
     "svd_decomposition",
     "trace",

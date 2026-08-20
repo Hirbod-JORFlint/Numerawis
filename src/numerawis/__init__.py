@@ -12,7 +12,7 @@ the MCP server layer.
 
 from __future__ import annotations
 
-__version__ = "0.5.3"
+__version__ = "0.5.5"
 __author__ = "Hirbod-JORFlint"
 __license__ = "AGPL-3.0-or-later"
 

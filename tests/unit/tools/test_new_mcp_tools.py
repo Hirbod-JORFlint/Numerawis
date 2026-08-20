@@ -373,11 +373,11 @@ class TestMcpToolRegistration:
                 f"Tool {tool['name']} description too short"
             )
 
-    def test_total_tool_count_is_290(self) -> None:
+    def test_total_tool_count_is_294(self) -> None:
         from numerawis.server.app import get_server
 
         server = get_server()
-        assert server.health()["tool_count"] == 290
+        assert server.health()["tool_count"] == 294
 
     def test_all_graph_theory_tools_registered(self) -> None:
         names = self._get_tool_names()

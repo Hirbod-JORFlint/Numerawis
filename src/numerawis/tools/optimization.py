@@ -562,6 +562,253 @@ class OptimizationTool:
             },
         )
 
+    # ------------------------------------------------------------------
+    # Discrete and Mixed-Integer Optimization (Section 26)
+    # ------------------------------------------------------------------
+
+    def integer_programming(
+        self,
+        objective: Sequence[float],
+        *,
+        inequality_matrix: Sequence[Sequence[float]] | None = None,
+        inequality_bounds: Sequence[float] | None = None,
+        equality_matrix: Sequence[Sequence[float]] | None = None,
+        equality_bounds: Sequence[float] | None = None,
+        bounds: Sequence[tuple[float | None, float | None]] | None = None,
+    ) -> dict[str, Any]:
+        """Solve an all-integer linear program.
+
+        Minimizes ``c^T x`` subject to linear constraints, with all
+        decision variables required to be integers.
+        """
+        from scipy.optimize import milp, LinearConstraint
+
+        c = self._validate_initial_guess(objective)
+        n = len(c)
+
+        if (
+            inequality_matrix is None
+        ) != (
+            inequality_bounds is None
+        ):
+            raise ModelValidationError(
+                "inequality_matrix and inequality_bounds must be supplied "
+                "together."
+            )
+
+        if (
+            equality_matrix is None
+        ) != (
+            equality_bounds is None
+        ):
+            raise ModelValidationError(
+                "equality_matrix and equality_bounds must be supplied "
+                "together."
+            )
+
+        constraints_list: list[LinearConstraint] = []
+
+        if inequality_matrix is not None and inequality_bounds is not None:
+            a_ub = np.array(
+                [[float(v) for v in row] for row in inequality_matrix],
+                dtype=float,
+            )
+            b_ub = np.asarray(inequality_bounds, dtype=float)
+            constraints_list.append(
+                LinearConstraint(a_ub, -np.inf, b_ub)
+            )
+
+        if equality_matrix is not None and equality_bounds is not None:
+            a_eq = np.array(
+                [[float(v) for v in row] for row in equality_matrix],
+                dtype=float,
+            )
+            b_eq = np.asarray(equality_bounds, dtype=float)
+            constraints_list.append(
+                LinearConstraint(a_eq, b_eq, b_eq)
+            )
+
+        if bounds is not None:
+            if len(bounds) != n:
+                raise ModelValidationError(
+                    "The number of bounds must match the objective dimension."
+                )
+            lower = np.array(
+                [float(lo) if lo is not None else -np.inf for lo, _ in bounds],
+                dtype=float,
+            )
+            upper = np.array(
+                [float(hi) if hi is not None else np.inf for _, hi in bounds],
+                dtype=float,
+            )
+            constraints_list.append(
+                LinearConstraint(np.eye(n), lower, upper)
+            )
+
+        integrality = np.ones(n, dtype=int)
+
+        try:
+            result = milp(
+                c=c,
+                constraints=constraints_list,
+                integrality=integrality,
+            )
+        except (ValueError, TypeError, RuntimeError) as exc:
+            raise ModelValidationError(
+                f"Integer programming failed: {exc}"
+            ) from exc
+
+        success = bool(result.success)
+        x_opt = result.x.tolist() if result.x is not None else None
+
+        return self._result(
+            result={
+                "x": x_opt,
+                "objective_value": float(result.fun) if result.fun is not None else None,
+                "success": success,
+                "message": str(result.message),
+                "status": int(result.status),
+            },
+            method="scipy.optimize.milp",
+            assumptions=[
+                "All decision variables are required to be integers.",
+                "The objective and constraints are linear.",
+                "The solver uses a branch-and-bound approach.",
+            ],
+            verification={
+                "numerical": True,
+                "feasible": success,
+            },
+        )
+
+    def mixed_integer_programming(
+        self,
+        objective: Sequence[float],
+        *,
+        integer_variables: Sequence[int] | None = None,
+        inequality_matrix: Sequence[Sequence[float]] | None = None,
+        inequality_bounds: Sequence[float] | None = None,
+        equality_matrix: Sequence[Sequence[float]] | None = None,
+        equality_bounds: Sequence[float] | None = None,
+        bounds: Sequence[tuple[float | None, float | None]] | None = None,
+    ) -> dict[str, Any]:
+        """Solve a mixed-integer linear program.
+
+        Minimizes ``c^T x`` with selected variables constrained to be
+        integers. By default all variables are integer; supply
+        ``integer_variables`` indices to restrict integrality.
+        """
+        from scipy.optimize import milp, LinearConstraint
+
+        c = self._validate_initial_guess(objective)
+        n = len(c)
+
+        if integer_variables is None:
+            integrality = np.ones(n, dtype=int)
+        else:
+            integrality = np.zeros(n, dtype=int)
+            for idx in integer_variables:
+                if not (0 <= idx < n):
+                    raise ModelValidationError(
+                        f"Integer variable index {idx} is out of range "
+                        f"[0, {n - 1}]."
+                    )
+                integrality[idx] = 1
+
+        if (
+            inequality_matrix is None
+        ) != (
+            inequality_bounds is None
+        ):
+            raise ModelValidationError(
+                "inequality_matrix and inequality_bounds must be supplied "
+                "together."
+            )
+
+        if (
+            equality_matrix is None
+        ) != (
+            equality_bounds is None
+        ):
+            raise ModelValidationError(
+                "equality_matrix and equality_bounds must be supplied "
+                "together."
+            )
+
+        constraints_list: list[LinearConstraint] = []
+
+        if inequality_matrix is not None and inequality_bounds is not None:
+            a_ub = np.array(
+                [[float(v) for v in row] for row in inequality_matrix],
+                dtype=float,
+            )
+            b_ub = np.asarray(inequality_bounds, dtype=float)
+            constraints_list.append(
+                LinearConstraint(a_ub, -np.inf, b_ub)
+            )
+
+        if equality_matrix is not None and equality_bounds is not None:
+            a_eq = np.array(
+                [[float(v) for v in row] for row in equality_matrix],
+                dtype=float,
+            )
+            b_eq = np.asarray(equality_bounds, dtype=float)
+            constraints_list.append(
+                LinearConstraint(a_eq, b_eq, b_eq)
+            )
+
+        if bounds is not None:
+            if len(bounds) != n:
+                raise ModelValidationError(
+                    "The number of bounds must match the objective dimension."
+                )
+            lower = np.array(
+                [float(lo) if lo is not None else -np.inf for lo, _ in bounds],
+                dtype=float,
+            )
+            upper = np.array(
+                [float(hi) if hi is not None else np.inf for _, hi in bounds],
+                dtype=float,
+            )
+            constraints_list.append(
+                LinearConstraint(np.eye(n), lower, upper)
+            )
+
+        try:
+            result = milp(
+                c=c,
+                constraints=constraints_list,
+                integrality=integrality,
+            )
+        except (ValueError, TypeError, RuntimeError) as exc:
+            raise ModelValidationError(
+                f"Mixed-integer programming failed: {exc}"
+            ) from exc
+
+        success = bool(result.success)
+        x_opt = result.x.tolist() if result.x is not None else None
+
+        return self._result(
+            result={
+                "x": x_opt,
+                "objective_value": float(result.fun) if result.fun is not None else None,
+                "success": success,
+                "message": str(result.message),
+                "status": int(result.status),
+                "integer_variables": list(integer_variables) if integer_variables is not None else list(range(n)),
+            },
+            method="scipy.optimize.milp",
+            assumptions=[
+                "Selected variables are constrained to be integers.",
+                "The objective and constraints are linear.",
+                "The solver uses a branch-and-bound approach.",
+            ],
+            verification={
+                "numerical": True,
+                "feasible": success,
+            },
+        )
+
     @staticmethod
     def _validate_initial_guess(
         values: Sequence[float],
@@ -819,9 +1066,27 @@ def optimization_diagnostics(result: dict[str, Any]) -> dict[str, Any]:
     return get_optimization_tool().optimization_diagnostics(result)
 
 
+def integer_programming(
+    objective: Sequence[float],
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Solve an all-integer linear program."""
+    return get_optimization_tool().integer_programming(objective, **kwargs)
+
+
+def mixed_integer_programming(
+    objective: Sequence[float],
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Solve a mixed-integer linear program."""
+    return get_optimization_tool().mixed_integer_programming(objective, **kwargs)
+
+
 __all__ = [
     "OptimizationTool",
     "get_optimization_tool",
+    "integer_programming",
+    "mixed_integer_programming",
     "optimization_diagnostics",
     "optimize",
 ]

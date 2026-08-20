@@ -123,6 +123,7 @@ from numerawis.tools.linear_algebra import (
     matrix_rank,
     matrix_subtract,
     qr_decomposition,
+    schur_decomposition,
     solve_linear_system,
     svd_decomposition,
     trace,
@@ -174,11 +175,14 @@ from numerawis.tools.numerical_analysis import (
     interpolate,
     residual as numerical_residual,
     richardson_extrapolation,
+    root_sensitivity,
     stability_analysis,
     verify_root,
 )
 from numerawis.tools.optimization import (
     get_optimization_tool,
+    integer_programming,
+    mixed_integer_programming,
     optimization_diagnostics,
     optimize,
 )
@@ -461,6 +465,7 @@ __all__ = [
     "matrix_rank",
     "matrix_subtract",
     "qr_decomposition",
+    "schur_decomposition",
     "solve_linear_system",
     "svd_decomposition",
     "trace",
@@ -523,6 +528,8 @@ __all__ = [
     "z_scores",
     # Optimization
     "get_optimization_tool",
+    "integer_programming",
+    "mixed_integer_programming",
     "optimization_diagnostics",
     "optimize",
     # Differential Equations
@@ -643,6 +650,7 @@ __all__ = [
     "numerical_integrate",
     "numerical_residual",
     "richardson_extrapolation",
+    "root_sensitivity",
     "stability_analysis",
     "verify_root",
     # Sequences & Series

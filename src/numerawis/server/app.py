@@ -152,6 +152,7 @@ from numerawis.tools import (
     is_symmetric,
     is_tautology,
     is_tree,
+    integer_programming,
     jacobi_symbol,
     jacobian_at_equilibrium,
     kronecker_product,
@@ -180,6 +181,7 @@ from numerawis.tools import (
     midpoint,
     minimal_polynomial,
     minimum_spanning_tree,
+    mixed_integer_programming,
     mobius,
     mode,
     modular_inverse,
@@ -233,8 +235,10 @@ from numerawis.tools import (
     recurrence_solve,
     regression_diagnostics,
     richardson_extrapolation,
+    root_sensitivity,
     sample_distribution,
     satisfiable_with,
+    schur_decomposition,
     sequence_convergence,
     sequence_generate,
     sequence_limit,
@@ -312,10 +316,12 @@ from numerawis.tools.mcp_wrappers import (
     find_root as mcp_find_root,
     global_optimize as mcp_global_optimize,
     grid_search as mcp_grid_search,
+    integer_programming as mcp_integer_programming,
     least_squares as mcp_least_squares,
     linear_program as mcp_linear_program,
     median as mcp_median,
     minimize_scalar as mcp_minimize_scalar,
+    mixed_integer_programming as mcp_mixed_integer_programming,
     mode as mcp_mode,
     norm as mcp_norm,
     normalize as mcp_normalize,
@@ -329,6 +335,8 @@ from numerawis.tools.mcp_wrappers import (
     optimize as mcp_optimize,
     percentile as mcp_percentile,
     quantile as mcp_quantile,
+    root_sensitivity as mcp_root_sensitivity,
+    schur_decomposition as mcp_schur_decomposition,
     simulate_ode_euler as mcp_simulate_ode_euler,
     simulate_ode_rk4 as mcp_simulate_ode_rk4,
     simulation_compare_ode_methods as mcp_simulation_compare_ode_methods,
@@ -3422,6 +3430,19 @@ class NumerawisServer:
                     "Returns a boolean indicating orthogonality."
                 ),
             ),
+            (
+                "schur_decomposition",
+                mcp_schur_decomposition,
+                (
+                    "Compute the Schur decomposition of a square matrix. "
+                    "Decomposes A = Z * T * Z^H where Z is unitary and "
+                    "T is quasi-upper-triangular with eigenvalues on "
+                    "the diagonal. "
+                    "Parameters: matrix (list[list[float]]) – square matrix. "
+                    "Returns T (quasi-upper-triangular), Z (unitary), and "
+                    "reconstruction error."
+                ),
+            ),
             # ------------------------------------------------------------------
             # Statistics (new operations)
             # ------------------------------------------------------------------
@@ -3815,6 +3836,25 @@ class NumerawisServer:
                 ),
             ),
             # ------------------------------------------------------------------
+            # Root Sensitivity (Section 7)
+            # ------------------------------------------------------------------
+            (
+                "root_sensitivity",
+                mcp_root_sensitivity,
+                (
+                    "Analyze how a root shifts under small function "
+                    "perturbations. For a root x* of f(x), estimates "
+                    "the sensitivity dx*/d(epsilon) ≈ -1/f'(x*). "
+                    "Parameters: expression (str) – function expression; "
+                    "variable (str) – variable name; "
+                    "root (float) – the candidate root to analyze; "
+                    "perturbations (list[float], optional) – list of "
+                    "perturbation magnitudes to test. "
+                    "Returns perturbation analysis, analytical and "
+                    "observed sensitivity, and derivative at root."
+                ),
+            ),
+            # ------------------------------------------------------------------
             # Numerical Analysis (extended)
             # ------------------------------------------------------------------
             (
@@ -3945,6 +3985,56 @@ class NumerawisServer:
                     "each variable. "
                     "Returns the optimal value, solution vector, status, and "
                     "solver diagnostics."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Optimization (integer programming)
+            # ------------------------------------------------------------------
+            (
+                "integer_programming",
+                mcp_integer_programming,
+                (
+                    "Solve an all-integer linear program: minimize c^T x "
+                    "subject to linear constraints with all variables "
+                    "constrained to be integers. "
+                    "Parameters: objective (list[float]) – coefficients of "
+                    "the linear objective to minimize; "
+                    "inequality_matrix (list[list[float]], optional) – "
+                    "left-hand side of inequality constraints; "
+                    "inequality_bounds (list[list[float]], optional) – "
+                    "right-hand side of inequality constraints; "
+                    "equality_matrix (list[list[float]], optional) – "
+                    "left-hand side of equality constraints; "
+                    "equality_bounds (list[list[float]], optional) – "
+                    "right-hand side of equality constraints; "
+                    "bounds (list[list[float]], optional) – [lower, upper] "
+                    "for each variable. "
+                    "Returns the optimal value, integer solution vector, "
+                    "status, and solver diagnostics."
+                ),
+            ),
+            (
+                "mixed_integer_programming",
+                mcp_mixed_integer_programming,
+                (
+                    "Solve a mixed-integer linear program: minimize c^T x "
+                    "with selected variables constrained to be integers. "
+                    "Parameters: objective (list[float]) – coefficients of "
+                    "the linear objective to minimize; "
+                    "integer_variables (list[int], optional) – indices of "
+                    "variables that must be integers (default: all); "
+                    "inequality_matrix (list[list[float]], optional) – "
+                    "left-hand side of inequality constraints; "
+                    "inequality_bounds (list[list[float]], optional) – "
+                    "right-hand side of inequality constraints; "
+                    "equality_matrix (list[list[float]], optional) – "
+                    "left-hand side of equality constraints; "
+                    "equality_bounds (list[list[float]], optional) – "
+                    "right-hand side of equality constraints; "
+                    "bounds (list[list[float]], optional) – [lower, upper] "
+                    "for each variable. "
+                    "Returns the optimal value, solution vector, status, "
+                    "and solver diagnostics."
                 ),
             ),
             # ------------------------------------------------------------------

@@ -872,6 +872,125 @@ class NumericalAnalysisTools:
         )
 
     # ------------------------------------------------------------------
+    # Root sensitivity
+    # ------------------------------------------------------------------
+
+    def root_sensitivity(
+        self,
+        function: ScalarFunction,
+        root: float,
+        *,
+        perturbations: Sequence[float] | None = None,
+    ) -> dict[str, Any]:
+        """Analyze how a root shifts under small perturbations of the function.
+
+        For a root x* of f(x), this estimates the perturbed roots of
+        f(x) + epsilon for several small epsilon values, reporting the
+        sensitivity dx*/d(epsilon) ≈ -1/f'(x*).
+
+        Parameters
+        ----------
+        function:
+            Scalar function with a known root.
+        root:
+            The candidate root.
+        perturbations:
+            List of perturbation magnitudes. Defaults to
+            ``[1e-1, 1e-2, 1e-4, 1e-6, 1e-8]``.
+
+        Returns
+        -------
+        dict with root shift data, estimated sensitivity, and verification.
+        """
+        self._validate_function(function)
+        x0 = self._validate_finite_scalar(root, "root")
+
+        if perturbations is None:
+            perturbations = [1e-1, 1e-2, 1e-4, 1e-6, 1e-8]
+
+        try:
+            residual = float(function(x0))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Function evaluation failed: {exc}"
+            ) from exc
+
+        try:
+            deriv = self.differentiate(function, x0, method="central")
+            derivative_val = float(deriv["result"])
+        except Exception:
+            derivative_val = None
+
+        analytical_sensitivity = None
+        if derivative_val is not None and abs(derivative_val) > np.finfo(float).tiny:
+            analytical_sensitivity = -1.0 / derivative_val
+
+        shifts: list[dict[str, Any]] = []
+        observed_sensitivities: list[float] = []
+
+        for eps in perturbations:
+            perturbed_func = lambda x, _e=eps: float(function(x)) + _e
+            try:
+                result = self.find_root(
+                    perturbed_func,
+                    bracket=(
+                        x0 - max(abs(x0), 1.0),
+                        x0 + max(abs(x0), 1.0),
+                    ),
+                    tolerance=1e-10,
+                    max_iterations=200,
+                )
+                perturbed_root = result["result"]["root"]
+                shift = perturbed_root - x0
+                shifts.append({
+                    "perturbation": eps,
+                    "perturbed_root": perturbed_root,
+                    "shift": shift,
+                })
+                if abs(eps) > np.finfo(float).tiny:
+                    observed_sensitivities.append(shift / eps)
+            except Exception:
+                shifts.append({
+                    "perturbation": eps,
+                    "perturbed_root": None,
+                    "shift": None,
+                })
+
+        mean_obs_sens = (
+            float(np.mean(observed_sensitivities))
+            if observed_sensitivities
+            else None
+        )
+
+        return self._result(
+            result={
+                "root": x0,
+                "residual": residual,
+                "derivative_at_root": derivative_val,
+                "analytical_sensitivity": analytical_sensitivity,
+                "observed_sensitivity": mean_obs_sens,
+                "perturbation_analysis": shifts,
+            },
+            method="perturbation_analysis",
+            precision="floating_point",
+            error_estimate=abs(residual),
+            warnings=(
+                []
+                if abs(residual) < 1e-6
+                else [
+                    "The residual at the root is large; sensitivity "
+                    "analysis may be unreliable."
+                ]
+            ),
+            verification={"finite": True},
+            assumptions=[
+                "Sensitivity ≈ -1/f'(x*) for simple roots.",
+                "A large derivative magnitude indicates a well-conditioned root.",
+                "A small derivative magnitude indicates a sensitive root.",
+            ],
+        )
+
+    # ------------------------------------------------------------------
     # Interpolation
     # ------------------------------------------------------------------
 
@@ -2131,6 +2250,17 @@ def residual(
     return get_numerical_analysis_tool().residual(function, x)
 
 
+def root_sensitivity(
+    function: ScalarFunction,
+    root: float,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Analyze how a root shifts under small function perturbations."""
+    return get_numerical_analysis_tool().root_sensitivity(
+        function, root, **kwargs,
+    )
+
+
 __all__ = [
     "NumericalAnalysisTools",
     "bracket_root",
@@ -2146,6 +2276,7 @@ __all__ = [
     "interpolate",
     "residual",
     "richardson_extrapolation",
+    "root_sensitivity",
     "stability_analysis",
     "verify_root",
 ]

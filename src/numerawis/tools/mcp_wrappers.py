@@ -1370,6 +1370,157 @@ def normalize(expression: str) -> dict[str, Any]:
     return get_logic_tool().normalize(expression)
 
 
+def integer_programming(
+    objective: list[float],
+    *,
+    inequality_matrix: list[list[float]] | None = None,
+    inequality_bounds: list[list[float]] | None = None,
+    equality_matrix: list[list[float]] | None = None,
+    equality_bounds: list[list[float]] | None = None,
+    bounds: list[list[float]] | None = None,
+) -> dict[str, Any]:
+    """Solve an all-integer linear program (MCP-compatible).
+
+    Parameters
+    ----------
+    objective:
+        Coefficients of the linear objective to minimize.
+    inequality_matrix:
+        Left-hand side of inequality constraints A_ub @ x <= b_ub.
+    inequality_bounds:
+        Right-hand side of inequality constraints.
+    equality_matrix:
+        Left-hand side of equality constraints A_eq @ x = b_eq.
+    equality_bounds:
+        Right-hand side of equality constraints.
+    bounds:
+        List of [lower, upper] for each variable.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured result with optimal value, solution vector, status,
+        and diagnostics.
+    """
+    from numerawis.tools.optimization import OptimizationTool
+
+    tool = OptimizationTool()
+    return tool.integer_programming(
+        objective,
+        inequality_matrix=inequality_matrix,
+        inequality_bounds=inequality_bounds,
+        equality_matrix=equality_matrix,
+        equality_bounds=equality_bounds,
+        bounds=bounds,
+    )
+
+
+def mixed_integer_programming(
+    objective: list[float],
+    *,
+    integer_variables: list[int] | None = None,
+    inequality_matrix: list[list[float]] | None = None,
+    inequality_bounds: list[list[float]] | None = None,
+    equality_matrix: list[list[float]] | None = None,
+    equality_bounds: list[list[float]] | None = None,
+    bounds: list[list[float]] | None = None,
+) -> dict[str, Any]:
+    """Solve a mixed-integer linear program (MCP-compatible).
+
+    Parameters
+    ----------
+    objective:
+        Coefficients of the linear objective to minimize.
+    integer_variables:
+        Indices of variables that must be integers. If None, all are integer.
+    inequality_matrix:
+        Left-hand side of inequality constraints A_ub @ x <= b_ub.
+    inequality_bounds:
+        Right-hand side of inequality constraints.
+    equality_matrix:
+        Left-hand side of equality constraints A_eq @ x = b_eq.
+    equality_bounds:
+        Right-hand side of equality constraints.
+    bounds:
+        List of [lower, upper] for each variable.
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured result with optimal value, solution vector, status,
+        and diagnostics.
+    """
+    from numerawis.tools.optimization import OptimizationTool
+
+    tool = OptimizationTool()
+    return tool.mixed_integer_programming(
+        objective,
+        integer_variables=integer_variables,
+        inequality_matrix=inequality_matrix,
+        inequality_bounds=inequality_bounds,
+        equality_matrix=equality_matrix,
+        equality_bounds=equality_bounds,
+        bounds=bounds,
+    )
+
+
+def root_sensitivity(
+    expression: str,
+    variable: str,
+    root: float,
+    *,
+    perturbations: list[float] | None = None,
+) -> dict[str, Any]:
+    """Analyze how a root shifts under small function perturbations.
+
+    Parameters
+    ----------
+    expression:
+        Function expression, e.g. ``'x**2 - 4'``.
+    variable:
+        Variable name.
+    root:
+        The candidate root to analyze.
+    perturbations:
+        Optional list of perturbation magnitudes.
+
+    Returns
+    -------
+    dict[str, Any]
+        Root shift data, estimated sensitivity, and verification.
+    """
+    from numerawis.tools.numerical_analysis import NumericalAnalysisTools
+
+    func = _expression_to_callable(expression, variable)
+    tool = NumericalAnalysisTools()
+    return tool.root_sensitivity(
+        func,
+        root,
+        perturbations=perturbations,
+    )
+
+
+def schur_decomposition(
+    matrix: list[list[float]],
+) -> dict[str, Any]:
+    """Compute the Schur decomposition of a square matrix.
+
+    Parameters
+    ----------
+    matrix:
+        Square matrix as a list of lists.
+
+    Returns
+    -------
+    dict[str, Any]
+        T (quasi-upper-triangular) and Z (unitary) such that A = Z T Z^H.
+    """
+    from numerawis.tools.linear_algebra import LinearAlgebraTool
+
+    tool = LinearAlgebraTool()
+    return tool.schur_decomposition(matrix)
+
+
 __all__ = [
     "angle",
     "bracket_root",
@@ -1382,10 +1533,12 @@ __all__ = [
     "find_root",
     "global_optimize",
     "grid_search",
+    "integer_programming",
     "least_squares",
     "linear_program",
     "median",
     "minimize_scalar",
+    "mixed_integer_programming",
     "mode",
     "norm",
     "normalize",
@@ -1399,6 +1552,8 @@ __all__ = [
     "optimize",
     "percentile",
     "quantile",
+    "root_sensitivity",
+    "schur_decomposition",
     "simulate_ode_euler",
     "simulate_ode_rk4",
     "simulation_compare_ode_methods",

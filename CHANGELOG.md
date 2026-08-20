@@ -1,3 +1,26 @@
+## Version 0.5.5 — Sections 7, 9, 26 Completion
+
+- Version bumped to 0.5.5 (aligning __init__.py, pyproject.toml with CHANGELOG)
+- 4 new MCP tools (294 total)
+
+### New MCP tools
+
+**Linear Algebra (1 new)**
+- **schur_decomposition** — Schur decomposition A = Z T Z^H for square matrices (Section 9)
+
+**Numerical Analysis (1 new)**
+- **root_sensitivity** — Analyze how roots shift under small function perturbations, reports analytical sensitivity ≈ -1/f'(x*) (Section 7)
+
+**Optimization (2 new)**
+- **integer_programming** — Solve all-integer linear programs via scipy.optimize.milp (Section 26)
+- **mixed_integer_programming** — Solve mixed-integer linear programs with selective integrality constraints (Section 26)
+
+### Bug fixes
+- Fixed version mismatch between __init__.py (0.5.3) and CHANGELOG (0.5.4)
+- Updated tool count assertion in tests from 290 to 294
+
+---
+
 ## Version 0.5.4 — Phase 1 Complete: Full Existing Capability Exposure
 
 - Version bumped to 0.5.4

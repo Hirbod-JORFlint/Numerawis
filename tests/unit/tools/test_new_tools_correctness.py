@@ -1180,3 +1180,254 @@ class TestTensorTrace:
         result = tensor_trace([[42]])
         assert result["result"]["trace_value"] == 42.0
         assert result["result"]["shape"] == [1, 1]
+
+
+# ======================================================================
+# Schur Decomposition (Section 9)
+# ======================================================================
+
+
+class TestSchurDecomposition:
+    """Correctness tests for schur_decomposition."""
+
+    def test_symmetric_matrix(self) -> None:
+        from numerawis.tools.linear_algebra import schur_decomposition
+
+        result = schur_decomposition([[2, 1], [1, 3]])
+        assert result["status"] == "success"
+        t_mat = result["result"]["T"]
+        z_mat = result["result"]["Z"]
+        assert result["result"]["reconstruction_error"] < 1e-10
+        reconstructed = np.array(z_mat) @ np.array(t_mat) @ np.array(z_mat).T
+        original = np.array([[2, 1], [1, 3]])
+        assert np.allclose(reconstructed, original, atol=1e-10)
+
+    def test_diagonal_matrix(self) -> None:
+        from numerawis.tools.linear_algebra import schur_decomposition
+
+        result = schur_decomposition([[5, 0], [0, 3]])
+        assert result["status"] == "success"
+        assert result["result"]["reconstruction_error"] < 1e-10
+
+    def test_3x3_matrix(self) -> None:
+        from numerawis.tools.linear_algebra import schur_decomposition
+
+        result = schur_decomposition(
+            [[1, 2, 3], [0, 4, 5], [0, 0, 6]]
+        )
+        assert result["status"] == "success"
+        assert result["result"]["reconstruction_error"] < 1e-10
+
+    def test_rejects_nonsquare(self) -> None:
+        from numerawis.tools.linear_algebra import schur_decomposition
+
+        with pytest.raises(ModelValidationError):
+            schur_decomposition([[1, 2, 3], [4, 5, 6]])
+
+    def test_standard_envelope(self) -> None:
+        from numerawis.tools.linear_algebra import schur_decomposition
+
+        result = schur_decomposition([[1, 0], [0, 2]])
+        for key in ("status", "result", "method", "precision", "warnings"):
+            assert key in result
+
+    def test_result_has_t_and_z(self) -> None:
+        from numerawis.tools.linear_algebra import schur_decomposition
+
+        result = schur_decomposition([[4, 1], [2, 3]])
+        assert "T" in result["result"]
+        assert "Z" in result["result"]
+        assert "reconstruction_error" in result["result"]
+
+
+# ======================================================================
+# Root Sensitivity (Section 7)
+# ======================================================================
+
+
+class TestRootSensitivity:
+    """Correctness tests for root_sensitivity."""
+
+    def test_simple_root_sensitivity(self) -> None:
+        from numerawis.tools.numerical_analysis import root_sensitivity
+
+        result = root_sensitivity(lambda x: x**2 - 4, 2.0)
+        assert result["status"] == "success"
+        r = result["result"]
+        assert r["root"] == 2.0
+        assert abs(r["analytical_sensitivity"] - (-0.25)) < 0.01
+
+    def test_linear_function_sensitivity(self) -> None:
+        from numerawis.tools.numerical_analysis import root_sensitivity
+
+        result = root_sensitivity(lambda x: 2 * x - 6, 3.0)
+        assert result["status"] == "success"
+        r = result["result"]
+        assert r["root"] == 3.0
+        assert abs(r["analytical_sensitivity"] - (-0.5)) < 0.01
+
+    def test_residual_near_zero(self) -> None:
+        from numerawis.tools.numerical_analysis import root_sensitivity
+
+        result = root_sensitivity(lambda x: x - 1, 1.0)
+        assert result["status"] == "success"
+        assert abs(result["result"]["residual"]) < 1e-10
+
+    def test_standard_envelope(self) -> None:
+        from numerawis.tools.numerical_analysis import root_sensitivity
+
+        result = root_sensitivity(lambda x: x**2 - 1, 1.0)
+        for key in ("status", "result", "method", "precision", "warnings"):
+            assert key in result
+
+    def test_custom_perturbations(self) -> None:
+        from numerawis.tools.numerical_analysis import root_sensitivity
+
+        result = root_sensitivity(
+            lambda x: x**2 - 9, 3.0, perturbations=[1e-3, 1e-5]
+        )
+        assert result["status"] == "success"
+        assert len(result["result"]["perturbation_analysis"]) == 2
+
+
+# ======================================================================
+# Integer Programming (Section 26)
+# ======================================================================
+
+
+class TestIntegerProgramming:
+    """Correctness tests for integer_programming."""
+
+    def test_basic_ip(self) -> None:
+        from numerawis.tools.optimization import integer_programming
+
+        result = integer_programming(
+            [1, -2],
+            inequality_matrix=[[1, 1]],
+            inequality_bounds=[6],
+            bounds=[(0, None), (0, None)],
+        )
+        assert result["status"] == "success"
+        assert result["result"]["success"]
+        x = result["result"]["x"]
+        assert all(v == int(v) for v in x)
+        assert x[0] == 0
+        assert x[1] == 6
+
+    def test_knapsack_style(self) -> None:
+        from numerawis.tools.optimization import integer_programming
+
+        result = integer_programming(
+            [-3, -5],
+            inequality_matrix=[[1, 2], [2, 1]],
+            inequality_bounds=[8, 7],
+            bounds=[(0, None), (0, None)],
+        )
+        assert result["status"] == "success"
+        assert result["result"]["success"]
+        x = result["result"]["x"]
+        assert all(v == int(v) for v in x)
+
+    def test_equality_constraint(self) -> None:
+        from numerawis.tools.optimization import integer_programming
+
+        result = integer_programming(
+            [1, 1],
+            equality_matrix=[[1, 1]],
+            equality_bounds=[5],
+            bounds=[(0, None), (0, None)],
+        )
+        assert result["status"] == "success"
+        assert result["result"]["success"]
+        assert abs(sum(result["result"]["x"]) - 5) < 1e-6
+
+    def test_standard_envelope(self) -> None:
+        from numerawis.tools.optimization import integer_programming
+
+        result = integer_programming(
+            [1, 1],
+            bounds=[(0, 10), (0, 10)],
+        )
+        for key in ("status", "result", "method", "assumptions", "verification"):
+            assert key in result
+
+    def test_infeasible_mismatch_bounds_raises(self) -> None:
+        from numerawis.tools.optimization import integer_programming
+
+        with pytest.raises(ModelValidationError):
+            integer_programming(
+                [1],
+                inequality_matrix=[[1]],
+                inequality_bounds=[5],
+                bounds=[(0, 10)],
+                equality_matrix=[[1]],
+            )
+
+
+# ======================================================================
+# Mixed-Integer Programming (Section 26)
+# ======================================================================
+
+
+class TestMixedIntegerProgramming:
+    """Correctness tests for mixed_integer_programming."""
+
+    def test_all_integer_default(self) -> None:
+        from numerawis.tools.optimization import mixed_integer_programming
+
+        result = mixed_integer_programming(
+            [1, -2],
+            inequality_matrix=[[1, 1]],
+            inequality_bounds=[6],
+            bounds=[(0, None), (0, None)],
+        )
+        assert result["status"] == "success"
+        assert result["result"]["success"]
+        x = result["result"]["x"]
+        assert all(v == int(v) for v in x)
+
+    def test_selective_integer(self) -> None:
+        from numerawis.tools.optimization import mixed_integer_programming
+
+        result = mixed_integer_programming(
+            [1, 1],
+            integer_variables=[0],
+            inequality_matrix=[[1, 1]],
+            inequality_bounds=[5],
+            bounds=[(0, None), (0, None)],
+        )
+        assert result["status"] == "success"
+        assert result["result"]["success"]
+        x = result["result"]["x"]
+        assert x[0] == int(x[0])
+
+    def test_standard_envelope(self) -> None:
+        from numerawis.tools.optimization import mixed_integer_programming
+
+        result = mixed_integer_programming(
+            [1, 1],
+            bounds=[(0, 10), (0, 10)],
+        )
+        for key in ("status", "result", "method", "assumptions", "verification"):
+            assert key in result
+
+    def test_integer_variables_recorded(self) -> None:
+        from numerawis.tools.optimization import mixed_integer_programming
+
+        result = mixed_integer_programming(
+            [1, 1, 1],
+            integer_variables=[0, 2],
+            bounds=[(0, 5), (0, 5), (0, 5)],
+        )
+        assert result["status"] == "success"
+        assert result["result"]["integer_variables"] == [0, 2]
+
+    def test_out_of_range_index_raises(self) -> None:
+        from numerawis.tools.optimization import mixed_integer_programming
+
+        with pytest.raises(ModelValidationError):
+            mixed_integer_programming(
+                [1, 1],
+                integer_variables=[5],
+                bounds=[(0, 10), (0, 10)],
+            )
