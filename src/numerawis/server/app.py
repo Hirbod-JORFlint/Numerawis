@@ -336,6 +336,7 @@ from numerawis.tools.mcp_wrappers import (
     integer_programming as mcp_integer_programming,
     least_squares as mcp_least_squares,
     linear_program as mcp_linear_program,
+    constraint_optimization as mcp_constraint_optimization,
     median as mcp_median,
     minimize_scalar as mcp_minimize_scalar,
     mixed_integer_programming as mcp_mixed_integer_programming,
@@ -4332,6 +4333,29 @@ class NumerawisServer:
                     "for each variable. "
                     "Returns the optimal value, solution vector, status, "
                     "and solver diagnostics."
+                ),
+            ),
+            (
+                "constraint_optimization",
+                mcp_constraint_optimization,
+                (
+                    "Minimize a mathematical expression subject to "
+                    "expression-based equality and inequality constraints. "
+                    "Gradients are derived symbolically and constraint "
+                    "residuals at the solution are reported as verification "
+                    "evidence. Inequalities are treated as non-strict. "
+                    "Parameters: objective (str) – expression to minimize, "
+                    "e.g. '(x-1)**2 + (y-2)**2'; variables (list[str]) – "
+                    "declared variable names, e.g. ['x', 'y']; equalities "
+                    "(list[str], optional) – expressions that must equal "
+                    "zero, or 'lhs = rhs' forms; inequalities (list[str], "
+                    "optional) – expressions that must be >= 0, or 'lhs >= "
+                    "rhs' forms; bounds (list, optional) – [lower, upper] "
+                    "per variable; initial_guess (list[float], optional); "
+                    "method (str, optional) – SLSQP (default with "
+                    "constraints), BFGS (default unconstrained), trust-constr. "
+                    "Returns the solution point, objective value, constraint "
+                    "residuals, active constraints, and convergence status."
                 ),
             ),
             # ------------------------------------------------------------------

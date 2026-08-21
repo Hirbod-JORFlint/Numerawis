@@ -532,3 +532,13 @@ class TestMcpToolRegistration:
         description = tools["identify_sequence"]["description"]
         assert "values" in description
         assert "not proof" in description
+
+    def test_constraint_optimization_registered_with_description(self) -> None:
+        from numerawis.server.app import get_server
+
+        server = get_server()
+        tools = {t["name"]: t for t in server.list_tools()}
+        assert "constraint_optimization" in tools
+        description = tools["constraint_optimization"]["description"]
+        assert "objective" in description
+        assert "residuals" in description

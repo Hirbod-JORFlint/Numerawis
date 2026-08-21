@@ -943,6 +943,242 @@ class OptimizationTool:
 
         return points
 
+    def constraint_optimization(
+        self,
+        objective: str,
+        variables: Sequence[str],
+        *,
+        equalities: Sequence[str] | None = None,
+        inequalities: Sequence[str] | None = None,
+        bounds: Sequence[tuple[float | None, float | None]] | None = None,
+        initial_guess: Sequence[float] | None = None,
+        method: str | None = None,
+    ) -> dict[str, Any]:
+        """Minimize an expression subject to expression-based constraints.
+
+        The objective and all constraints are given as mathematical
+        expression strings in the declared variables. Equalities are
+        interpreted as ``expr == 0`` (or ``lhs == rhs``), inequalities as
+        ``expr >= 0`` (or ``lhs >= rhs``). Gradients are derived
+        symbolically, and constraint residuals at the returned point are
+        reported as verification evidence.
+        """
+        import sympy as sp
+        from sympy.utilities.lambdify import lambdify
+
+        from numerawis.parsing.expressions import parse_expression
+
+        if not variables:
+            raise ModelValidationError(
+                "At least one variable must be declared."
+            )
+
+        names: list[str] = []
+        for name in variables:
+            if not isinstance(name, str) or not name.strip():
+                raise ModelValidationError(
+                    "Variable names must be non-empty strings."
+                )
+            stripped = name.strip()
+            if stripped in names:
+                raise ModelValidationError(
+                    f"Duplicate variable name: {stripped}."
+                )
+            names.append(stripped)
+
+        symbols = [sp.Symbol(n, real=True) for n in names]
+        symbol_map = dict(zip(names, symbols))
+
+        def _parse_relation(text: str, kind: str) -> tuple[sp.Expr, str]:
+            """Parse a constraint string into an expr that must be >= 0."""
+            if not isinstance(text, str) or not text.strip():
+                raise ModelValidationError(
+                    f"{kind} constraint expressions must be non-empty "
+                    "strings."
+                )
+            normalized = text.strip().replace("==", "=").replace("=>", ">=")
+            for token in ("<=", "=<"):
+                if token in normalized:
+                    lhs_text, rhs_text = normalized.split(token, 1)
+                    normalized = f"({rhs_text}) - ({lhs_text})"
+                    break
+            else:
+                if ">=" in normalized:
+                    lhs_text, rhs_text = normalized.split(">=", 1)
+                    normalized = f"({lhs_text}) - ({rhs_text})"
+                elif "=" in normalized:
+                    parts = normalized.split("=")
+                    if len(parts) != 2:
+                        raise ModelValidationError(
+                            f"Invalid {kind} constraint: {text!r}."
+                        )
+                    normalized = (
+                        f"({parts[0]}) - ({parts[1]})"
+                    )
+            parsed = parse_expression(normalized, local_symbols=symbol_map)
+            free = {
+                str(s) for s in parsed.symbolic.free_symbols
+            }
+            undeclared = free - set(names)
+            if undeclared:
+                raise ModelValidationError(
+                    f"{kind} constraint uses undeclared symbols: "
+                    f"{sorted(undeclared)}."
+                )
+            return parsed.symbolic, text.strip()
+
+        objective_parsed = parse_expression(objective, local_symbols=symbol_map)
+        objective_free = {
+            str(s) for s in objective_parsed.symbolic.free_symbols
+        }
+        undeclared = objective_free - set(names)
+        if undeclared:
+            raise ModelValidationError(
+                f"Objective uses undeclared symbols: {sorted(undeclared)}."
+            )
+
+        equality_exprs = [
+            _parse_relation(text, "equality")
+            for text in (equalities or ())
+        ]
+        inequality_exprs = [
+            _parse_relation(text, "inequality")
+            for text in (inequalities or ())
+        ]
+
+        def _callable(expr: sp.Expr) -> Callable[[np.ndarray], float]:
+            fn = lambdify(symbols, expr, modules="numpy")
+
+            def wrapped(values: np.ndarray) -> float:
+                result = fn(*np.asarray(values, dtype=float))
+                array = np.asarray(result, dtype=float)
+                if not np.all(np.isfinite(array)):
+                    raise ValueError(
+                        "Constraint or objective is not finite at the "
+                        "trial point; the feasible region may require "
+                        "real-valued expressions."
+                    )
+                return float(array)
+
+            return wrapped
+
+        def _gradient(expr: sp.Expr) -> Callable[[np.ndarray], np.ndarray]:
+            grad_fn = lambdify(
+                symbols,
+                [sp.diff(expr, s) for s in symbols],
+                modules="numpy",
+            )
+
+            def wrapped(values: np.ndarray) -> np.ndarray:
+                result = grad_fn(*np.asarray(values, dtype=float))
+                return np.asarray(result, dtype=float).reshape(len(names))
+
+            return wrapped
+
+        scipy_constraints: list[dict[str, Any]] = []
+        for expr, original in equality_exprs:
+            scipy_constraints.append({
+                "type": "eq",
+                "fun": _callable(expr),
+                "jac": _gradient(expr),
+            })
+        for expr, original in inequality_exprs:
+            scipy_constraints.append({
+                "type": "ineq",
+                "fun": _callable(expr),
+                "jac": _gradient(expr),
+            })
+
+        normalized_bounds = self._validate_bounds(bounds, len(names))
+
+        if initial_guess is not None:
+            start = self._validate_initial_guess(initial_guess)
+            if len(start) != len(names):
+                raise ModelValidationError(
+                    "The initial guess length must match the number of "
+                    "variables."
+                )
+        else:
+            start = np.array([
+                float(np.clip(0.0, lo, hi))
+                if lo is not None and hi is not None
+                else 0.0
+                for lo, hi in normalized_bounds
+            ], dtype=float) if normalized_bounds is not None else np.zeros(
+                len(names),
+                dtype=float,
+            )
+
+        selected_method = method or (
+            "SLSQP"
+            if scipy_constraints
+            else ("L-BFGS-B" if normalized_bounds else "BFGS")
+        )
+
+        try:
+            engine_result = self.engine.minimize(
+                _callable(objective_parsed.symbolic),
+                start,
+                method=selected_method,
+                bounds=normalized_bounds or None,
+                constraints=scipy_constraints,
+            )
+        except (ValueError, TypeError, RuntimeError) as exc:
+            raise ModelValidationError(
+                f"Constrained optimization failed: {exc}"
+            ) from exc
+
+        x_opt = engine_result.get("x")
+        residuals: dict[str, float] = {}
+        active: list[str] = []
+        if x_opt is not None:
+            point = np.asarray(x_opt, dtype=float)
+            for expr, original in equality_exprs + inequality_exprs:
+                value = _callable(expr)(point)
+                residuals[original] = value
+                if abs(value) <= 1e-6:
+                    active.append(original)
+
+        success = bool(engine_result.get("success", False))
+
+        return self._result(
+            result={
+                "x": x_opt,
+                "objective_value": engine_result.get("objective_value"),
+                "success": success,
+                "message": engine_result.get("message", ""),
+                "status": engine_result.get("status"),
+                "iterations": engine_result.get("n_iterations"),
+                "function_evaluations": engine_result.get(
+                    "n_function_evaluations"
+                ),
+                "constraint_residuals": residuals,
+                "active_constraints": active,
+                "variables": names,
+            },
+            method=f"scipy.optimize.minimize[{selected_method}]",
+            assumptions=[
+                "Inequality constraints are treated as non-strict (>= 0); "
+                "strict inequalities cannot be enforced numerically.",
+                "A local constrained minimum is reported; global optimality "
+                "is not guaranteed.",
+            ],
+            warnings=(
+                ["No constraints were supplied; the result is an "
+                 "unconstrained local minimum."]
+                if not scipy_constraints
+                else None
+            ),
+            verification={
+                "numerical": True,
+                "converged": success,
+                "constraint_residuals": residuals,
+                "max_abs_constraint_residual": (
+                    max((abs(v) for v in residuals.values()), default=0.0)
+                ),
+            },
+        )
+
     def optimization_diagnostics(
         self,
         result: dict[str, Any],
@@ -1082,8 +1318,22 @@ def mixed_integer_programming(
     return get_optimization_tool().mixed_integer_programming(objective, **kwargs)
 
 
+def constraint_optimization(
+    objective: str,
+    variables: list[str],
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Minimize an expression subject to expression-based constraints."""
+    return get_optimization_tool().constraint_optimization(
+        objective,
+        variables,
+        **kwargs,
+    )
+
+
 __all__ = [
     "OptimizationTool",
+    "constraint_optimization",
     "get_optimization_tool",
     "integer_programming",
     "mixed_integer_programming",

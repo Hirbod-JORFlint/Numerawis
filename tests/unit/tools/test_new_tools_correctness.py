@@ -2055,6 +2055,89 @@ class TestMixedIntegerProgramming:
             )
 
 
+class TestConstraintOptimization:
+    """Correctness tests for constraint_optimization."""
+
+    def test_inequality_constraint(self) -> None:
+        from numerawis.tools.optimization import constraint_optimization
+
+        result = constraint_optimization(
+            "(x-1)**2 + (y-2)**2",
+            ["x", "y"],
+            inequalities=["x + y >= 4"],
+        )
+        assert result["status"] == "success"
+        assert result["result"]["success"]
+        x, y = result["result"]["x"]
+        assert x + y == pytest.approx(4.0, abs=1e-5)
+        assert abs(result["result"]["constraint_residuals"]["x + y >= 4"]) < 1e-5
+        assert "x + y >= 4" in result["result"]["active_constraints"]
+
+    def test_equality_constraint_lhs_rhs(self) -> None:
+        from numerawis.tools.optimization import constraint_optimization
+
+        result = constraint_optimization(
+            "(x-2)**2",
+            ["x"],
+            equalities=["x = 4"],
+        )
+        assert result["status"] == "success"
+        assert result["result"]["x"][0] == pytest.approx(4.0, abs=1e-6)
+        assert result["result"]["objective_value"] == pytest.approx(
+            4.0, abs=1e-6
+        )
+
+    def test_unconstrained_fallback_warns(self) -> None:
+        from numerawis.tools.optimization import constraint_optimization
+
+        result = constraint_optimization("x**2 + y**2", ["x", "y"])
+        assert result["status"] == "success"
+        assert result["result"]["objective_value"] == pytest.approx(
+            0.0, abs=1e-8
+        )
+        assert result["warnings"]
+
+    def test_undeclared_symbol_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.optimization import constraint_optimization
+
+        with pytest.raises(ModelValidationError):
+            constraint_optimization("x**2 + z**2", ["x"])
+
+    def test_duplicate_variable_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.optimization import constraint_optimization
+
+        with pytest.raises(ModelValidationError):
+            constraint_optimization("x**2", ["x", "x"])
+
+    def test_bounds_and_initial_guess(self) -> None:
+        from numerawis.tools.optimization import constraint_optimization
+
+        result = constraint_optimization(
+            "-x",
+            ["x"],
+            bounds=[(-2.0, 5.0)],
+            initial_guess=[0.0],
+        )
+        assert result["status"] == "success"
+        assert result["result"]["x"][0] == pytest.approx(5.0, abs=1e-6)
+
+    def test_verification_reports_residuals(self) -> None:
+        from numerawis.tools.optimization import constraint_optimization
+
+        result = constraint_optimization(
+            "x**2 + y**2",
+            ["x", "y"],
+            equalities=["x + y - 2"],
+        )
+        verification = result["verification"]
+        assert "constraint_residuals" in verification
+        assert (
+            verification["max_abs_constraint_residual"] < 1e-5
+        )
+
+
 class TestAlgebraicSimplify:
     """Regression tests for algebraic_simplify."""
 
