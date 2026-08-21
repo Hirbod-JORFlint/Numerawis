@@ -1529,6 +1529,55 @@ def mixed_integer_programming(
     )
 
 
+def constraint_optimization(
+    objective: str,
+    variables: list[str],
+    *,
+    equalities: list[str] | None = None,
+    inequalities: list[str] | None = None,
+    bounds: list[list[float]] | None = None,
+    initial_guess: list[float] | None = None,
+    method: str | None = None,
+) -> dict[str, Any]:
+    """Minimize an expression subject to expression-based constraints.
+
+    Parameters
+    ----------
+    objective:
+        Expression to minimize, e.g. ``'(x-1)**2 + (y-2)**2'``.
+    variables:
+        Declared variable names.
+    equalities:
+        Expressions that must equal zero (or ``lhs = rhs`` forms).
+    inequalities:
+        Expressions that must be >= 0 (or ``lhs >= rhs`` forms).
+    bounds:
+        List of [lower, upper] for each variable.
+    initial_guess:
+        Optional starting point.
+    method:
+        Optional SciPy method (SLSQP default with constraints).
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured result with solution point, objective value,
+        constraint residuals, active constraints, and convergence status.
+    """
+    from numerawis.tools.optimization import OptimizationTool
+
+    tool = OptimizationTool()
+    return tool.constraint_optimization(
+        objective,
+        variables,
+        equalities=equalities,
+        inequalities=inequalities,
+        bounds=bounds,
+        initial_guess=initial_guess,
+        method=method,
+    )
+
+
 def root_sensitivity(
     expression: str,
     variable: str,
@@ -1591,6 +1640,7 @@ __all__ = [
     "bracket_root",
     "compare_integration_methods",
     "compare_methods",
+    "constraint_optimization",
     "derivative_convergence",
     "estimate_probability",
     "find_all_roots",
