@@ -359,6 +359,7 @@ from numerawis.tools.sequences_series import (
     sequence_limit,
     series_convergence,
     series_sum,
+    identify_sequence,
 )
 from numerawis.tools.tensor import (
     TensorTool,
@@ -704,6 +705,7 @@ __all__ = [
     "sequence_limit",
     "series_convergence",
     "series_sum",
+    "identify_sequence",
     # Reasoning / Verification
     "ReasoningTool",
     "compare_derivatives",

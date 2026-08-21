@@ -148,6 +148,165 @@ class SequencesSeriesTool:
             precision="exact",
         )
 
+    def identify_sequence(
+        self,
+        values: list[float | int | str],
+    ) -> dict[str, Any]:
+        """Attempt exact identification of a sequence from its terms.
+
+        Tries, in order: constant, arithmetic, geometric, and
+        polynomial (via finite differences with exact rational
+        arithmetic). A candidate is accepted only when it reproduces
+        every provided term exactly.
+
+        This is pattern recognition based on evidence, not proof:
+        infinitely many sequences share any finite prefix.
+
+        Parameters
+        ----------
+        values: sequence terms, e.g. ``[2, 4, 8, 16]`` or
+            ``['1/3', '2/3', '1']``.
+
+        Returns
+        -------
+        dict with ``identified_type``, candidate ``formula`` and
+        parameters, whether the candidate matched all terms, and
+        limitations.
+        """
+        if not isinstance(values, list) or len(values) < 3:
+            raise ModelValidationError(
+                "identify_sequence requires at least three terms."
+            )
+
+        try:
+            terms = [
+                sp.Rational(str(value)) for value in values
+            ]
+        except (ValueError, TypeError) as exc:
+            raise ModelValidationError(
+                f"All terms must be numeric: {exc}"
+            ) from exc
+
+        n = sp.Symbol("n", integer=True)
+        limitations = [
+            "Identification matches the provided terms only; it is "
+            "evidence, not proof.",
+            "Infinitely many sequences agree with any finite prefix.",
+        ]
+
+        def formula_result(
+            identified_type: str,
+            formula: sp.Basic,
+            parameters: dict[str, str],
+        ) -> dict[str, Any]:
+            return self._result(
+                result={
+                    "terms": [str(term) for term in terms],
+                    "identified_type": identified_type,
+                    "formula": sp.sstr(formula),
+                    "parameters": parameters,
+                    "verified_on_all_terms": True,
+                },
+                method="exact_finite_difference_analysis",
+                precision="exact",
+                verification={
+                    "all_terms_reproduced_exactly": True,
+                },
+                warnings=[
+                    "The identified rule fits all given terms but is "
+                    "not uniquely determined by them."
+                ],
+                limitations=limitations,
+            )
+
+        # Constant sequence
+        if all(term == terms[0] for term in terms[1:]):
+            return formula_result(
+                "constant",
+                terms[0],
+                {"value": sp.sstr(terms[0])},
+            )
+
+        # Arithmetic sequence
+        differences = [
+            terms[index + 1] - terms[index]
+            for index in range(len(terms) - 1)
+        ]
+        if all(d == differences[0] for d in differences[1:]):
+            d = differences[0]
+            formula = terms[0] + d * n
+            return formula_result(
+                "arithmetic",
+                sp.simplify(formula),
+                {
+                    "first_term": sp.sstr(terms[0]),
+                    "common_difference": sp.sstr(d),
+                },
+            )
+
+        # Geometric sequence (requires nonzero terms)
+        if all(term != 0 for term in terms):
+            ratios = [
+                terms[index + 1] / terms[index]
+                for index in range(len(terms) - 1)
+            ]
+            if all(r == ratios[0] for r in ratios[1:]):
+                r = ratios[0]
+                formula = terms[0] * r ** (n - 1)
+                return formula_result(
+                    "geometric",
+                    sp.simplify(formula),
+                    {
+                        "first_term": sp.sstr(terms[0]),
+                        "common_ratio": sp.sstr(r),
+                    },
+                )
+
+        # Polynomial sequence via finite differences
+        max_degree = min(6, len(terms) - 2)
+        current = list(terms)
+        for degree in range(1, max_degree + 1):
+            current = [
+                current[index + 1] - current[index]
+                for index in range(len(current) - 1)
+            ]
+            if len(current) >= 2 and all(
+                value == current[0] for value in current[1:]
+            ):
+                points = list(
+                    enumerate(terms[: degree + 1], start=1)
+                )
+                candidate = sp.interpolate(points, n)
+                matches_all = all(
+                    sp.simplify(candidate.subs(n, index)) == term
+                    for index, term in enumerate(terms, start=1)
+                )
+                if matches_all:
+                    expanded = sp.expand(candidate)
+                    return formula_result(
+                        f"polynomial_degree_{degree}",
+                        expanded,
+                        {"degree": str(degree)},
+                    )
+                break
+
+        return self._result(
+            result={
+                "terms": [str(term) for term in terms],
+                "identified_type": None,
+                "formula": None,
+                "parameters": {},
+                "verified_on_all_terms": False,
+            },
+            method="exact_finite_difference_analysis",
+            precision="exact",
+            warnings=[
+                "No constant, arithmetic, geometric, or low-degree "
+                "polynomial rule reproduces all given terms."
+            ],
+            limitations=limitations,
+        )
+
     # ------------------------------------------------------------------
     # Series operations
     # ------------------------------------------------------------------
@@ -613,9 +772,10 @@ class SequencesSeriesTool:
         assumptions: list[str] | None = None,
         warnings: list[str] | None = None,
         verification: dict[str, Any] | None = None,
+        limitations: list[str] | None = None,
     ) -> dict[str, Any]:
         """Construct the standard Numerawis result envelope."""
-        return {
+        envelope: dict[str, Any] = {
             "status": "success",
             "result": result,
             "method": method,
@@ -625,6 +785,9 @@ class SequencesSeriesTool:
             "warnings": warnings or [],
             "verification": verification or {},
         }
+        if limitations:
+            envelope["limitations"] = limitations
+        return envelope
 
 
 # ----------------------------------------------------------------------
@@ -743,11 +906,19 @@ def compare_growth_rates(
     )
 
 
+def identify_sequence(
+    values: list[float | int | str],
+) -> dict[str, Any]:
+    """Attempt exact identification of a sequence from its terms."""
+    return get_sequences_series_tool().identify_sequence(values)
+
+
 __all__ = [
     "SequencesSeriesTool",
     "asymptotic_behavior",
     "compare_growth_rates",
     "get_sequences_series_tool",
+    "identify_sequence",
     "recurrence_generate",
     "recurrence_solve",
     "sequence_convergence",

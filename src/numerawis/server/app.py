@@ -258,6 +258,7 @@ from numerawis.tools import (
     sequence_limit,
     series_convergence,
     series_sum,
+    identify_sequence,
     shortest_path,
     simplify,
     simplify_units,
@@ -3204,6 +3205,23 @@ class NumerawisServer:
                     "variable (str) – the variable going to infinity, e.g. 'n'. "
                     "Returns ordering (slowest to fastest), pairwise comparisons "
                     "with limit values, and growth class classification for each expression."
+                ),
+            ),
+            (
+                "identify_sequence",
+                identify_sequence,
+                (
+                    "Attempt exact identification of a sequence from its terms "
+                    "using constant/arithmetic/geometric checks and finite-"
+                    "difference polynomial fitting with exact rational "
+                    "arithmetic. A candidate is accepted only when it "
+                    "reproduces every provided term exactly. This is pattern "
+                    "recognition based on evidence, not proof. "
+                    "Parameters: values (list) – sequence terms, e.g. [2, 4, "
+                    "8, 16] or ['1/3', '2/3', '1']; at least three terms. "
+                    "Returns identified_type, candidate formula and "
+                    "parameters, whether all terms were reproduced exactly, "
+                    "and limitations."
                 ),
             ),
             # ------------------------------------------------------------------

@@ -522,3 +522,13 @@ class TestMcpToolRegistration:
             assert tools[name]["description"], f"{name} missing description"
         assert "certified" in tools["interval_evaluate"]["description"]
         assert "panels" in tools["interval_integrate"]["description"]
+
+    def test_identify_sequence_registered_with_description(self) -> None:
+        from numerawis.server.app import get_server
+
+        server = get_server()
+        tools = {t["name"]: t for t in server.list_tools()}
+        assert "identify_sequence" in tools
+        description = tools["identify_sequence"]["description"]
+        assert "values" in description
+        assert "not proof" in description

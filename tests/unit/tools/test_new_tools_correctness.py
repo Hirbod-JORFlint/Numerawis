@@ -1383,6 +1383,79 @@ class TestIntervalRoot:
             interval_root(8, 1)
 
 
+class TestIdentifySequence:
+    """Correctness tests for identify_sequence."""
+
+    def test_geometric(self) -> None:
+        from numerawis.tools.sequences_series import identify_sequence
+
+        result = identify_sequence([2, 4, 8, 16, 32])
+        assert result["result"]["identified_type"] == "geometric"
+        assert result["result"]["parameters"]["common_ratio"] == "2"
+        assert result["result"]["verified_on_all_terms"] is True
+
+    def test_arithmetic(self) -> None:
+        from numerawis.tools.sequences_series import identify_sequence
+
+        result = identify_sequence([3, 7, 11, 15])
+        assert result["result"]["identified_type"] == "arithmetic"
+        assert result["result"]["parameters"]["common_difference"] == "4"
+
+    def test_constant(self) -> None:
+        from numerawis.tools.sequences_series import identify_sequence
+
+        result = identify_sequence([5, 5, 5, 5])
+        assert result["result"]["identified_type"] == "constant"
+
+    def test_polynomial_squares(self) -> None:
+        from numerawis.tools.sequences_series import identify_sequence
+
+        result = identify_sequence([1, 4, 9, 16, 25])
+        assert result["result"]["identified_type"] == "polynomial_degree_2"
+        assert result["result"]["formula"] == "n**2"
+
+    def test_polynomial_cubes(self) -> None:
+        from numerawis.tools.sequences_series import identify_sequence
+
+        result = identify_sequence([1, 8, 27, 64, 125])
+        assert result["result"]["identified_type"] == "polynomial_degree_3"
+        assert result["result"]["formula"] == "n**3"
+
+    def test_rational_terms(self) -> None:
+        from numerawis.tools.sequences_series import identify_sequence
+
+        result = identify_sequence(["1/3", "2/3", "1", "4/3"])
+        assert result["result"]["identified_type"] == "arithmetic"
+        assert result["result"]["parameters"]["common_difference"] == "1/3"
+
+    def test_fibonacci_not_misidentified(self) -> None:
+        from numerawis.tools.sequences_series import identify_sequence
+
+        result = identify_sequence([1, 1, 2, 3, 5, 8])
+        assert result["result"]["identified_type"] is None
+        assert result["warnings"]
+
+    def test_too_few_terms_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.sequences_series import identify_sequence
+
+        with pytest.raises(ModelValidationError):
+            identify_sequence([1, 2])
+
+    def test_non_numeric_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.sequences_series import identify_sequence
+
+        with pytest.raises(ModelValidationError):
+            identify_sequence([1, "abc", 3])
+
+    def test_limitations_reported(self) -> None:
+        from numerawis.tools.sequences_series import identify_sequence
+
+        result = identify_sequence([2, 4, 6, 8])
+        assert any("not proof" in item for item in result["limitations"])
+
+
 class TestFindAllRoots:
     """Correctness tests for find_all_roots."""
 
