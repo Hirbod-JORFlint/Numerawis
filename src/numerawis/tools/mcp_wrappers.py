@@ -204,6 +204,71 @@ def solve_ode(
     )
 
 
+def trajectory(
+    expression: str,
+    independent_variable: str,
+    dependent_variable: str,
+    t_span: list[float],
+    initial_state: list[float],
+    output_times: list[float],
+    *,
+    method: str = "RK45",
+    relative_tolerance: float = 1e-6,
+    absolute_tolerance: float = 1e-9,
+) -> dict[str, Any]:
+    """Evaluate an ODE solution on an explicitly specified time grid.
+
+    Parameters
+    ----------
+    expression:
+        Right-hand side expression, e.g. ``'-y'`` for dy/dt = -y.
+    independent_variable:
+        Independent variable name, typically ``'t'``.
+    dependent_variable:
+        Dependent variable name, e.g. ``'y'``.
+    t_span:
+        Integration interval ``[t_start, t_end]``.
+    initial_state:
+        Initial state vector ``[y0]`` or ``[y0_1, y0_2, ...]``.
+    output_times:
+        Explicit times at which the solution is reported. All times
+        must lie within ``t_span``.
+    method:
+        Numerical integration method (default ``'RK45'``).
+    relative_tolerance:
+        Relative tolerance (default 1e-6).
+    absolute_tolerance:
+        Absolute tolerance (default 1e-9).
+
+    Returns
+    -------
+    dict[str, Any]
+        Structured ODE trajectory result with times and state values.
+    """
+    from numerawis.tools.differential_equations import (
+        DifferentialEquationsTool,
+    )
+
+    n_states = len(initial_state)
+    ode_func = _expression_to_ode_callable(
+        expression,
+        dependent_variable,
+        independent_variable,
+        n_states=n_states,
+    )
+
+    tool = DifferentialEquationsTool()
+    return tool.trajectory(
+        ode_func,
+        t_span=tuple(t_span),
+        initial_state=initial_state,
+        output_times=output_times,
+        method=method,
+        relative_tolerance=relative_tolerance,
+        absolute_tolerance=absolute_tolerance,
+    )
+
+
 def optimize(
     expression: str,
     variable: str,

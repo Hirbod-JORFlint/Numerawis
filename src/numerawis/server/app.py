@@ -341,6 +341,7 @@ from numerawis.tools.mcp_wrappers import (
     simulate_ode_rk4 as mcp_simulate_ode_rk4,
     simulation_compare_ode_methods as mcp_simulation_compare_ode_methods,
     solve_ode as mcp_solve_ode,
+    trajectory as mcp_trajectory,
     vector as mcp_vector,
     verify_root as mcp_verify_root,
 )
@@ -729,6 +730,28 @@ class NumerawisServer:
                     "optional, default 1e-6); absolute_tolerance (float, "
                     "optional, default 1e-9). "
                     "Returns the solution as a structured result."
+                ),
+            ),
+            (
+                "trajectory",
+                mcp_trajectory,
+                (
+                    "Evaluate an ODE solution on an explicitly specified "
+                    "time grid. Useful when the desired output times are "
+                    "known in advance. "
+                    "Parameters: expression (str) – the ODE right-hand side "
+                    "expression, e.g. '-y' for dy/dt = -y; "
+                    "independent_variable (str) – independent variable name, "
+                    "e.g. 't'; dependent_variable (str) – dependent variable "
+                    "name, e.g. 'y'; t_span (list[float]) – integration "
+                    "interval [t_start, t_end]; initial_state (list[float]) – "
+                    "initial state vector; output_times (list[float]) – "
+                    "explicit times at which the solution is reported, all "
+                    "within t_span; method (str, optional, default 'RK45') – "
+                    "integration method; relative_tolerance (float, optional, "
+                    "default 1e-6); absolute_tolerance (float, optional, "
+                    "default 1e-9). "
+                    "Returns the solution trajectory as a structured result."
                 ),
             ),
             # ------------------------------------------------------------------

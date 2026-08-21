@@ -1469,3 +1469,51 @@ class TestAlgebraicSimplify:
         result = algebraic_simplify("sqrt(2)")
         for key in ("status", "result", "method", "precision", "warnings"):
             assert key in result
+
+
+class TestTrajectory:
+    """Correctness tests for the trajectory MCP wrapper."""
+
+    def test_exponential_decay_trajectory(self) -> None:
+        import numpy as np
+
+        from numerawis.tools.mcp_wrappers import trajectory
+
+        result = trajectory(
+            "-y", "t", "y", [0.0, 1.0], [1.0], [0.0, 0.5, 1.0]
+        )
+        assert result["status"] == "success"
+        payload = result["result"]
+        times = np.asarray(payload["t"], dtype=float)
+        values = np.asarray(payload["y"], dtype=float)
+        assert times.tolist() == [0.0, 0.5, 1.0]
+        expected = np.exp(-times)
+        assert np.allclose(values, expected, atol=1e-6)
+
+    def test_output_times_respected(self) -> None:
+        from numerawis.tools.mcp_wrappers import trajectory
+
+        result = trajectory(
+            "-y", "t", "y", [0.0, 2.0], [2.0], [0.0, 1.0, 2.0]
+        )
+        assert result["status"] == "success"
+        payload = result["result"]
+        assert len(payload["t"]) == 3
+        assert payload["t"][0] == 0.0
+        assert payload["t"][-1] == 2.0
+
+    def test_output_time_outside_span_raises(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.mcp_wrappers import trajectory
+
+        with pytest.raises(ModelValidationError):
+            trajectory(
+                "-y", "t", "y", [0.0, 1.0], [1.0], [0.0, 2.0]
+            )
+
+    def test_standard_envelope(self) -> None:
+        from numerawis.tools.mcp_wrappers import trajectory
+
+        result = trajectory("-y", "t", "y", [0.0, 1.0], [1.0], [0.0, 1.0])
+        for key in ("status", "result", "method", "precision"):
+            assert key in result

@@ -473,3 +473,13 @@ class TestMcpToolRegistration:
             "solve_poisson_equation",
         ]:
             assert tool in names, f"{tool} not registered"
+
+    def test_trajectory_registered_with_description(self) -> None:
+        from numerawis.server.app import get_server
+
+        server = get_server()
+        tools = {t["name"]: t for t in server.list_tools()}
+        assert "trajectory" in tools
+        description = tools["trajectory"]["description"]
+        assert "output_times" in description
+        assert "t_span" in description
