@@ -644,7 +644,13 @@ class DynamicalSystemsTool:
                 sol = []
 
             for s in sol:
-                eq_point = {str(k): float(v) for k, v in s.items() if str(k) != parameter}
+                eq_point = {}
+                for k, v in s.items():
+                    if str(k) != parameter:
+                        try:
+                            eq_point[str(k)] = float(complex(v).real)
+                        except (TypeError, ValueError):
+                            eq_point[str(k)] = str(v)
                 eq_point[parameter] = float(p_val)
 
                 # Compute Jacobian eigenvalues at this equilibrium

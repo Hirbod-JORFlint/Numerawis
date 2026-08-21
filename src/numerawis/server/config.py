@@ -232,7 +232,7 @@ def load_config(
         ),
         version=source.get(
             "NUMERAWIS_VERSION",
-            "0.1.0",
+            "0.6.2",
         ),
         host=source.get(
             "NUMERAWIS_HOST",

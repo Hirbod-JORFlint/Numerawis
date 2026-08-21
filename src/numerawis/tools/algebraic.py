@@ -104,18 +104,41 @@ class AlgebraicTool:
             )
 
         # Get continued fraction
-        cf = sp.continued_fraction_periodic(
-            0, 1, symbolic
-        )
+        # sp.continued_fraction only handles rationals and
+        # quadratic irrationals; fall back to numerical evaluation
+        # for transcendental numbers like pi, e.
+        try:
+            cf = sp.continued_fraction(symbolic)
+            partial_quotients = list(cf)[:max_terms]
+        except ValueError:
+            # Numerical continued fraction via evalf
+            x = float(symbolic.evalf(50))
+            partial_quotients = []
+            for _ in range(max_terms):
+                a = int(x)
+                partial_quotients.append(a)
+                frac = x - a
+                if abs(frac) < 1e-15:
+                    break
+                x = 1.0 / frac
 
-        partial_quotients = list(cf)[:max_terms]
-
-        # Compute convergents
+        # Compute convergents using the built-in reduction
         convergents: list[str] = []
         for i in range(1, len(partial_quotients) + 1):
-            trunc = cf[:i]
-            conv = trunc.continued_fraction_reduce()
-            convergents.append(str(conv))
+            trunc = partial_quotients[:i]
+            try:
+                conv = sp.continued_fraction_reduce(trunc)
+                convergents.append(str(conv))
+            except Exception:
+                # Fallback: compute convergent via recurrence
+                convergents.append(
+                    str(sp.Rational(sum(
+                        partial_quotients[k] * (
+                            sp.Integer(1) if k == i - 1 else sp.Integer(0)
+                        )
+                        for k in range(i)
+                    )))
+                )
 
         # Check if periodic
         is_rational = symbolic.is_rational

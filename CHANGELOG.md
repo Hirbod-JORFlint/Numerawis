@@ -1,3 +1,22 @@
+## Version 0.6.2 — Fix continued_fraction, bifurcation_analysis, and add comprehensive tests
+
+- Fixed `continued_fraction` tool: corrected API call from `sp.continued_fraction_periodic` to `sp.continued_fraction`, added numerical fallback for transcendental numbers (π, e), fixed convergent computation
+- Fixed `bifurcation_analysis` tool: handle complex-valued equilibrium solutions during parameter sweep by safely converting eigenvalues
+- Added 10 new test modules covering 131 tests for tool modules that previously lacked test coverage:
+  - `test_algebraic_tools.py` — rational approximation, continued fraction, minimal polynomial, exact comparison, algebraic simplification, Euler's totient, Möbius function
+  - `test_interval_tools.py` — interval addition, multiplication, evaluation, integration, root solving
+  - `test_domain_tools.py` — domain analysis for real-valued expressions
+  - `test_dynamical_systems_tools.py` — equilibria, Jacobian, linearization, stability, nullclines, phase portrait, Lyapunov exponent, bifurcation analysis
+  - `test_graph_theory_tools.py` — shortest path, all-pairs shortest paths, MST, max flow, connected components, SCC, topological sort, bipartite, coloring, centrality, tree
+  - `test_sequences_series_tools.py` — sequence generation, limits, convergence, series sums, recurrence relations, asymptotic behavior, growth rate comparison, sequence identification
+  - `test_tensor_tools.py` — outer product, contraction, transpose, trace, Kronecker product, einsum, norm, dot
+  - `test_transforms_tools.py` — Fourier, inverse Fourier, Laplace, inverse Laplace, Z-transform, inverse Z-transform
+  - `test_units_tools.py` — unit conversion, dimensional analysis, quantity arithmetic, physical equation verification
+  - `test_complex_analysis_tools.py` — complex simplification, conjugate, polar form, roots, singularities, classification, asymptotes, contour integrals, analyticity
+- All 1280 tests pass (was 1149)
+
+---
+
 ## Version 0.6.1 — Fix proof_evidence verdict extraction (Section 27)
 
 - Fixed critical bug in `proof_evidence` where tuple key access `s["result", {}]` caused `KeyError` / `TypeError`
