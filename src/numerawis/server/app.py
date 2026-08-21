@@ -132,6 +132,7 @@ from numerawis.tools import (
     find_singularities,
     fisher_exact_test,
     fit_distribution,
+    compare_distributions,
     fourier_transform,
     gcd,
     geometric_brownian_motion,
@@ -1430,6 +1431,24 @@ class NumerawisServer:
                     "beta, uniform). "
                     "Returns fitted parameters, log-likelihood, AIC, BIC for "
                     "each distribution and best fit by AIC."
+                ),
+            ),
+            (
+                "compare_distributions",
+                compare_distributions,
+                (
+                    "Compare candidate distribution fits to observed data "
+                    "using maximum likelihood and Kolmogorov-Smirnov "
+                    "goodness-of-fit statistics. Rankings are reported per "
+                    "criterion (AIC, BIC, KS statistic); no single best "
+                    "distribution is claimed without stating the criterion. "
+                    "Parameters: values (list[float]) – observed data (at "
+                    "least three); distributions (list[str], optional) – "
+                    "candidate scipy.stats names (default: norm, expon, "
+                    "gamma, lognorm, beta, uniform). "
+                    "Returns per-distribution fitted parameters, "
+                    "log-likelihood, AIC, BIC, KS statistic and p-value, "
+                    "rankings by each criterion, and limitations."
                 ),
             ),
             # ------------------------------------------------------------------

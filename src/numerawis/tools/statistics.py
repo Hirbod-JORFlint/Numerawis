@@ -1663,6 +1663,7 @@ __all__ = [
     "entropy",
     "fisher_exact_test",
     "fit_distribution",
+    "compare_distributions",
     "get_statistics_tool",
     "independent_t_test",
     "kurtosis",

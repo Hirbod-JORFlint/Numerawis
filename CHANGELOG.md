@@ -1,3 +1,19 @@
+## Version 0.5.6 — compare_distributions MCP Tool (Section 11)
+
+- Version bumped to 0.5.6 (aligning __init__.py, pyproject.toml with CHANGELOG)
+- 1 new MCP tool (314 total)
+
+### New MCP tools
+
+**Statistics (1 new)**
+- **compare_distributions** — Fit and compare candidate probability distributions to observed data via maximum likelihood; ranks by AIC, BIC, log-likelihood, and Kolmogorov-Smirnov goodness-of-fit without declaring a single winner without context (Section 11)
+
+### Bug fixes
+- Repaired broken `statistics.py` where an in-progress edit had destroyed the `StatisticsTool.paired_t_test` method header with a misplaced duplicate `compare_distributions` definition
+- Updated stale total tool count assertion in tests from 294 to 314
+
+---
+
 ## Version 0.5.5 — Sections 7, 9, 26 Completion
 
 - Version bumped to 0.5.5 (aligning __init__.py, pyproject.toml with CHANGELOG)
