@@ -18,6 +18,7 @@ build/
 .ai/
 opencode.json
 skills-lock.json
+uv.lock
 .claude/
 .codex/
 .cursor/
