@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "numerawis"
-version = "0.6.0"
+version = "0.6.1"
 description = "A computational mathematics and reasoning MCP server for large language models."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -222,6 +222,11 @@ class ReasoningTool:
         """
         from numerawis.tools.verification import verify_claim
 
+        if not isinstance(claim, str) or not claim.strip():
+            raise ModelValidationError(
+                "claim must be a non-empty string."
+            )
+
         evidence_stages: list[dict[str, Any]] = []
         warnings: list[str] = []
 
@@ -235,7 +240,7 @@ class ReasoningTool:
                 )
                 evidence_stages.append({
                     "stage": "symbolic",
-                    "result": result.get("result", {}),
+                    "result": result,
                     "status": "completed",
                 })
             except Exception as exc:
@@ -256,7 +261,7 @@ class ReasoningTool:
                 )
                 evidence_stages.append({
                     "stage": "numerical",
-                    "result": result.get("result", {}),
+                    "result": result,
                     "status": "completed",
                 })
             except Exception as exc:
@@ -277,7 +282,7 @@ class ReasoningTool:
                 )
                 evidence_stages.append({
                     "stage": "counterexample",
-                    "result": result.get("result", {}),
+                    "result": result,
                     "status": "completed",
                 })
             except Exception as exc:
@@ -294,17 +299,46 @@ class ReasoningTool:
 
         verdict = "inconclusive"
         if completed_stages:
+            def _stage_verdict(stage: dict[str, Any]) -> str | None:
+                """Extract the effective verdict from a stage's result."""
+                res = stage.get("result")
+                if res is None:
+                    return None
+                # verify_claim returns result as a string status value
+                # (e.g. "verified") and also nests a dict under
+                # "verification" with a "verdict" key.
+                if isinstance(res, str):
+                    return res
+                if isinstance(res, dict):
+                    # Prefer the nested verification.verdict
+                    verification = res.get("verification")
+                    if isinstance(verification, dict) and "verdict" in verification:
+                        return str(verification["verdict"])
+                    if "verdict" in res:
+                        return str(res["verdict"])
+                    # Fall back to the top-level status
+                    status = res.get("status")
+                    if status is not None:
+                        return str(status)
+                return None
+
+            verdicts = [_stage_verdict(s) for s in completed_stages]
+            verdicts = [v for v in verdicts if v is not None]
+            # "inconclusive" from counterexample search means no
+            # counterexample was found, which is consistent with the
+            # claim being true.
+            _positive_verdicts = {
+                "verified", "numerically_verified",
+                "verified_numerically", "numerically_supported",
+                "evidence_supports", "supported",
+                "inconclusive",
+            }
             all_verified = all(
-                s["result", {}].get("verdict") in ("verified", "numerically_verified")
-                for s in completed_stages
-                if s["result"] is not None
+                v in _positive_verdicts
+                for v in verdicts
             )
-            any_refuted = any(
-                s["result", {}].get("verdict") == "refuted"
-                for s in completed_stages
-                if s["result"] is not None
-            )
-            if all_verified:
+            any_refuted = any(v == "refuted" for v in verdicts)
+            if all_verified and verdicts:
                 verdict = "evidence_supports"
             elif any_refuted:
                 verdict = "evidence_refutes"

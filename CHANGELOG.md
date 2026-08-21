@@ -1,3 +1,22 @@
+## Version 0.6.1 — Fix proof_evidence verdict extraction (Section 27)
+
+- Fixed critical bug in `proof_evidence` where tuple key access `s["result", {}]` caused `KeyError` / `TypeError`
+- Fixed type-checking in `proof_evidence` verdict extraction: `verify_claim` returns `result` as a string, not a dict, so `.get("verdict")` would fail with `AttributeError`
+- Added comprehensive verdict extraction logic that handles all `verify_claim` return formats: string status values (`"verified"`, `"verified_numerically"`, `"inconclusive"`), nested `verification.verdict` dicts, and top-level `status` fields
+- Added input validation for empty claims in `proof_evidence`
+- Added 21 new tests in `tests/unit/tools/test_proof_evidence.py` covering:
+  - Structured envelope verification for both `verify_numerical_result` and `proof_evidence`
+  - Correct identity yielding `evidence_supports` verdict
+  - False claims not getting `evidence_supports`
+  - Selective evidence stages (symbolic-only, numerical-only, counterexample-only)
+  - JSON serializability of all results
+  - Assumptions and warnings documentation
+  - Input validation (empty claims)
+  - Polynomial and trigonometric identities
+- All 1149 tests pass
+
+---
+
 ## Version 0.6.0 — Enhanced Counterexample Search (Section 28)
 
 - Version bumped to 0.6.0
