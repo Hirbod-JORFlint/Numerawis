@@ -301,6 +301,15 @@ from numerawis.tools.algebraic import (
     moebius_mu,
     rational_approximation,
 )
+from numerawis.tools.units import (
+    add_quantities,
+    check_dimensions,
+    convert_units,
+    get_units_tool,
+    multiply_quantities,
+    simplify_units,
+    verify_physical_equation,
+)
 from numerawis.tools.complex_analysis import (
     analyticity_check,
     classify_singularity,
@@ -604,6 +613,15 @@ __all__ = [
     "horizontal_asymptotes",
     "oblique_asymptotes",
     "vertical_asymptotes",
+    # Units and Dimensional Analysis
+    "UnitsTool",
+    "add_quantities",
+    "check_dimensions",
+    "convert_units",
+    "get_units_tool",
+    "multiply_quantities",
+    "simplify_units",
+    "verify_physical_equation",
     # Simulation
     "bootstrap_mean",
     "branching_process",

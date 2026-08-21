@@ -8,6 +8,7 @@ from numerawis.engines.numpy import NumpyEngine
 from numerawis.engines.scipy import ScipyEngine
 from numerawis.engines.statistics import StatisticsEngine
 from numerawis.engines.sympy import SympyEngine
+from numerawis.engines.units import UnitsEngine
 from numerawis.engines.z3 import Z3Engine
 
 __all__ = [
@@ -17,5 +18,6 @@ __all__ = [
     "ScipyEngine",
     "StatisticsEngine",
     "SympyEngine",
+    "UnitsEngine",
     "Z3Engine",
 ]

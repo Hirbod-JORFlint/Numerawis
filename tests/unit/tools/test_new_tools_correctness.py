@@ -1000,6 +1000,203 @@ class TestRobustRegression:
         assert result["iterations"] >= 1
 
 
+class TestConvertUnits:
+    """Correctness tests for convert_units."""
+
+    def test_km_per_hour_to_m_per_second(self) -> None:
+        from numerawis.tools.units import convert_units
+
+        result = convert_units(100, "km/h", "m/s")
+        assert result["status"] == "success"
+        assert result["result"]["converted_value"] == pytest.approx(
+            100 / 3.6, rel=1e-12
+        )
+
+    def test_round_trip(self) -> None:
+        from numerawis.tools.units import convert_units
+
+        forward = convert_units(5, "mile", "km")
+        back = convert_units(forward["result"]["converted_value"], "km", "mile")
+        assert back["result"]["converted_value"] == pytest.approx(5.0, rel=1e-12)
+
+    def test_incompatible_dimensions_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.units import convert_units
+
+        with pytest.raises(ModelValidationError):
+            convert_units(1, "m", "s")
+
+    def test_unknown_unit_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.units import convert_units
+
+        with pytest.raises(ModelValidationError):
+            convert_units(1, "bogus_unit", "m")
+
+
+class TestCheckDimensions:
+    """Correctness tests for check_dimensions."""
+
+    def test_newton_dimensions(self) -> None:
+        from numerawis.tools.units import check_dimensions
+
+        result = check_dimensions("kg*m/s**2")
+        assert result["result"]["dimensions"] == {
+            "length": 1,
+            "mass": 1,
+            "time": -2,
+        }
+        assert result["result"]["is_dimensionless"] is False
+
+    def test_dimensionless_expression(self) -> None:
+        from numerawis.tools.units import check_dimensions
+
+        result = check_dimensions("N*m/J")
+        assert result["result"]["is_dimensionless"] is True
+
+    def test_unknown_symbol_becomes_independent_dimension(self) -> None:
+        from numerawis.tools.units import check_dimensions
+
+        result = check_dimensions("x*meter")
+        assert result["result"]["dimensions"].get("x") == 1
+
+
+class TestSimplifyUnits:
+    """Correctness tests for simplify_units."""
+
+    def test_cancels_compatible_units(self) -> None:
+        from numerawis.tools.units import simplify_units
+
+        result = simplify_units("km/h*h/km")
+        assert result["status"] == "success"
+        assert result["result"]["dimensions"] == {}
+
+    def test_newton_meter_over_joule_is_dimensionless(self) -> None:
+        from numerawis.tools.units import simplify_units
+
+        result = simplify_units("N*m/J")
+        assert result["result"]["is_dimensionless"] is True
+
+
+class TestAddQuantities:
+    """Correctness tests for add_quantities."""
+
+    def test_mixed_length_units(self) -> None:
+        from numerawis.tools.units import add_quantities
+
+        result = add_quantities(["3 m", "50 cm", "1.2 km"])
+        assert result["result"]["sum"] == pytest.approx(1203.5, rel=1e-12)
+        assert result["result"]["units"] == "meter"
+
+    def test_incompatible_addition_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.units import add_quantities
+
+        with pytest.raises(ModelValidationError):
+            add_quantities(["3 m", "5 s"])
+
+    def test_single_quantity_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.units import add_quantities
+
+        with pytest.raises(ModelValidationError):
+            add_quantities(["3 m"])
+
+
+class TestMultiplyQuantities:
+    """Correctness tests for multiply_quantities."""
+
+    def test_force_times_distance(self) -> None:
+        from numerawis.tools.units import multiply_quantities
+
+        result = multiply_quantities(["5 N", "3 m"])
+        assert result["result"]["product"] == pytest.approx(15.0, rel=1e-12)
+        assert result["result"]["dimension"] == "L^2*M*T^-2"
+
+    def test_velocity_times_time_gives_length(self) -> None:
+        from numerawis.tools.units import multiply_quantities
+
+        result = multiply_quantities(["9.81 m/s", "2 s"])
+        assert result["result"]["product"] == pytest.approx(19.62, rel=1e-12)
+        assert result["result"]["dimension"] == "L"
+
+
+class TestVerifyPhysicalEquation:
+    """Correctness tests for verify_physical_equation."""
+
+    def test_newton_second_law_dimensionally_consistent(self) -> None:
+        from numerawis.tools.units import verify_physical_equation
+
+        result = verify_physical_equation(
+            "F",
+            "m*a",
+            symbol_dimensions={
+                "F": "force",
+                "m": "mass",
+                "a": "acceleration",
+            },
+        )
+        assert result["result"]["dimensionally_consistent"] is True
+        assert result["result"]["symbolically_consistent"] is None
+
+    def test_numeric_quantities_agree(self) -> None:
+        from numerawis.tools.units import verify_physical_equation
+
+        result = verify_physical_equation(
+            "9.81 m/s**2 * 2 kg", "19.62 N"
+        )
+        assert result["result"]["dimensionally_consistent"] is True
+        assert result["result"]["symbolically_consistent"] is True
+
+    def test_wrong_numeric_value_detected(self) -> None:
+        from numerawis.tools.units import verify_physical_equation
+
+        result = verify_physical_equation(
+            "9.81 m/s**2 * 2 kg", "20 N"
+        )
+        assert result["result"]["dimensionally_consistent"] is True
+        assert result["result"]["symbolically_consistent"] is False
+        assert result["warnings"]
+
+    def test_inconsistent_dimensions_detected(self) -> None:
+        from numerawis.tools.units import verify_physical_equation
+
+        result = verify_physical_equation(
+            "E",
+            "m*c**3",
+            symbol_dimensions={
+                "E": "energy",
+                "m": "mass",
+                "c": "velocity",
+            },
+        )
+        assert result["result"]["dimensionally_consistent"] is False
+
+    def test_undeclared_symbols_are_independent_dimensions(self) -> None:
+        from numerawis.tools.units import verify_physical_equation
+
+        result = verify_physical_equation("q1", "q2")
+        assert result["result"]["dimensionally_consistent"] is False
+
+    def test_unknown_declared_dimension_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.units import verify_physical_equation
+
+        with pytest.raises(ModelValidationError):
+            verify_physical_equation(
+                "x", "y", symbol_dimensions={"x": "bogus_dim"}
+            )
+
+    def test_limitations_always_reported(self) -> None:
+        from numerawis.tools.units import verify_physical_equation
+
+        result = verify_physical_equation(
+            "9.81 m/s**2 * 2 kg", "19.62 N"
+        )
+        limitations = result["limitations"]
+        assert any("not sufficient" in item for item in limitations)
+
+
 class TestFindAllRoots:
     """Correctness tests for find_all_roots."""
 

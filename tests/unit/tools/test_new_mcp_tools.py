@@ -484,3 +484,22 @@ class TestMcpToolRegistration:
         description = tools["trajectory"]["description"]
         assert "output_times" in description
         assert "t_span" in description
+
+    def test_all_units_tools_registered(self) -> None:
+        from numerawis.server.app import get_server
+
+        server = get_server()
+        tools = {t["name"]: t for t in server.list_tools()}
+        expected = [
+            "convert_units",
+            "check_dimensions",
+            "simplify_units",
+            "add_quantities",
+            "multiply_quantities",
+            "verify_physical_equation",
+        ]
+        for name in expected:
+            assert name in tools, f"{name} not registered"
+            assert tools[name]["description"], f"{name} missing description"
+        assert "symbol_dimensions" in tools["verify_physical_equation"]["description"]
+        assert "from_unit" in tools["convert_units"]["description"]

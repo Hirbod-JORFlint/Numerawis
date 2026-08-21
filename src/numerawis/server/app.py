@@ -25,6 +25,7 @@ from numerawis.server.registry import (
 )
 from numerawis.tools import (
     add,
+    add_quantities,
     algebraic_continued_fraction,
     algebraic_simplify,
     all_pairs_shortest_paths,
@@ -56,6 +57,7 @@ from numerawis.tools import (
     catalan,
     centrality_degree,
     characteristic_polynomial,
+    check_dimensions,
     check_sat,
     check_solution,
     chi_square_test,
@@ -84,6 +86,7 @@ from numerawis.tools import (
     connected_components,
     contour_integral,
     convergence_analysis,
+    convert_units,
     correlation,
     correlation_test,
     covariance,
@@ -195,6 +198,7 @@ from numerawis.tools import (
     multinomial,
     multinomial_from_total,
     multiply,
+    multiply_quantities,
     next_prime,
     norm,
     normality_test,
@@ -250,6 +254,7 @@ from numerawis.tools import (
     series_sum,
     shortest_path,
     simplify,
+    simplify_units,
     simulate_ode_euler,
     simulate_ode_rk4,
     simulation_compare_ode_methods,
@@ -302,6 +307,7 @@ from numerawis.tools import (
     vector,
     verify_claim,
     verify_numerical_result,
+    verify_physical_equation,
     verify_root,
     vertical_asymptotes,
     wilcoxon,
@@ -1416,6 +1422,94 @@ class NumerawisServer:
                     "beta, uniform). "
                     "Returns fitted parameters, log-likelihood, AIC, BIC for "
                     "each distribution and best fit by AIC."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Units and Dimensional Analysis
+            # ------------------------------------------------------------------
+            (
+                "convert_units",
+                convert_units,
+                (
+                    "Convert a numeric value between compatible units using "
+                    "SymPy's physical-units subsystem. "
+                    "Parameters: value (float) – numeric magnitude; "
+                    "from_unit (str) – source unit expression, e.g. 'km/h'; "
+                    "to_unit (str) – target unit expression, e.g. 'm/s'. "
+                    "Returns converted_value, the conversion factor, and the "
+                    "physical dimension. Raises an error for incompatible "
+                    "dimensions."
+                ),
+            ),
+            (
+                "check_dimensions",
+                check_dimensions,
+                (
+                    "Compute the physical dimensions of a unit expression as "
+                    "base-dimension exponents (mass, length, time, current, "
+                    "temperature, amount_of_substance, luminous_intensity). "
+                    "Parameters: expression (str) – unit expression such as "
+                    "'kg*m/s**2' or 'N*m'. Unknown symbols are reported as "
+                    "independent dimensions. "
+                    "Returns dimensions mapping, a compact dimension string, "
+                    "and whether the expression is dimensionless."
+                ),
+            ),
+            (
+                "simplify_units",
+                simplify_units,
+                (
+                    "Simplify a unit expression by cancelling compatible "
+                    "units. "
+                    "Parameters: expression (str) – unit expression such as "
+                    "'N*m/J' or 'km/h*h/km'. "
+                    "Returns the simplified expression text and its remaining "
+                    "dimensions."
+                ),
+            ),
+            (
+                "add_quantities",
+                add_quantities,
+                (
+                    "Add quantities that share the same physical dimension. "
+                    "Parameters: quantities (list[str]) – quantity strings "
+                    "such as ['3 m', '50 cm', '1.2 km']. "
+                    "Returns the sum expressed in the first term's units plus "
+                    "the common dimension. Raises an error on dimension "
+                    "mismatch."
+                ),
+            ),
+            (
+                "multiply_quantities",
+                multiply_quantities,
+                (
+                    "Multiply quantities, combining their units. "
+                    "Parameters: quantities (list[str]) – quantity strings "
+                    "such as ['5 N', '3 m']. "
+                    "Returns the product with simplified units and the "
+                    "combined dimension."
+                ),
+            ),
+            (
+                "verify_physical_equation",
+                verify_physical_equation,
+                (
+                    "Check an equation for dimensional and symbolic/numeric "
+                    "consistency. Dimensional consistency is necessary but "
+                    "never sufficient for correctness; limitations are "
+                    "reported explicitly. "
+                    "Parameters: lhs (str) – left-hand side, e.g. 'F' or "
+                    "'m*a'; rhs (str) – right-hand side; symbol_dimensions "
+                    "(dict[str,str], optional) – mapping from identifier names "
+                    "to dimension names, e.g. {'F': 'force', 'm': 'mass', "
+                    "'a': 'acceleration'}; declared names override same-named "
+                    "units during parsing, so physics symbols colliding with "
+                    "unit abbreviations (F, m, T, ...) should be declared. "
+                    "Implicit multiplication is supported ('9.81 m/s**2 * 2 "
+                    "kg'). "
+                    "Returns per-side dimensions, dimensionally_consistent, "
+                    "symbolically_consistent (None when not evaluable), and "
+                    "limitations."
                 ),
             ),
             # ------------------------------------------------------------------
