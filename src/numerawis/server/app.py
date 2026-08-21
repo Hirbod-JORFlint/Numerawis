@@ -38,6 +38,11 @@ from numerawis.tools import (
     angle,
     anova,
     asymptotic_behavior,
+    autodiff_gradient,
+    autodiff_hessian,
+    autodiff_jacobian,
+    autodiff_jvp,
+    autodiff_vjp,
     bayes_theorem,
     bell,
     bifurcation_analysis,
@@ -2798,6 +2803,86 @@ class NumerawisServer:
                     "point (float, default 0) – evaluation point; "
                     "order (int, default 1) – derivative order. "
                     "Returns derivative values from each method with discrepancy."
+                ),
+            ),
+            (
+                "autodiff_gradient",
+                autodiff_gradient,
+                (
+                    "Compute the exact gradient of a scalar expression via "
+                    "forward-mode automatic differentiation (dual-number "
+                    "arithmetic). Results are exact to machine precision, "
+                    "unlike finite differences, providing independent evidence "
+                    "against symbolic derivatives. "
+                    "Parameters: expression (str) – scalar expression of the "
+                    "declared variables, e.g. 'x**2*y + sin(x)'; "
+                    "variables (list[str]) – variable names, e.g. ['x', 'y']; "
+                    "point (list[float]) – evaluation coordinates, one per "
+                    "variable. "
+                    "Returns the function value and exact gradient vector."
+                ),
+            ),
+            (
+                "autodiff_hessian",
+                autodiff_hessian,
+                (
+                    "Compute the value, gradient, and exact Hessian matrix of "
+                    "a scalar expression via second-order forward-mode "
+                    "automatic differentiation. No finite-difference truncation "
+                    "error is introduced. "
+                    "Parameters: expression (str) – scalar expression; "
+                    "variables (list[str]) – variable names; "
+                    "point (list[float]) – evaluation coordinates, one per "
+                    "variable. "
+                    "Returns the function value, gradient vector, and "
+                    "symmetric Hessian matrix."
+                ),
+            ),
+            (
+                "autodiff_jacobian",
+                autodiff_jacobian,
+                (
+                    "Compute the Jacobian matrix of a vector-valued function "
+                    "via forward-mode automatic differentiation. Rows are "
+                    "indexed by outputs, columns by inputs; entries are exact "
+                    "to machine precision. "
+                    "Parameters: expressions (list[str]) – output expressions, "
+                    "e.g. ['x*exp(y)', 'x/y']; "
+                    "variables (list[str]) – input variable names; "
+                    "point (list[float]) – evaluation coordinates, one per "
+                    "variable. "
+                    "Returns output values and the Jacobian matrix."
+                ),
+            ),
+            (
+                "autodiff_jvp",
+                autodiff_jvp,
+                (
+                    "Compute the Jacobian-vector product J @ v exactly via "
+                    "forward-mode automatic differentiation with directional "
+                    "seeding. One pass per output yields each directional "
+                    "derivative without forming the full Jacobian. "
+                    "Parameters: expressions (list[str]) – output expressions; "
+                    "variables (list[str]) – input variable names; "
+                    "point (list[float]) – evaluation coordinates, one per "
+                    "variable; direction (list[float]) – direction vector v, "
+                    "one component per variable. "
+                    "Returns the directional derivative of each output."
+                ),
+            ),
+            (
+                "autodiff_vjp",
+                autodiff_vjp,
+                (
+                    "Compute the vector-Jacobian product v^T @ J exactly via "
+                    "automatic differentiation of the weighted-output "
+                    "combination sum_k v_k * f_k. "
+                    "Parameters: expressions (list[str]) – output expressions; "
+                    "variables (list[str]) – input variable names; "
+                    "point (list[float]) – evaluation coordinates, one per "
+                    "variable; vector (list[float]) – weight vector v, one "
+                    "component per output. "
+                    "Returns the input-gradient combination v^T J."
                 ),
             ),
             (

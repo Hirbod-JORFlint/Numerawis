@@ -320,6 +320,14 @@ from numerawis.tools.intervals import (
     interval_root,
     interval_solve,
 )
+from numerawis.tools.autodiff import (
+    autodiff_gradient,
+    autodiff_hessian,
+    autodiff_jacobian,
+    autodiff_jvp,
+    autodiff_vjp,
+    get_autodiff_tool,
+)
 from numerawis.tools.complex_analysis import (
     analyticity_check,
     classify_singularity,
@@ -643,6 +651,14 @@ __all__ = [
     "interval_multiply",
     "interval_root",
     "interval_solve",
+    # Automatic Differentiation
+    "AutodiffTool",
+    "autodiff_gradient",
+    "autodiff_hessian",
+    "autodiff_jacobian",
+    "autodiff_jvp",
+    "autodiff_vjp",
+    "get_autodiff_tool",
     # Simulation
     "bootstrap_mean",
     "branching_process",

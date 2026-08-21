@@ -1,3 +1,25 @@
+## Version 0.5.7 — Automatic Differentiation Subsystem (Section 22)
+
+- Version bumped to 0.5.7 (aligning __init__.py, pyproject.toml with CHANGELOG)
+- 5 new MCP tools (319 total)
+
+### New MCP tools
+
+**Automatic Differentiation (5 new)**
+- **autodiff_gradient** — Exact gradient via dependency-free forward-mode AD over SymPy expression trees (truncated Taylor arithmetic); machine-precision results with no finite-difference truncation error
+- **autodiff_hessian** — Value, gradient, and symmetric Hessian via second-order forward-mode AD
+- **autodiff_jacobian** — Jacobian matrix of vector-valued outputs, rows indexed by outputs and columns by inputs
+- **autodiff_jvp** — Exact Jacobian-vector product J @ v via directional seeding without forming the full Jacobian
+- **autodiff_vjp** — Exact vector-Jacobian product v^T @ J via weighted-output gradient combination
+
+### Design notes
+
+- No new dependencies: the AD engine walks SymPy trees propagating value/gradient/Hessian carriers, honoring Section 36 dependency discipline (JAX deliberately not introduced)
+- Domain violations (log of negative numbers, negative bases with fractional powers) raise typed NumericalError; functions without known derivatives (e.g. Max) raise UnsupportedOperationError naming the offending function
+- Non-finite intermediate or final values are rejected rather than silently returned
+
+---
+
 ## Version 0.5.6 — compare_distributions MCP Tool (Section 11)
 
 - Version bumped to 0.5.6 (aligning __init__.py, pyproject.toml with CHANGELOG)
