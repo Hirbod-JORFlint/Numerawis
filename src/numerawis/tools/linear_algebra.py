@@ -527,6 +527,80 @@ class LinearAlgebraTool:
             verification={"symbolic": True},
         )
 
+    def is_unitary(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Check if a matrix is unitary (A^H * A = I)."""
+        rows, columns = self.engine.matrix_shape(matrix)
+        if rows != columns:
+            return self._result(
+                result=False,
+                method="sympy.matrix",
+                warnings=[
+                    "Unitarity requires a square matrix."
+                ],
+            )
+
+        symbolic_matrix = self.engine.matrix(matrix)
+        identity = self.engine.matrix(
+            [[1 if i == j else 0 for j in range(rows)] for i in range(rows)]
+        )
+        difference = symbolic_matrix.H * symbolic_matrix - identity
+
+        try:
+            max_abs = max(abs(float(entry)) for entry in difference)
+            unitary = max_abs <= 1e-9
+        except (TypeError, ValueError):
+            unitary = bool(difference == identity * 0)
+
+        return self._result(
+            result=unitary,
+            method="sympy.matrix",
+            verification={"symbolic": True},
+        )
+
+    def is_positive_semidefinite(
+        self,
+        matrix: list[list[Any]],
+    ) -> dict[str, Any]:
+        """Check if a matrix is positive semidefinite (all eigenvalues >= 0)."""
+        rows, columns = self.engine.matrix_shape(matrix)
+        if rows != columns:
+            return self._result(
+                result=False,
+                method="sympy.eigenvals",
+                warnings=[
+                    "Positive semidefiniteness requires a square matrix."
+                ],
+            )
+
+        eigenvals = self.engine.eigenvalues(matrix)
+        if isinstance(eigenvals, dict):
+            vals = list(eigenvals.keys())
+        elif isinstance(eigenvals, list):
+            vals = eigenvals
+        else:
+            vals = [eigenvals]
+
+        try:
+            numeric_vals = [float(v) for v in vals]
+            is_psd = all(v >= 0 for v in numeric_vals)
+        except (TypeError, ValueError):
+            return self._result(
+                result="indeterminate",
+                method="sympy.eigenvals",
+                warnings=[
+                    "Could not determine eigenvalue signs symbolically."
+                ],
+            )
+
+        return self._result(
+            result=is_psd,
+            method="sympy.eigenvals",
+            verification={"symbolic": True},
+        )
+
     def characteristic_polynomial(
         self,
         matrix: list[list[Any]],
@@ -859,6 +933,20 @@ def is_orthogonal(
     return get_linear_algebra_tool().is_orthogonal(matrix)
 
 
+def is_unitary(
+    matrix: list[list[Any]],
+) -> dict[str, Any]:
+    """Check if a matrix is unitary."""
+    return get_linear_algebra_tool().is_unitary(matrix)
+
+
+def is_positive_semidefinite(
+    matrix: list[list[Any]],
+) -> dict[str, Any]:
+    """Check if a matrix is positive semidefinite."""
+    return get_linear_algebra_tool().is_positive_semidefinite(matrix)
+
+
 def schur_decomposition(
     matrix: list[list[Any]],
 ) -> dict[str, Any]:
@@ -878,7 +966,9 @@ __all__ = [
     "is_invertible",
     "is_orthogonal",
     "is_positive_definite",
+    "is_positive_semidefinite",
     "is_symmetric",
+    "is_unitary",
     "lu_decomposition",
     "matrix_add",
     "matrix_condition",

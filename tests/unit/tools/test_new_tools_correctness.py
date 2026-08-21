@@ -372,6 +372,76 @@ class TestIsOrthogonal:
         assert result["result"] is True
 
 
+class TestIsUnitary:
+    """Correctness tests for is_unitary."""
+
+    def test_identity_is_unitary(self) -> None:
+        from numerawis.tools.linear_algebra import is_unitary
+
+        result = is_unitary([[1, 0], [0, 1]])
+        assert result["status"] == "success"
+        assert result["result"] is True
+
+    def test_real_rotation_is_unitary(self) -> None:
+        from numerawis.tools.linear_algebra import is_unitary
+
+        # A real orthogonal matrix is also unitary.
+        Q = [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+        result = is_unitary(Q)
+        assert result["result"] is True
+
+    def test_nonsquare_returns_false(self) -> None:
+        from numerawis.tools.linear_algebra import is_unitary
+
+        result = is_unitary([[1, 2, 3], [4, 5, 6]])
+        assert result["result"] is False
+        assert any("square" in w for w in result["warnings"])
+
+    def test_nonunitary_returns_false(self) -> None:
+        from numerawis.tools.linear_algebra import is_unitary
+
+        result = is_unitary([[2, 0], [0, 2]])
+        assert result["result"] is False
+
+
+class TestIsPositiveSemidefinite:
+    """Correctness tests for is_positive_semidefinite."""
+
+    def test_identity_is_psd(self) -> None:
+        from numerawis.tools.linear_algebra import is_positive_semidefinite
+
+        result = is_positive_semidefinite([[1, 0], [0, 1]])
+        assert result["status"] == "success"
+        assert result["result"] is True
+
+    def test_singular_matrix_with_zero_eigenvalue(self) -> None:
+        from numerawis.tools.linear_algebra import is_positive_semidefinite
+
+        # Eigenvalues are 3 and 0 -> semidefinite but not definite.
+        A = [[sp.Rational(3, 2), sp.Rational(3, 2)],
+             [sp.Rational(3, 2), sp.Rational(3, 2)]]
+        result = is_positive_semidefinite(A)
+        assert result["result"] is True
+
+    def test_indefinite_returns_false(self) -> None:
+        from numerawis.tools.linear_algebra import is_positive_semidefinite
+
+        result = is_positive_semidefinite([[1, 0], [0, -1]])
+        assert result["result"] is False
+
+    def test_negative_definite_returns_false(self) -> None:
+        from numerawis.tools.linear_algebra import is_positive_semidefinite
+
+        result = is_positive_semidefinite([[-2, 0], [0, -3]])
+        assert result["result"] is False
+
+    def test_nonsquare_returns_false(self) -> None:
+        from numerawis.tools.linear_algebra import is_positive_semidefinite
+
+        result = is_positive_semidefinite([[1, 2, 3], [4, 5, 6]])
+        assert result["result"] is False
+
+
 # ======================================================================
 # Statistics — 4 tools
 # ======================================================================

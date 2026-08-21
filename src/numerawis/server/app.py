@@ -148,6 +148,8 @@ from numerawis.tools import (
     is_invertible,
     is_orthogonal,
     is_positive_definite,
+    is_positive_semidefinite,
+    is_unitary,
     is_prime,
     is_symmetric,
     is_tautology,
@@ -3451,6 +3453,28 @@ class NumerawisServer:
                     "Check if a matrix is orthogonal (Q^T Q = I). "
                     "Parameters: matrix (list[list[float]]) – square matrix. "
                     "Returns a boolean indicating orthogonality."
+                ),
+            ),
+            (
+                "is_unitary",
+                is_unitary,
+                (
+                    "Check if a matrix is unitary (A^H A = I, the complex "
+                    "generalization of orthogonality). "
+                    "Parameters: matrix (list[list[float]]) – square matrix. "
+                    "Returns a boolean indicating unitarity."
+                ),
+            ),
+            (
+                "is_positive_semidefinite",
+                is_positive_semidefinite,
+                (
+                    "Check if a matrix is positive semidefinite (all "
+                    "eigenvalues >= 0). "
+                    "Parameters: matrix (list[list[float]]) – square matrix. "
+                    "Returns a boolean indicating positive semidefiniteness; "
+                    "returns 'indeterminate' when eigenvalue signs cannot "
+                    "be determined symbolically."
                 ),
             ),
             (
