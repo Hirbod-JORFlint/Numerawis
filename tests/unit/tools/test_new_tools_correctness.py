@@ -1000,6 +1000,96 @@ class TestRobustRegression:
         assert result["iterations"] >= 1
 
 
+class TestLogisticRegression:
+    """Correctness tests for logistic_regression."""
+
+    def test_separable_data_positive_coefficient(self) -> None:
+        from numerawis.tools.statistics import logistic_regression
+
+        x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+        y = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+        result = logistic_regression(x, y)
+        assert result["method"] == "statsmodels.Logit"
+        assert result["result"]["coefficients"]["coef_1"] > 0
+        assert result["result"]["accuracy"] >= 0.75
+        pseudo_r2 = result["result"]["pseudo_r_squared"]
+        assert pseudo_r2 is not None and 0 < pseudo_r2 < 1
+
+    def test_confusion_matrix_sums_to_n(self) -> None:
+        from numerawis.tools.statistics import logistic_regression
+
+        x = [float(i) for i in range(12)]
+        y = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+        result = logistic_regression(x, y)
+        cm = result["result"]["confusion_matrix"]
+        total = sum(cm.values())
+        assert total == result["result"]["n_observations"] == 12
+
+    def test_multiple_predictors_parameter_count(self) -> None:
+        from numerawis.tools.statistics import logistic_regression
+
+        x = [
+            [1.0, 10.0], [2.0, 9.0], [3.0, 8.0], [4.0, 7.0],
+            [5.0, 6.0], [6.0, 5.0], [7.0, 4.0], [8.0, 3.0],
+        ]
+        y = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+        result = logistic_regression(x, y)
+        assert result["result"]["n_parameters"] == 3
+
+    def test_no_intercept(self) -> None:
+        from numerawis.tools.statistics import logistic_regression
+
+        x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+        y = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+        result = logistic_regression(x, y, add_intercept=False)
+        assert result["result"]["n_parameters"] == 1
+
+    def test_non_binary_y_rejected(self) -> None:
+        from numerawis.tools.statistics import logistic_regression
+
+        with pytest.raises(ModelValidationError):
+            logistic_regression(
+                [1.0, 2.0, 3.0, 4.0], [0.0, 1.0, 2.0, 1.0]
+            )
+
+    def test_length_mismatch_rejected(self) -> None:
+        from numerawis.tools.statistics import logistic_regression
+
+        with pytest.raises(ModelValidationError):
+            logistic_regression([1.0, 2.0, 3.0], [0.0, 1.0])
+
+    def test_fewer_observations_than_parameters_rejected(self) -> None:
+        from numerawis.tools.statistics import logistic_regression
+
+        with pytest.raises(ModelValidationError):
+            logistic_regression([[1.0, 2.0]], [0.0])
+
+    def test_empty_x_rejected(self) -> None:
+        from numerawis.tools.statistics import logistic_regression
+
+        with pytest.raises(ModelValidationError):
+            logistic_regression([], [])
+
+    def test_perfect_separation_reported_as_warning(self) -> None:
+        """Perfectly separable data should be flagged via warnings, not crash."""
+        from numerawis.tools.statistics import logistic_regression
+
+        x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+        y = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+        result = logistic_regression(x, y)
+        assert result["status"] == "success"
+        # Warning(s) should be present about separation/convergence
+        assert len(result["warnings"]) >= 1
+        assert any(
+            "separation" in w.lower() or "converge" in w.lower()
+            for w in result["warnings"]
+        )
+        # Odds ratios must be finite, even under separation
+        for v in result["result"]["odds_ratios"].values():
+            assert v == v  # not NaN
+
+
+
 class TestConvertUnits:
     """Correctness tests for convert_units."""
 

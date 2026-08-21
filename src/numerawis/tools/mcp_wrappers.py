@@ -1035,39 +1035,563 @@ def find_counterexample(
     upper_bound: float = 10.0,
     n_samples: int = 10000,
     seed: int = 0,
+    variables: list[str] | None = None,
+    bounds: list[list[float]] | None = None,
+    methods: list[str] | None = None,
+    shrink: bool = True,
+    boundary_points: int = 50,
 ) -> dict[str, Any]:
-    """Search for a counterexample where a predicate is false.
+    """Search for a counterexample where a mathematical predicate is false.
+
+    Uses multiple independent search strategies to find values for which the
+    predicate evaluates to false or negative.  Methods include random
+    sampling, interval/grid search, boundary evaluation, and symbolic
+    contradiction attempts.
+
+    A single counterexample is sufficient to refute a universal claim; the
+    absence of a counterexample is never treated as a proof.
 
     Parameters
     ----------
     predicate:
-        Expression that should be non-negative for all values.
-        E.g. ``'x**2'`` is always >= 0, so no counterexample exists.
+        Expression that should be non-negative for all values in the
+        domain.  E.g. ``'x**2'`` is always >= 0, so no counterexample
+        exists.
     variable:
-        The variable name.
+        Primary variable name (used when *variables* is not given).
     lower_bound:
-        Lower bound of the search domain.
+        Lower bound of the search domain (scalar case).
     upper_bound:
-        Upper bound of the search domain.
+        Upper bound of the search domain (scalar case).
     n_samples:
-        Number of random samples to try.
+        Number of random samples per strategy.
     seed:
         Random seed for reproducibility.
+    variables:
+        List of variable names for multivariate predicates.  When
+        provided, *variable* is ignored and *bounds* (or the scalar
+        defaults expanded to every dimension) defines the domain.
+    bounds:
+        Per-dimension ``[[lo, hi], ...]`` bounds.  Required when
+        *variables* has more than one element; when omitted for a
+        scalar problem, ``[[lower_bound, upper_bound]]`` is used.
+    methods:
+        Search strategies to employ.  Supported values:
+        ``'random'``, ``'grid'``, ``'boundary'``, ``'symbolic'``.
+        ``None`` (default) runs all available strategies.
+    shrink:
+        Attempt to shrink any discovered counterexample to a simpler
+        value that still violates the predicate.
+    boundary_points:
+        Number of equally-spaced boundary samples along each edge
+        of the search domain (used by the ``'boundary'`` strategy).
 
     Returns
     -------
     dict[str, Any]
-        Counterexample search result with evidence.
+        Structured counterexample-search result with fields for each
+        method attempted, any counterexamples found, limitations, and
+        whether the absence of a counterexample constitutes proof.
     """
-    from numerawis.verification.numerical import find_counterexample as _find_ce
+    import math
+    import random as _random
 
-    func = _expression_to_callable(predicate, variable)
-    return _find_ce(
-        func,
-        bounds=[(lower_bound, upper_bound)],
-        samples=n_samples,
-        seed=seed,
+    import numpy as _np
+
+    from numerawis.verification.counterexamples import (
+        CounterexampleSearcher as _CES,
     )
+
+    # -- Resolve variables and bounds --------------------------------------
+    effective_variables: list[str] = (
+        list(variables) if variables else [variable]
+    )
+
+    n_dims = len(effective_variables)
+
+    if bounds is not None:
+        if len(bounds) != n_dims:
+            return {
+                "status": "error",
+                "result": "bounds_length_mismatch",
+                "message": (
+                    f"Expected {n_dims} bound pairs for "
+                    f"{n_dims} variable(s), got {len(bounds)}."
+                ),
+            }
+        effective_bounds = [(float(b[0]), float(b[1])) for b in bounds]
+    else:
+        effective_bounds = [
+            (lower_bound, upper_bound)
+        ] * n_dims
+
+    all_methods = (
+        methods
+        if methods is not None
+        else ["random", "grid", "boundary", "symbolic"]
+    )
+
+    # -- Build callable ---------------------------------------------------
+    if n_dims == 1:
+        func = _expression_to_callable(
+            predicate, effective_variables[0]
+        )
+
+        def _eval_single(x: float) -> float:
+            return func(x)
+
+        def _eval_vec(arr: _np.ndarray) -> _np.ndarray:
+            return _np.asarray(
+                [_eval_single(float(v)) for v in arr.flat]
+            ).reshape(arr.shape)
+    else:
+        raw_func = _expression_to_multivar_callable(
+            predicate, effective_variables
+        )
+
+        def _eval_single(*xs: float) -> float:
+            return raw_func(list(xs))
+
+        def _eval_vec(arr: _np.ndarray) -> _np.ndarray:
+            flat = arr.reshape(-1, n_dims)
+            out = _np.empty(flat.shape[0])
+            for i, row in enumerate(flat):
+                out[i] = _eval_single(*row.tolist())
+            return out.reshape(arr.shape[:-1]) if arr.ndim > 2 else out
+
+    # -- Helper: create the search from raw points ------------------------
+    searcher = _CES(seed=seed)
+
+    methods_used: list[dict[str, Any]] = []
+    all_counterexamples: list[dict[str, Any]] = []
+    warnings: list[str] = []
+
+    def _is_counterexample_value(val: float) -> bool:
+        """A counterexample exists where the predicate is < 0 or False."""
+        return bool(val < 0.0) or val is False  # noqa: E712
+
+    # -- Method: random sampling ------------------------------------------
+    if "random" in all_methods:
+        try:
+            rng = _random.Random(seed)
+            total = 0
+            ce_point = None
+            ce_val = None
+
+            if n_dims == 1:
+                lo, hi = effective_bounds[0]
+                for _ in range(n_samples):
+                    x = rng.uniform(lo, hi)
+                    val = _eval_single(x)
+                    total += 1
+                    if _is_counterexample_value(val):
+                        ce_point = x
+                        ce_val = val
+                        break
+            else:
+                for _ in range(n_samples):
+                    pt = tuple(
+                        rng.uniform(lo, hi)
+                        for lo, hi in effective_bounds
+                    )
+                    val = _eval_single(*pt)
+                    total += 1
+                    if _is_counterexample_value(val):
+                        ce_point = list(pt)
+                        ce_val = val
+                        break
+
+            random_result: dict[str, Any] = {
+                "method": "random",
+                "samples": total,
+                "counterexample_found": ce_point is not None,
+            }
+
+            if ce_point is not None:
+                if shrink and n_dims == 1:
+                    shrunk = _shrink_scalar(
+                        _eval_single,
+                        float(ce_point),
+                        effective_bounds[0],
+                    )
+                    random_result["counterexample"] = {
+                        "point": shrunk,
+                        "value": _eval_single(shrunk),
+                    }
+                else:
+                    random_result["counterexample"] = {
+                        "point": ce_point,
+                        "value": _serialize_num(ce_val),
+                    }
+                all_counterexamples.append(
+                    random_result["counterexample"]
+                )
+            else:
+                random_result["message"] = (
+                    "No counterexample found by random sampling."
+                )
+
+            methods_used.append(random_result)
+        except Exception as exc:
+            warnings.append(f"Random sampling failed: {exc}")
+
+    # -- Method: grid search ----------------------------------------------
+    if "grid" in all_methods:
+        try:
+            grid_n = max(
+                2,
+                int(round(n_samples ** (1.0 / max(n_dims, 1)))),
+            )
+            grids = [
+                _np.linspace(lo, hi, grid_n)
+                for lo, hi in effective_bounds
+            ]
+            mesh = _np.meshgrid(*grids, indexing="ij")
+            coords = _np.stack(mesh, axis=-1)
+            flat_coords = coords.reshape(-1, n_dims)
+            vals = _eval_vec(coords)
+
+            flat_vals = vals.ravel()
+            mask = _np.array(
+                [_is_counterexample_value(v) for v in flat_vals],
+                dtype=bool,
+            )
+            ce_idx = _np.where(mask)[0]
+
+            grid_result: dict[str, Any] = {
+                "method": "grid",
+                "grid_resolution": grid_n,
+                "total_points": int(flat_coords.shape[0]),
+                "counterexample_found": len(ce_idx) > 0,
+            }
+
+            if len(ce_idx) > 0:
+                best = ce_idx[0]
+                pt = flat_coords[best].tolist()
+                grid_result["counterexample"] = {
+                    "point": pt if n_dims > 1 else pt[0],
+                    "value": _serialize_num(flat_vals[best]),
+                }
+                all_counterexamples.append(
+                    grid_result["counterexample"]
+                )
+            else:
+                grid_result["message"] = (
+                    "No counterexample found on the grid."
+                )
+
+            methods_used.append(grid_result)
+        except Exception as exc:
+            warnings.append(f"Grid search failed: {exc}")
+
+    # -- Method: boundary search ------------------------------------------
+    if "boundary" in all_methods:
+        try:
+            boundary_found = False
+            boundary_pt = None
+            boundary_val = None
+            total_boundary = 0
+
+            if n_dims == 1:
+                lo, hi = effective_bounds[0]
+                candidates = []
+                step = (hi - lo) / max(boundary_points, 1)
+                for i in range(boundary_points + 1):
+                    candidates.append(lo + i * step)
+                # Also add immediate neighbours of boundaries
+                eps = step * 0.01 if step > 0 else 1e-6
+                candidates.extend([lo + eps, hi - eps, lo, hi])
+
+                for x in candidates:
+                    total_boundary += 1
+                    val = _eval_single(x)
+                    if _is_counterexample_value(val):
+                        boundary_found = True
+                        boundary_pt = x
+                        boundary_val = val
+                        break
+            else:
+                # For multi-dim: evaluate along edges of the box
+                for dim in range(n_dims):
+                    n_edge = boundary_points
+                    lo_edge = list(effective_bounds[dim])
+                    grids_edge = _np.linspace(
+                        lo_edge[0], lo_edge[1], n_edge
+                    )
+                    for val_at in grids_edge:
+                        pt = list(effective_bounds)
+                        pt[dim] = (val_at, val_at)
+                        pt_tuples = tuple(
+                            p[0] for p in pt
+                        )
+                        total_boundary += 1
+                        val = _eval_single(*pt_tuples)
+                        if _is_counterexample_value(val):
+                            boundary_found = True
+                            boundary_pt = list(pt_tuples)
+                            boundary_val = val
+                            break
+                    if boundary_found:
+                        break
+
+            boundary_result: dict[str, Any] = {
+                "method": "boundary",
+                "samples": total_boundary,
+                "counterexample_found": boundary_found,
+            }
+
+            if boundary_found:
+                boundary_result["counterexample"] = {
+                    "point": boundary_pt,
+                    "value": _serialize_num(boundary_val),
+                }
+                all_counterexamples.append(
+                    boundary_result["counterexample"]
+                )
+            else:
+                boundary_result["message"] = (
+                    "No counterexample found at boundary points."
+                )
+
+            methods_used.append(boundary_result)
+        except Exception as exc:
+            warnings.append(f"Boundary search failed: {exc}")
+
+    # -- Method: symbolic contradiction -----------------------------------
+    if "symbolic" in all_methods and n_dims == 1:
+        try:
+            sym_result = _symbolic_counterexample_search(
+                predicate,
+                effective_variables[0],
+                effective_bounds[0],
+            )
+            methods_used.append(sym_result)
+            if sym_result.get("counterexample_found"):
+                all_counterexamples.append(
+                    sym_result["counterexample"]
+                )
+        except Exception as exc:
+            warnings.append(f"Symbolic search failed: {exc}")
+
+    # -- Aggregate results ------------------------------------------------
+    found = len(all_counterexamples) > 0
+    strongest = None
+    if all_counterexamples:
+        # Pick the one with the most negative value (strongest refutation)
+        best_score = float("inf")
+        for ce in all_counterexamples:
+            v = ce.get("value")
+            if v is not None and _is_numeric_val(v):
+                if float(v) < best_score:
+                    best_score = float(v)
+                    strongest = ce
+        if strongest is None:
+            strongest = all_counterexamples[0]
+
+    return {
+        "status": "success",
+        "result": "counterexample_found" if found else "none_found",
+        "counterexample_found": found,
+        "counterexamples": all_counterexamples,
+        "strongest_counterexample": strongest,
+        "methods": methods_used,
+        "search_domain": {
+            "variables": effective_variables,
+            "bounds": [
+                {"variable": v, "lower": b[0], "upper": b[1]}
+                for v, b in zip(
+                    effective_variables,
+                    effective_bounds,
+                    strict=True,
+                )
+            ],
+        },
+        "total_methods": len(methods_used),
+        "seed": seed,
+        "assumptions": [
+            "Counterexample search is finite and incomplete.",
+            "Absence of counterexample does not constitute proof.",
+        ],
+        "limitations": [
+            f"Searched using {len(methods_used)} method(s): "
+            + ", ".join(m["method"] for m in methods_used)
+            + ".",
+            "Results are limited to the specified search domain.",
+            "A more exhaustive search might find counterexamples "
+            "outside the tested domain or with more samples.",
+        ],
+        "warnings": warnings,
+    }
+
+
+def _is_counterexample_value(val: Any) -> bool:
+    """A counterexample exists where the predicate is < 0 or False."""
+    return bool(val < 0.0) or val is False  # noqa: E712
+
+
+def _is_numeric_val(val: Any) -> bool:
+    """Check if a value is numeric (int, float, or numpy number)."""
+    import numpy as _np
+
+    if isinstance(val, (int, float)):
+        return True
+    if isinstance(val, _np.integer):
+        return True
+    if isinstance(val, _np.floating):
+        return True
+    return False
+
+
+def _serialize_num(val: Any) -> Any:
+    """Serialize a numeric value for JSON output."""
+    import numpy as _np
+
+    if isinstance(val, _np.integer):
+        return int(val)
+    if isinstance(val, _np.floating):
+        return float(val)
+    return val
+
+
+def _shrink_scalar(
+    func: Any,
+    ce: float,
+    bounds: tuple[float, float],
+    n_steps: int = 20,
+) -> float:
+    """Try to shrink a 1-D counterexample toward a simpler value."""
+    lo, hi = bounds
+    best = ce
+    best_val = func(ce)
+    eps = (hi - lo) / max(n_steps, 1)
+
+    for candidate in [0.0, ce / 2, ce * 0.1, ce * 0.9]:
+        if lo <= candidate <= hi:
+            val = func(candidate)
+            if _is_counterexample_value(val) and abs(val) > abs(best_val):
+                best = candidate
+                best_val = val
+
+    # Try points between 0 and counterexample
+    if ce != 0:
+        for frac in (0.1, 0.25, 0.5, 0.75, 0.9):
+            x = ce * frac
+            if lo <= x <= hi:
+                val = func(x)
+                if _is_counterexample_value(val):
+                    if abs(val) > abs(best_val):
+                        best = x
+                        best_val = val
+
+    return best
+
+
+def _symbolic_counterexample_search(
+    predicate: str,
+    variable: str,
+    bounds: tuple[float, float],
+) -> dict[str, Any]:
+    """Attempt symbolic analysis to find or characterize counterexamples."""
+    engine = _get_sympy_engine()
+    parsed = engine.parse(predicate)
+    sym_var = engine.coerce_symbol(variable)
+    sympy_expr = parsed.symbolic
+
+    try:
+        from sympy import (
+            S,
+            diff,
+            solve,
+            oo,
+            Interval,
+            Union,
+        )
+
+        # Try to find zeros (where predicate = 0)
+        zeros = solve(sympy_expr, sym_var)
+
+        # Try to find where predicate < 0
+        negative_set = None
+        try:
+            from sympy import StrictLessThan, LessThan
+            neg_cond = sympy_expr < 0
+            neg_solutions = solve(neg_cond, sym_var)
+            negative_set = neg_solutions
+        except Exception:
+            pass
+
+        # Evaluate at zeros to find sign changes
+        counterexample = None
+        for z in zeros:
+            try:
+                val = float(sympy_expr.subs({sym_var: z}))
+                if _is_counterexample_value(val):
+                    counterexample = {
+                        "point": float(z),
+                        "value": val,
+                        "origin": "symbolic_zero",
+                    }
+                    break
+            except (TypeError, ValueError):
+                continue
+
+        # Check sign of expression between zeros
+        if counterexample is None:
+            test_points = [bounds[0], bounds[1]]
+            for z in zeros:
+                try:
+                    z_val = float(z)
+                    if bounds[0] <= z_val <= bounds[1]:
+                        test_points.extend(
+                            [z_val - 0.01, z_val + 0.01]
+                        )
+                except (TypeError, ValueError):
+                    continue
+
+            for x in test_points:
+                try:
+                    val = float(sympy_expr.subs({sym_var: x}))
+                    if _is_counterexample_value(val):
+                        counterexample = {
+                            "point": x,
+                            "value": val,
+                            "origin": "symbolic_sign_test",
+                        }
+                        break
+                except (TypeError, ValueError):
+                    continue
+
+        found = counterexample is not None
+        result: dict[str, Any] = {
+            "method": "symbolic",
+            "counterexample_found": found,
+        }
+
+        if found:
+            result["counterexample"] = counterexample
+            result["message"] = (
+                "Symbolic analysis found a point where the predicate "
+                "evaluates to a negative value."
+            )
+        else:
+            symbolic_zeros = [
+                float(z) for z in zeros
+                if _is_numeric_val(z)
+            ]
+            result["message"] = (
+                "Symbolic analysis did not find a contradiction. "
+                f"Zeros found at {symbolic_zeros}. "
+                "The expression may be non-negative everywhere."
+            )
+            result["symbolic_zeros"] = symbolic_zeros
+
+        return result
+    except Exception as exc:
+        return {
+            "method": "symbolic",
+            "counterexample_found": False,
+            "message": f"Symbolic analysis could not complete: {exc}",
+        }
 
 
 def numerical_residual(

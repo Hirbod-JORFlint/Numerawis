@@ -1392,6 +1392,21 @@ class NumerawisServer:
                 ),
             ),
             (
+                "logistic_regression",
+                logistic_regression,
+                (
+                    "Fit a binary logistic regression model by maximum "
+                    "likelihood. Parameters: x (list[float] or "
+                    "list[list[float]]) – predictor values or matrix of "
+                    "predictors; y (list[float]) – binary response variable "
+                    "(0/1); add_intercept (bool, optional, default True). "
+                    "Returns coefficients, odds ratios, standard errors, "
+                    "p-values, confidence intervals, McFadden pseudo "
+                    "R-squared, log-likelihood, AIC, BIC, accuracy, and "
+                    "confusion-matrix metrics."
+                ),
+            ),
+            (
                 "polynomial_regression",
                 polynomial_regression,
                 (
@@ -2932,15 +2947,25 @@ class NumerawisServer:
                 mcp_find_counterexample,
                 (
                     "Search for a counterexample where a mathematical predicate "
-                    "evaluates to false. Uses random sampling within bounds. "
+                    "evaluates to false. Uses multiple independent strategies: "
+                    "random sampling, grid/interval search, boundary evaluation, "
+                    "and symbolic contradiction attempts. A single counterexample "
+                    "suffices to refute a universal claim; absence of one never "
+                    "constitutes proof. "
                     "Parameters: predicate (str) – expression that should be "
                     "non-negative; variable (str) – variable name; "
                     "lower_bound (float, default -10) – search lower bound; "
                     "upper_bound (float, default 10) – search upper bound; "
-                    "n_samples (int, default 10000) – random samples; "
-                    "seed (int, default 0) – random seed. "
-                    "Returns counterexample if found, or confirmation of no "
-                    "counterexample within search domain."
+                    "n_samples (int, default 10000) – random samples per method; "
+                    "seed (int, default 0) – random seed; "
+                    "variables (list[str], optional) – multi-variable support; "
+                    "bounds (list[list[float]], optional) – per-dimension bounds; "
+                    "methods (list[str], optional) – strategies to run, one of "
+                    "'random', 'grid', 'boundary', 'symbolic' (default: all); "
+                    "shrink (bool, default True) – simplify counterexample; "
+                    "boundary_points (int, default 50) – boundary resolution. "
+                    "Returns counterexample if found, per-method results, "
+                    "search domain, assumptions, and limitations."
                 ),
             ),
             # ------------------------------------------------------------------

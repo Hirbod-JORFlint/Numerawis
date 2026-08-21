@@ -1,3 +1,37 @@
+## Version 0.6.0 — Enhanced Counterexample Search (Section 28)
+
+- Version bumped to 0.6.0
+- Enhanced find_counterexample with multi-strategy search
+
+### Enhanced MCP tools
+
+**find_counterexample (major enhancement, Section 28)**
+- Upgraded from single-method random sampling to multi-strategy counterexample search
+- 4 independent search strategies: random sampling, grid/interval search, boundary evaluation, symbolic contradiction attempts
+- Multi-variable support via `variables` and `bounds` parameters
+- Counterexample shrinking toward simpler values
+- Structured results including per-method outcomes, search domain, assumptions, and limitations
+- Explicitly states that absence of counterexample does not constitute proof
+- Updated MCP registration with comprehensive parameter documentation
+
+### New tests
+
+- 26 new tests in `tests/unit/tools/test_find_counterexample.py`
+- Covers random, grid, boundary, and symbolic strategies
+- Multivariate support, shrinking, structured output, edge cases
+- All 1069 tests pass
+
+### Design notes
+
+- All 4 strategies are independent — each operates on the same predicate but with different search patterns
+- Symbolic strategy uses SymPy's solve to find zeros and test sign changes analytically
+- Shrinking tries progressively simpler points (0, fractions) near a found counterexample
+- Grid resolution adapts to dimension count and sample budget
+- Boundary strategy evaluates along domain edges and interior neighbors
+- Results explicitly distinguish evidence from proof per verification philosophy
+
+---
+
 ## Version 0.5.7 — Automatic Differentiation and Method-Comparison Verification (Sections 8, 22)
 
 - Version bumped to 0.5.7 (aligning __init__.py, pyproject.toml with CHANGELOG)

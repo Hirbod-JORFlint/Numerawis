@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import warnings as _warnings
 from collections.abc import Sequence
 from typing import Any
 
+import numpy as np
+
 from numerawis.engines.statistics import StatisticsEngine
 from numerawis.models.errors import ModelValidationError
-
-import numpy as np
 
 
 class StatisticsTool:
@@ -330,7 +331,6 @@ class StatisticsTool:
         probabilities: Sequence[float],
     ) -> dict[str, Any]:
         """Compute Shannon entropy of a discrete PMF."""
-        import numpy as np
         import scipy.stats
 
         result = float(scipy.stats.entropy(probabilities))
@@ -965,7 +965,73 @@ class StatisticsTool:
                 "y must contain only binary values (0 and 1)."
             )
 
-        model = sm.Logit(y_arr, X).fit(disp=0)
+        try:
+            from statsmodels.tools.sm_exceptions import (
+                ConvergenceWarning,
+                PerfectSeparationWarning,
+            )
+        except Exception:  # pragma: no cover - statsmodels always installed
+            ConvergenceWarning = None  # type: ignore[assignment]
+            PerfectSeparationWarning = None  # type: ignore[assignment]
+
+        warn_messages: list[str] = []
+        captured_perfect = False
+        captured_convergence = False
+
+        def _record_separation(
+            message,
+            category,
+            *_args,
+            **_kwargs,
+        ):
+            nonlocal captured_perfect, captured_convergence
+            label = type(category).__name__
+            text = f"{message}"
+            if PerfectSeparationWarning is not None and (
+                category is PerfectSeparationWarning
+                or "PerfectSeparation" in label
+                or "PerfectSeparation" in text
+            ):
+                captured_perfect = True
+            if ConvergenceWarning is not None and (
+                category is ConvergenceWarning
+                or "Convergence" in label
+                or "converge" in text.lower()
+            ):
+                captured_convergence = True
+
+        with _warnings.catch_warnings():
+            _warnings.simplefilter("ignore", RuntimeWarning)
+            _warnings.showwarning = _record_separation
+            if ConvergenceWarning is not None:
+                _warnings.simplefilter("always", ConvergenceWarning)
+            if PerfectSeparationWarning is not None:
+                _warnings.simplefilter("always", PerfectSeparationWarning)
+            try:
+                model = sm.Logit(y_arr, X).fit(disp=0)
+            except np.linalg.LinAlgError:
+                warn_messages.append(
+                    "Default Newton fit raised a singular-Hessian error "
+                    "(common under perfect separation); retrying with "
+                    "BFGS optimization. Coefficient estimates and standard "
+                    "errors may be unstable."
+                )
+                model = sm.Logit(y_arr, X).fit(disp=0, method="bfgs")
+
+        params = np.asarray(model.params, dtype=float)
+        if captured_perfect or bool(np.any(np.abs(params) > 1e6)):
+            warn_messages.append(
+                "Perfect or near-perfect separation detected: parameter "
+                "estimates may be poorly identified (coefficients diverge); "
+                "standard errors, confidence intervals, and p-values can be "
+                "unreliable for separated classes."
+            )
+        if captured_convergence:
+            warn_messages.append(
+                "Maximum-likelihood optimization did not fully converge; "
+                "coefficient and standard-error estimates may be unstable."
+            )
+
         n, k = X.shape
 
         predicted_probs = model.predict(X)
@@ -985,10 +1051,25 @@ class StatisticsTool:
         ll_null = float(model.llnull) if hasattr(model, 'llnull') else None
         pseudo_r2 = 1.0 - ll_model / ll_null if ll_null is not None and ll_null != 0 else None
 
+        # Odds ratios: clip extreme perfect-separation values to avoid
+        # overflow in np.exp (e^1e9 is +inf, e^-1e9 is 0). Use a safe exp.
+        params_arr = np.asarray(params, dtype=float)
+        with np.errstate(over="ignore", under="ignore"):
+            odds_ratios = {}
+            for i, c in enumerate(params_arr):
+                if not np.isfinite(c):
+                    odds_ratios[f"or_{i}"] = float(c)
+                elif c > 700.0:
+                    odds_ratios[f"or_{i}"] = float("inf")
+                elif c < -700.0:
+                    odds_ratios[f"or_{i}"] = 0.0
+                else:
+                    odds_ratios[f"or_{i}"] = float(np.exp(c))
+
         return self._result(
             result={
                 "coefficients": {
-                    f"coef_{i}": float(c) for i, c in enumerate(model.params)
+                    f"coef_{i}": float(c) for i, c in enumerate(params_arr)
                 },
                 "standard_errors": {
                     f"se_{i}": float(s) for i, s in enumerate(model.bse)
@@ -1000,9 +1081,7 @@ class StatisticsTool:
                     f"coef_{i}": [float(ci[0]), float(ci[1])]
                     for i, ci in enumerate(model.conf_int())
                 },
-                "odds_ratios": {
-                    f"or_{i}": float(np.exp(c)) for i, c in enumerate(model.params)
-                },
+                "odds_ratios": odds_ratios,
                 "pseudo_r_squared": pseudo_r2,
                 "log_likelihood": ll_model,
                 "aic": float(model.aic),
@@ -1026,6 +1105,7 @@ class StatisticsTool:
                 "Maximum likelihood estimation.",
                 "Pseudo R-squared is McFadden's; not directly comparable to OLS R-squared.",
             ],
+            warnings=warn_messages,
             verification={"numerical": True},
         )
 
