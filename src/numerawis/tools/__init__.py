@@ -201,6 +201,7 @@ from numerawis.tools.probability import (
     distribution_entropy,
     distribution_mean,
     distribution_pdf,
+    distribution_pmf,
     distribution_quantile,
     distribution_sample,
     distribution_variance,

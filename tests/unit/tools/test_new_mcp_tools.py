@@ -343,6 +343,7 @@ class TestMcpToolRegistration:
             "covariance",
             "conditional_probability",
             "probability_mass_check",
+            "distribution_pmf",
         ]:
             assert tool in names, f"{tool} not registered"
 

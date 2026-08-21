@@ -97,6 +97,7 @@ from numerawis.tools import (
     distribution_entropy,
     distribution_mean,
     distribution_pdf,
+    distribution_pmf,
     distribution_quantile,
     distribution_sample,
     distribution_variance,
@@ -3751,6 +3752,21 @@ class NumerawisServer:
                     "**parameters – distribution-specific parameters, e.g. "
                     "loc, scale for normal. "
                     "Returns the PDF/PMF value."
+                ),
+            ),
+            (
+                "distribution_pmf",
+                distribution_pmf,
+                (
+                    "Evaluate the probability mass function (PMF) of a named "
+                    "discrete distribution at an integer support point k. "
+                    "Intended for discrete distributions such as 'binomial', "
+                    "'poisson', 'geometric', and 'negative_binomial'. "
+                    "Parameters: distribution (str) – discrete distribution "
+                    "name; k (int) – integer support point; "
+                    "**parameters – distribution-specific parameters, e.g. n "
+                    "and p for binomial. "
+                    "Returns the PMF value P(X = k)."
                 ),
             ),
             (

@@ -788,6 +788,43 @@ class ProbabilityTool:
             verification={"numerical": True},
         )
 
+    def distribution_pmf(
+        self,
+        distribution: str,
+        k: float,
+        **parameters: Any,
+    ) -> dict[str, Any]:
+        """Evaluate the probability mass function of a discrete distribution.
+
+        Intended for discrete distributions such as ``binomial``,
+        ``poisson``, ``geometric``, and ``negative_binomial``. The
+        value is evaluated at an integer support point ``k``.
+        """
+        dist = self._get_scipy_dist(distribution)
+        if k != int(k):
+            raise ModelValidationError(
+                "PMF is defined at integer support points; "
+                f"k must be an integer, got {k!r}."
+            )
+        try:
+            value = float(dist.pmf(int(k), **parameters))
+        except Exception as exc:
+            raise ModelValidationError(
+                f"Cannot evaluate PMF for {distribution!r}: {exc}"
+            ) from exc
+
+        return self._result(
+            result={
+                "distribution": distribution,
+                "k": int(k),
+                "pmf": value,
+                "parameters": parameters,
+            },
+            method=f"scipy.stats.{dist.name}.pmf",
+            precision="floating_point",
+            verification={"numerical": True},
+        )
+
     def distribution_cdf(
         self,
         distribution: str,
@@ -1128,6 +1165,15 @@ def distribution_pdf(
     return get_probability_tool().distribution_pdf(distribution, x, **parameters)
 
 
+def distribution_pmf(
+    distribution: str,
+    k: float,
+    **parameters: Any,
+) -> dict[str, Any]:
+    """Evaluate the PMF of a named discrete distribution at integer k."""
+    return get_probability_tool().distribution_pmf(distribution, k, **parameters)
+
+
 def distribution_cdf(
     distribution: str,
     x: float,
@@ -1196,6 +1242,7 @@ __all__ = [
     "distribution_entropy",
     "distribution_mean",
     "distribution_pdf",
+    "distribution_pmf",
     "distribution_quantile",
     "distribution_sample",
     "distribution_variance",

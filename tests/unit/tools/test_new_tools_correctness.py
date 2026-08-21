@@ -717,6 +717,49 @@ class TestDistributionPDF:
         )
 
 
+class TestDistributionPMF:
+    """Correctness tests for distribution_pmf."""
+
+    def test_binomial_pmf_exact_value(self) -> None:
+        from numerawis.tools.probability import distribution_pmf
+
+        result = distribution_pmf("binomial", 5, n=10, p=0.5)
+        assert result["status"] == "success"
+        assert result["result"]["pmf"] == pytest.approx(0.24609375, rel=1e-10)
+        assert result["result"]["k"] == 5
+
+    def test_poisson_pmf(self) -> None:
+        import math
+
+        from numerawis.tools.probability import distribution_pmf
+
+        result = distribution_pmf("poisson", 2, mu=3)
+        assert result["status"] == "success"
+        expected = math.exp(-3) * 9 / 2
+        assert result["result"]["pmf"] == pytest.approx(expected, rel=1e-10)
+
+    def test_geometric_pmf(self) -> None:
+        from numerawis.tools.probability import distribution_pmf
+
+        result = distribution_pmf("geometric", 1, p=0.25)
+        assert result["status"] == "success"
+        assert result["result"]["pmf"] == pytest.approx(0.25, rel=1e-10)
+
+    def test_non_integer_k_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.probability import distribution_pmf
+
+        with pytest.raises(ModelValidationError):
+            distribution_pmf("binomial", 2.5, n=10, p=0.5)
+
+    def test_unknown_distribution_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.probability import distribution_pmf
+
+        with pytest.raises(ModelValidationError):
+            distribution_pmf("no_such_distribution", 1)
+
+
 class TestDistributionCDF:
     """Correctness tests for distribution_cdf."""
 
