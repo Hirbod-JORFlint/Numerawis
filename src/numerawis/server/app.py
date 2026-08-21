@@ -73,6 +73,7 @@ from numerawis.tools import (
     combinations,
     combinations_with_replacement,
     compare_derivatives,
+    compare_numerical_methods,
     compare_distributions,
     compare_expressions,
     compare_growth_rates,
@@ -2803,6 +2804,27 @@ class NumerawisServer:
                     "point (float, default 0) – evaluation point; "
                     "order (int, default 1) – derivative order. "
                     "Returns derivative values from each method with discrepancy."
+                ),
+            ),
+            (
+                "compare_numerical_methods",
+                compare_numerical_methods,
+                (
+                    "Compare independent numerical methods on the same problem "
+                    "and report agreement as verification evidence. Dispatches "
+                    "by problem type to the specialized comparison workflow. "
+                    "Parameters: problem_type (str) – one of 'derivative', "
+                    "'integration', 'root_finding', or 'ode'; "
+                    "expression (str) – problem expression (for 'ode' the "
+                    "right-hand side f(t, y), otherwise a function of "
+                    "variable); variable (str, default 'x'); "
+                    "point (float, default 0) – evaluation point for "
+                    "'derivative'; lower/upper (float) – integration interval "
+                    "for 'integration'; initial_guess (float, default 1) – "
+                    "start for 'root_finding'; t_span ([t_start, t_end]) and "
+                    "initial_state ([y0]) for 'ode'; steps (int, default 100) "
+                    "– ODE time steps. "
+                    "Returns per-method results with discrepancy analysis."
                 ),
             ),
             (

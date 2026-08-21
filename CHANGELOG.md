@@ -1,7 +1,7 @@
-## Version 0.5.7 — Automatic Differentiation Subsystem (Section 22)
+## Version 0.5.7 — Automatic Differentiation and Method-Comparison Verification (Sections 8, 22)
 
 - Version bumped to 0.5.7 (aligning __init__.py, pyproject.toml with CHANGELOG)
-- 5 new MCP tools (319 total)
+- 6 new MCP tools (320 total)
 
 ### New MCP tools
 
@@ -12,11 +12,19 @@
 - **autodiff_jvp** — Exact Jacobian-vector product J @ v via directional seeding without forming the full Jacobian
 - **autodiff_vjp** — Exact vector-Jacobian product v^T @ J via weighted-output gradient combination
 
+**Numerical Verification (1 new)**
+- **compare_numerical_methods** — Dispatch harness comparing independent numerical methods on the same problem: derivative (symbolic vs finite differences vs AD vs high precision), integration (trapezoidal refinement vs adaptive quadrature), root_finding (Newton/secant/Brent/bisect), and ODE (Euler vs RK4); reports per-method results, discrepancy, and agreement as evidence (Section 8)
+
 ### Design notes
 
 - No new dependencies: the AD engine walks SymPy trees propagating value/gradient/Hessian carriers, honoring Section 36 dependency discipline (JAX deliberately not introduced)
 - Domain violations (log of negative numbers, negative bases with fractional powers) raise typed NumericalError; functions without known derivatives (e.g. Max) raise UnsupportedOperationError naming the offending function
 - Non-finite intermediate or final values are rejected rather than silently returned
+- compare_derivatives now includes automatic differentiation as a fourth independent evidence source; AD is reported as skipped (with reason) for derivative orders above one
+
+### Bug fixes
+- Fixed compare_derivatives high-precision method: it called nonexistent mpmath.ldiff and therefore ALWAYS failed; now uses mpmath.diff on a lambdified callable under mpmath.workdps(50)
+- Fixed numpy scalar leakage (np.float64/np.bool_) into JSON-facing result envelopes in verify_numerical_result, compare_root_methods, compare_optimizers, and compare_derivatives; discrepancies and agreement flags are now plain Python floats/bools
 
 ---
 

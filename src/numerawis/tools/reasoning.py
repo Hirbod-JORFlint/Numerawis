@@ -11,6 +11,7 @@ The primary public interfaces are:
 - :func:`compare_root_methods`
 - :func:`compare_optimizers`
 - :func:`compare_derivatives`
+- :func:`compare_numerical_methods`
 """
 
 from __future__ import annotations
@@ -142,9 +143,9 @@ class ReasoningTool:
         ]
 
         if len(successful) >= 2:
-            values = [e["result"] for e in successful]
+            values = [float(e["result"]) for e in successful]
             max_discrepancy = max(values) - min(values)
-            agreement = max_discrepancy < tolerance
+            agreement = bool(max_discrepancy < tolerance)
         else:
             max_discrepancy = None
             agreement = False
@@ -466,19 +467,19 @@ class ReasoningTool:
 
         successful = [r for r in results if r["status"] == "success"]
         if len(successful) >= 2:
-            roots = [r["root"] for r in successful]
+            roots = [float(r["root"]) for r in successful]
             max_discrepancy = max(roots) - min(roots)
+            agreement = bool(max_discrepancy < 1e-8)
         else:
             max_discrepancy = None
+            agreement = False
 
         return {
             "status": "success",
             "result": {
                 "methods": results,
                 "max_pairwise_discrepancy": max_discrepancy,
-                "agreement": (
-                    max_discrepancy is not None and max_discrepancy < 1e-8
-                ),
+                "agreement": agreement,
             },
             "method": "multi_method_root_comparison",
             "precision": "floating_point",
@@ -570,7 +571,7 @@ class ReasoningTool:
 
         successful = [r for r in results if r["status"] == "success"]
         if len(successful) >= 2:
-            values = [r["optimal_value"] for r in successful]
+            values = [float(r["optimal_value"]) for r in successful]
             max_discrepancy = max(values) - min(values)
         else:
             max_discrepancy = None
@@ -607,7 +608,7 @@ class ReasoningTool:
         point: float = 0.0,
         order: int = 1,
     ) -> dict[str, Any]:
-        """Compare symbolic, numerical, and high-precision derivatives.
+        """Compare symbolic, numerical, AD, and high-precision derivatives.
 
         Parameters
         ----------
@@ -674,17 +675,16 @@ class ReasoningTool:
         # High-precision
         try:
             import mpmath
-            mpmath.mp.dps = 50
-            mpmath_func = mpmath.ldiff(
-                [mpmath.mpf(
-                    float(sym.subs({var: mpmath.mpf(0)}).evalf(50))
-                )],
-                [mpmath.mpf(point)],
-                order,
-            )
+            with mpmath.workdps(50):
+                mpmath_func = sp.lambdify(
+                    var, sym, modules=["mpmath"],
+                )
+                hp_value = mpmath.diff(
+                    mpmath_func, mpmath.mpf(point), order,
+                )
             results.append({
                 "method": "high_precision",
-                "result": float(mpmath_func),
+                "result": float(hp_value),
                 "precision": "50 digits",
                 "status": "success",
             })
@@ -696,36 +696,185 @@ class ReasoningTool:
                 "error": str(exc),
             })
 
+        # Automatic differentiation (first order only)
+        if order == 1:
+            try:
+                from numerawis.engines.autodiff import AutodiffEngine
+                ad_value = AutodiffEngine().gradient(
+                    sym, [variable], [float(point)],
+                )["gradient"][0]
+                results.append({
+                    "method": "autodiff",
+                    "result": ad_value,
+                    "status": "success",
+                })
+            except Exception as exc:
+                results.append({
+                    "method": "autodiff",
+                    "result": None,
+                    "status": "failed",
+                    "error": str(exc),
+                })
+        else:
+            results.append({
+                "method": "autodiff",
+                "result": None,
+                "status": "skipped",
+                "reason": (
+                    "Automatic differentiation supports first-order "
+                    "derivatives only."
+                ),
+            })
+
         successful = [
             r for r in results
             if r["status"] == "success" and r.get("result") is not None
         ]
         if len(successful) >= 2:
-            vals = [r["result"] for r in successful]
+            vals = [float(r["result"]) for r in successful]
             max_discrepancy = max(vals) - min(vals)
+            agreement = bool(max_discrepancy < 1e-6)
         else:
             max_discrepancy = None
+            agreement = False
 
         return {
             "status": "success",
             "result": {
                 "methods": results,
                 "max_pairwise_discrepancy": max_discrepancy,
-                "agreement": (
-                    max_discrepancy is not None
-                    and max_discrepancy < 1e-6
-                ),
+                "agreement": agreement,
             },
             "method": "multi_method_derivative_comparison",
             "precision": "mixed",
             "error_estimate": max_discrepancy,
             "assumptions": [
                 "Each method independently computes the same derivative.",
+                "Automatic differentiation is exact up to floating-point "
+                "rounding and serves as an independent check on both "
+                "symbolic and finite-difference results.",
                 "Agreement is evidence of correctness.",
             ],
             "warnings": [],
             "verification": {},
         }
+
+    # ------------------------------------------------------------------
+    # compare_numerical_methods
+    # ------------------------------------------------------------------
+
+    def compare_numerical_methods(
+        self,
+        problem_type: str,
+        expression: str,
+        *,
+        variable: str = "x",
+        point: float = 0.0,
+        lower: float = 0.0,
+        upper: float = 1.0,
+        initial_guess: float = 1.0,
+        t_span: list[float] | None = None,
+        initial_state: list[float] | None = None,
+        steps: int = 100,
+    ) -> dict[str, Any]:
+        """Compare independent numerical methods on the same problem.
+
+        Dispatches to the specialized comparison workflow for the
+        given problem type and returns its structured evidence:
+        ``derivative`` (symbolic vs finite differences vs AD vs
+        high precision), ``integration`` (composite trapezoidal
+        refinement vs adaptive quadrature), ``root_finding``
+        (bisection/Newton/hybrid solvers), or ``ode`` (explicit Euler
+        vs RK4).
+
+        Parameters
+        ----------
+        problem_type:
+            One of ``'derivative'``, ``'integration'``,
+            ``'root_finding'``, or ``'ode'``.
+        expression:
+            Problem expression. For ``'ode'`` this is the right-hand
+            side ``f(t, y)``; otherwise a function of ``variable``.
+        variable:
+            Variable name (not used for ``'ode'``, which uses ``t``
+            and ``y``).
+        point:
+            Evaluation point for ``'derivative'``.
+        lower, upper:
+            Integration interval for ``'integration'``.
+        initial_guess:
+            Starting point for ``'root_finding'``.
+        t_span:
+            ``[t_start, t_end]`` for ``'ode'``.
+        initial_state:
+            ``[y0]`` initial value for ``'ode'``.
+        steps:
+            Number of time steps for ``'ode'``.
+
+        Returns
+        -------
+        dict
+            The delegated comparison envelope augmented with the
+            ``problem_type``.
+        """
+        valid_types = (
+            "derivative", "integration", "root_finding", "ode",
+        )
+        if problem_type not in valid_types:
+            raise ModelValidationError(
+                f"Unknown problem_type {problem_type!r}; expected one "
+                f"of {', '.join(valid_types)}."
+            )
+
+        import sympy as sp
+
+        if problem_type == "derivative":
+            outcome = self.compare_derivatives(
+                expression, variable, point=point,
+            )
+        elif problem_type == "root_finding":
+            outcome = self.compare_root_methods(
+                expression, variable, initial_guess=initial_guess,
+            )
+        elif problem_type == "integration":
+            parsed = parse_expression(expression)
+            sym = parsed.symbolic
+            var = sp.Symbol(variable)
+            func = lambda x: float(sym.subs({var: x}))  # noqa: E731
+            from numerawis.tools.numerical_analysis import (
+                NumericalAnalysisTools,
+            )
+            outcome = NumericalAnalysisTools().compare_integration_methods(
+                func, lower, upper,
+            )
+        else:  # ode
+            if t_span is None or len(t_span) != 2:
+                raise ModelValidationError(
+                    "ODE comparison requires t_span as [t_start, t_end]."
+                )
+            if initial_state is None or len(initial_state) != 1:
+                raise ModelValidationError(
+                    "ODE comparison requires initial_state as [y0]."
+                )
+            rhs = parse_expression(expression).symbolic
+            t_sym, y_sym = sp.symbols("t y")
+            derivative = lambda t, y: float(  # noqa: E731
+                rhs.subs({t_sym: t, y_sym: y})
+            )
+            from numerawis.tools.simulation import get_simulation_tool
+            outcome = get_simulation_tool().compare_ode_methods(
+                derivative,
+                float(t_span[0]),
+                float(initial_state[0]),
+                float(t_span[1]),
+                steps,
+            )
+
+        outcome["result"]["problem_type"] = problem_type
+        outcome["method"] = (
+            f"numerical_method_comparison[{problem_type}]"
+        )
+        return outcome
 
 
 # ----------------------------------------------------------------------
@@ -813,16 +962,41 @@ def compare_derivatives(
     point: float = 0.0,
     order: int = 1,
 ) -> dict[str, Any]:
-    """Compare symbolic, numerical, and high-precision derivatives."""
+    """Compare symbolic, numerical, AD, and high-precision derivatives."""
     return get_reasoning_tool().compare_derivatives(
         expression, variable,
         point=point, order=order,
     )
 
 
+def compare_numerical_methods(
+    problem_type: str,
+    expression: str,
+    *,
+    variable: str = "x",
+    point: float = 0.0,
+    lower: float = 0.0,
+    upper: float = 1.0,
+    initial_guess: float = 1.0,
+    t_span: list[float] | None = None,
+    initial_state: list[float] | None = None,
+    steps: int = 100,
+) -> dict[str, Any]:
+    """Compare independent numerical methods on the same problem."""
+    return get_reasoning_tool().compare_numerical_methods(
+        problem_type, expression,
+        variable=variable, point=point,
+        lower=lower, upper=upper,
+        initial_guess=initial_guess,
+        t_span=t_span, initial_state=initial_state,
+        steps=steps,
+    )
+
+
 __all__ = [
     "ReasoningTool",
     "compare_derivatives",
+    "compare_numerical_methods",
     "compare_optimizers",
     "compare_root_methods",
     "get_reasoning_tool",

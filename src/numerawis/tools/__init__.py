@@ -27,6 +27,7 @@ from numerawis.tools.domain import (
 from numerawis.tools.reasoning import (
     ReasoningTool,
     compare_derivatives,
+    compare_numerical_methods,
     compare_optimizers,
     compare_root_methods,
     get_reasoning_tool,
@@ -727,6 +728,7 @@ __all__ = [
     # Reasoning / Verification
     "ReasoningTool",
     "compare_derivatives",
+    "compare_numerical_methods",
     "compare_optimizers",
     "compare_root_methods",
     "get_reasoning_tool",
