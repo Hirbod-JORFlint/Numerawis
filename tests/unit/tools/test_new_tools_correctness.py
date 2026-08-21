@@ -947,6 +947,59 @@ class TestDistributionSample:
 # ======================================================================
 
 
+class TestRobustRegression:
+    """Correctness tests for robust_regression."""
+
+    def test_clean_data_recovers_slope(self) -> None:
+        from numerawis.tools.statistics import robust_regression
+
+        x = [1.0, 2.0, 3.0, 4.0, 5.0]
+        y = [2.1, 3.9, 6.2, 7.8, 10.1]
+        result = robust_regression(x, y)
+        assert result["iterations"] >= 1
+        assert result["method"] == "statsmodels.RLM"
+        assert result["coefficients"]["x1"] == pytest.approx(2.0, abs=0.05)
+        assert result["coefficients"]["intercept"] == pytest.approx(0.0, abs=0.15)
+
+    def test_outlier_resistance_better_than_ols(self) -> None:
+        import numpy as np
+
+        from numerawis.engines.statistics import StatisticsEngine
+        from numerawis.tools.statistics import robust_regression
+
+        x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+        y = [2.0, 4.0, 6.0, 8.0, 10.0, 40.0]
+        robust = robust_regression(x, y)
+        ols = StatisticsEngine().linear_regression(x, y)
+        robust_slope_err = abs(robust["coefficients"]["x1"] - 2.0)
+        ols_slope_err = abs(ols["coefficients"]["x1"] - 2.0)
+        assert robust_slope_err < ols_slope_err
+        assert np.isfinite(robust["residual_scale"])
+
+    def test_unknown_norm_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.statistics import robust_regression
+
+        with pytest.raises(ModelValidationError):
+            robust_regression([1.0, 2.0], [1.0, 2.0], norm="bogus_norm")
+
+    def test_length_mismatch_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.statistics import robust_regression
+
+        with pytest.raises(ModelValidationError):
+            robust_regression([1.0, 2.0, 3.0], [1.0, 2.0])
+
+    def test_lad_norm_runs(self) -> None:
+        from numerawis.tools.statistics import robust_regression
+
+        result = robust_regression(
+            [1.0, 2.0, 3.0], [2.0, 4.0, 6.0], norm="hampel"
+        )
+        assert result["norm"] == "hampel"
+        assert result["iterations"] >= 1
+
+
 class TestFindAllRoots:
     """Correctness tests for find_all_roots."""
 

@@ -1302,6 +1302,45 @@ def polynomial_regression(
     return result
 
 
+def robust_regression(
+    x: list[float] | list[list[float]],
+    y: list[float],
+    *,
+    add_intercept: bool = True,
+    norm: str = "huber",
+) -> dict[str, Any]:
+    """Fit a robust linear regression model (M-estimation).
+
+    Uses statsmodels RLM, which is less sensitive to outliers than
+    ordinary least squares.
+
+    Parameters
+    ----------
+    x:
+        Predictor(s). A 1-D list for simple regression, or a 2-D list
+        of columns for multiple regression.
+    y:
+        Response variable (1-D list of same length as x).
+    add_intercept:
+        Whether to include an intercept term (default True).
+    norm:
+        Robust norm: "huber" (default), "least_squares",
+        "least_absolute_deviation", "ramsay_e", or "tukey".
+
+    Returns
+    -------
+    dict
+        Coefficients, standard errors, t/p values, confidence intervals,
+        residual scale, and convergence information. R-squared and
+        likelihood criteria are not defined for M-estimators and are not
+        reported.
+    """
+    engine = StatisticsEngine()
+    return engine.robust_regression(
+        x, y, add_intercept=add_intercept, norm=norm,
+    )
+
+
 def fit_distribution(
     values: list[float],
     *,
@@ -1638,6 +1677,7 @@ __all__ = [
     "paired_t_test",
     "percentile",
     "polynomial_regression",
+    "robust_regression",
     "quantile",
     "regression_diagnostics",
     "skewness",

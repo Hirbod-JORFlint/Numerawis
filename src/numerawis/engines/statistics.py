@@ -706,6 +706,139 @@ class StatisticsEngine:
             "method": "ordinary_least_squares",
         }
 
+    def robust_regression(
+        self,
+        x: Sequence[float] | Sequence[Sequence[float]] | np.ndarray,
+        y: Sequence[float] | np.ndarray,
+        *,
+        add_intercept: bool = True,
+        norm: str = "huber",
+    ) -> dict[str, Any]:
+        """Fit a robust linear regression model (M-estimation).
+
+        Uses statsmodels ``RLM`` which is less sensitive to outliers
+        than ordinary least squares.
+
+        Parameters
+        ----------
+        x:
+            Predictor matrix or one-dimensional predictor.
+        y:
+            Response vector.
+        add_intercept:
+            Whether to add an intercept column.
+        norm:
+            Robust norm: ``"huber"`` (Huber's T, default),
+            ``"least_squares"``, ``"hampel"``, ``"andrew_wave"``,
+            ``"ramsay_e"`` (Ramsay's Ea), or ``"tukey"`` (Tukey's
+            biweight).
+
+        Returns
+        -------
+        dict[str, Any]
+            Robust regression coefficients, standard errors, t/p values,
+            confidence intervals, residual scale, and iteration count.
+            Note that R-squared and likelihood-based criteria are not
+            defined for M-estimators and are therefore not reported.
+        """
+        supported_norms = {
+            "huber": sm.robust.norms.HuberT(),
+            "least_squares": sm.robust.norms.LeastSquares(),
+            "hampel": sm.robust.norms.Hampel(),
+            "andrew_wave": sm.robust.norms.AndrewWave(),
+            "ramsay_e": sm.robust.norms.RamsayE(),
+            "tukey": sm.robust.norms.TukeyBiweight(),
+        }
+        key = str(norm).lower().strip()
+        if key not in supported_norms:
+            raise ModelValidationError(
+                f"Unknown robust norm: {norm!r}. Choose from "
+                f"{sorted(supported_norms)}."
+            )
+
+        predictors = self._as_design_matrix(
+            x,
+        )
+        response = self._as_1d_array(
+            y,
+        )
+
+        if predictors.shape[0] != response.size:
+            raise ModelValidationError(
+                "x and y must contain the same number of observations."
+            )
+
+        design = (
+            sm.add_constant(
+                predictors,
+                has_constant="add",
+            )
+            if add_intercept
+            else predictors
+        )
+
+        fitted = sm.RLM(
+            response,
+            design,
+            M=supported_norms[key],
+        ).fit()
+
+        parameter_names = self._parameter_names(
+            predictors.shape[1],
+            add_intercept,
+        )
+
+        return {
+            "coefficients": {
+                name: float(value)
+                for name, value in zip(
+                    parameter_names,
+                    fitted.params, strict=False,
+                )
+            },
+            "standard_errors": {
+                name: float(value)
+                for name, value in zip(
+                    parameter_names,
+                    fitted.bse, strict=False,
+                )
+            },
+            "t_statistics": {
+                name: float(value)
+                for name, value in zip(
+                    parameter_names,
+                    fitted.tvalues, strict=False,
+                )
+            },
+            "p_values": {
+                name: float(value)
+                for name, value in zip(
+                    parameter_names,
+                    fitted.pvalues, strict=False,
+                )
+            },
+            "confidence_intervals": {
+                name: [
+                    float(bound)
+                    for bound in interval
+                ]
+                for name, interval in zip(
+                    parameter_names,
+                    fitted.conf_int(), strict=False,
+                )
+            },
+            "residual_scale": float(fitted.scale),
+            "n_observations": int(fitted.nobs),
+            "degrees_of_freedom_residual": float(
+                fitted.df_resid
+            ),
+            "iterations": int(
+                fitted.fit_history.get("iteration", 0)
+            ),
+            "norm": key,
+            "method": "statsmodels.RLM",
+        }
+
     def regression_summary(
         self,
         x: Sequence[float] | Sequence[Sequence[float]] | np.ndarray,

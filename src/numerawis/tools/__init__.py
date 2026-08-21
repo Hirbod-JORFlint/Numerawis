@@ -253,6 +253,7 @@ from numerawis.tools.statistics import (
     paired_t_test,
     percentile,
     polynomial_regression,
+    robust_regression,
     quantile,
     regression_diagnostics,
     skewness,

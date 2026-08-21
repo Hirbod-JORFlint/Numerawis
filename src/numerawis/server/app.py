@@ -228,6 +228,7 @@ from numerawis.tools import (
     prime_factors,
     probability_mass_check,
     project_point_onto_line,
+    robust_regression,
     proof_evidence,
     qr_decomposition,
     quantile,
@@ -1380,6 +1381,26 @@ class NumerawisServer:
                     "add_intercept (bool, optional, default True). "
                     "Returns polynomial coefficients, diagnostics, and fit "
                     "statistics."
+                ),
+            ),
+            (
+                "robust_regression",
+                robust_regression,
+                (
+                    "Fit a robust linear regression model (M-estimation) "
+                    "using statsmodels RLM. Less sensitive to outliers than "
+                    "ordinary least squares. "
+                    "Parameters: x (list[float] or list[list[float]]) – "
+                    "predictor(s), 1-D for simple or 2-D columns for multiple "
+                    "regression; y (list[float]) – response variable; "
+                    "add_intercept (bool, optional, default True); "
+                    "norm (str, optional, default 'huber') – robust norm, one "
+                    "of 'huber', 'least_squares', 'hampel', 'andrew_wave', "
+                    "'ramsay_e', 'tukey'. "
+                    "Returns coefficients, standard errors, t/p values, "
+                    "confidence intervals, residual scale, and iteration "
+                    "count. R-squared and likelihood criteria are not "
+                    "defined for M-estimators and are not reported."
                 ),
             ),
             (
