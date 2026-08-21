@@ -1431,3 +1431,41 @@ class TestMixedIntegerProgramming:
                 integer_variables=[5],
                 bounds=[(0, 10), (0, 10)],
             )
+
+
+class TestAlgebraicSimplify:
+    """Regression tests for algebraic_simplify."""
+
+    def test_simplifies_radical_expression(self) -> None:
+        from numerawis.tools.algebraic import algebraic_simplify
+
+        result = algebraic_simplify("sqrt(8) + sqrt(2)")
+        assert result["status"] == "success"
+        assert sp.simplify(
+            sp.sympify(result["result"]["simplified"]) - 3 * sp.sqrt(2)
+        ) == 0
+
+    def test_radical_form_present(self) -> None:
+        from numerawis.tools.algebraic import algebraic_simplify
+
+        result = algebraic_simplify("sqrt(12)")
+        assert result["status"] == "success"
+        assert sp.simplify(
+            sp.sympify(result["result"]["radical_form"]) - 2 * sp.sqrt(3)
+        ) == 0
+
+    def test_rational_input(self) -> None:
+        from numerawis.tools.algebraic import algebraic_simplify
+
+        result = algebraic_simplify("(x**2 - 1)/(x - 1)")
+        assert result["status"] == "success"
+        assert result["result"]["is_rational"] is None or isinstance(
+            result["result"]["is_rational"], bool
+        )
+
+    def test_standard_envelope(self) -> None:
+        from numerawis.tools.algebraic import algebraic_simplify
+
+        result = algebraic_simplify("sqrt(2)")
+        for key in ("status", "result", "method", "precision", "warnings"):
+            assert key in result

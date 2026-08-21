@@ -53,13 +53,6 @@ class AlgebraicTool:
                 "Value must be a numeric expression."
             )
 
-        # Continued fraction expansion
-        cf = sp.continued_fraction_periodic(
-            0, 1, symbolic
-        ) if not symbolic.is_rational else sp.continued_fraction_periodic(
-            0, 1, symbolic
-        )
-
         # Get rational approximation
         rational = sp.nsimplify(
             symbolic, [sp.pi, sp.E, sp.sqrt(2)],
@@ -252,7 +245,7 @@ class AlgebraicTool:
         """
         symbolic = self._parse(expression)
         simplified = sp.simplify(symbolic)
-        radical = sp.radicalimplify(symbolic)
+        radical = sp.radsimp(symbolic)
 
         return self._result(
             result={
