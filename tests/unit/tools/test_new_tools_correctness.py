@@ -1197,6 +1197,192 @@ class TestVerifyPhysicalEquation:
         assert any("not sufficient" in item for item in limitations)
 
 
+class TestIntervalAdd:
+    """Correctness tests for interval_add."""
+
+    def test_simple_sum(self) -> None:
+        from numerawis.tools.intervals import interval_add
+
+        result = interval_add([1, 2], [3, 4])
+        assert result["result"]["lower"] == pytest.approx(4.0)
+        assert result["result"]["upper"] == pytest.approx(6.0)
+
+    def test_scalar_operand(self) -> None:
+        from numerawis.tools.intervals import interval_add
+
+        result = interval_add(1.0, [0.5, 1.5])
+        assert result["result"]["lower"] == pytest.approx(1.5)
+        assert result["result"]["upper"] == pytest.approx(2.5)
+
+    def test_reversed_bounds_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.intervals import interval_add
+
+        with pytest.raises(ModelValidationError):
+            interval_add([2, 1], [3, 4])
+
+
+class TestIntervalMultiply:
+    """Correctness tests for interval_multiply."""
+
+    def test_mixed_sign_product(self) -> None:
+        from numerawis.tools.intervals import interval_multiply
+
+        result = interval_multiply([-1, 2], [-3, 4])
+        assert result["result"]["lower"] == pytest.approx(-6.0)
+        assert result["result"]["upper"] == pytest.approx(8.0)
+
+    def test_negative_intervals(self) -> None:
+        from numerawis.tools.intervals import interval_multiply
+
+        result = interval_multiply([-2, -1], [-3, -2])
+        assert result["result"]["lower"] == pytest.approx(2.0)
+        assert result["result"]["upper"] == pytest.approx(6.0)
+
+
+class TestIntervalEvaluate:
+    """Correctness tests for interval_evaluate."""
+
+    def test_enclosure_contains_true_range(self) -> None:
+        import math
+
+        from numerawis.tools.intervals import interval_evaluate
+
+        result = interval_evaluate("sin(x) + x**2", "x", 1, 2)
+        assert result["status"] == "success"
+        lower = result["result"]["lower"]
+        upper = result["result"]["upper"]
+        assert lower <= math.sin(1) + 1 + 1e-12
+        assert upper >= 4 + math.sin(2) - 1e-12
+        assert result["result"]["bounded"] is True
+
+    def test_singularity_reported_unbounded(self) -> None:
+        from numerawis.tools.intervals import interval_evaluate
+
+        result = interval_evaluate("1/x", "x", -1, 1)
+        assert result["result"]["bounded"] is False
+        assert result["warnings"]
+
+    def test_unsupported_function_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.intervals import interval_evaluate
+
+        with pytest.raises(ModelValidationError):
+            interval_evaluate("atan(x)", "x", 0, 1)
+
+    def test_wrong_variable_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.intervals import interval_evaluate
+
+        with pytest.raises(ModelValidationError):
+            interval_evaluate("x**2", "t", 0, 1)
+
+
+class TestIntervalIntegrate:
+    """Correctness tests for interval_integrate."""
+
+    def test_bounds_contain_true_value(self) -> None:
+        from numerawis.tools.intervals import interval_integrate
+
+        result = interval_integrate("exp(-x**2)", "x", 0, 1, panels=64)
+        lower = result["result"]["lower_bound"]
+        upper = result["result"]["upper_bound"]
+        true_value = 0.7468241328124271
+        assert lower <= true_value <= upper
+        assert result["result"]["bound_width"] < 0.05
+
+    def test_more_panels_tighten_bounds(self) -> None:
+        from numerawis.tools.intervals import interval_integrate
+
+        coarse = interval_integrate("exp(-x**2)", "x", 0, 1, panels=8)
+        fine = interval_integrate("exp(-x**2)", "x", 0, 1, panels=128)
+        assert (
+            fine["result"]["bound_width"] < coarse["result"]["bound_width"]
+        )
+
+    def test_singular_integrand_reports_no_bound(self) -> None:
+        from numerawis.tools.intervals import interval_integrate
+
+        result = interval_integrate("1/x", "x", -1, 1)
+        assert result["result"]["bounded"] is False
+        assert result["result"]["lower_bound"] is None
+
+    def test_invalid_panels_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.intervals import interval_integrate
+
+        with pytest.raises(ModelValidationError):
+            interval_integrate("x", "x", 0, 1, panels=0)
+
+
+class TestIntervalSolve:
+    """Correctness tests for interval_solve."""
+
+    def test_finds_both_sqrt_two_roots(self) -> None:
+        import math
+
+        from numerawis.tools.intervals import interval_solve
+
+        result = interval_solve("x**2 - 2", "x", -3, 3, tolerance=1e-8)
+        roots = result["result"]["roots"]
+        assert len(roots) == 2
+        centers = sorted(
+            (r["enclosure"][0] + r["enclosure"][1]) / 2 for r in roots
+        )
+        assert centers[0] == pytest.approx(-math.sqrt(2), abs=1e-6)
+        assert centers[1] == pytest.approx(math.sqrt(2), abs=1e-6)
+
+    def test_tangency_root_reported_indeterminate(self) -> None:
+        from numerawis.tools.intervals import interval_solve
+
+        result = interval_solve("(x - 1)**2", "x", 0, 2, tolerance=1e-6)
+        assert result["result"]["roots"] == []
+        assert result["result"]["indeterminate_regions"]
+
+    def test_invalid_bracket_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.intervals import interval_solve
+
+        with pytest.raises(ModelValidationError):
+            interval_solve("x", "x", 1, 0)
+
+
+class TestIntervalRoot:
+    """Correctness tests for interval_root."""
+
+    def test_square_root_enclosure(self) -> None:
+        import math
+
+        from numerawis.tools.intervals import interval_root
+
+        result = interval_root(2, 2)
+        # Endpoints are converted to Python floats, which can round
+        # either way at the last bit; compare with a tiny tolerance.
+        assert result["result"]["lower"] <= math.sqrt(2) + 1e-12
+        assert result["result"]["upper"] >= math.sqrt(2) - 1e-12
+
+    def test_negative_odd_root(self) -> None:
+        from numerawis.tools.intervals import interval_root
+
+        result = interval_root(-27, 3)
+        assert result["result"]["lower"] <= -3.0
+        assert result["result"]["upper"] >= -3.0
+
+    def test_even_root_of_negative_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.intervals import interval_root
+
+        with pytest.raises(ModelValidationError):
+            interval_root(-8, 2)
+
+    def test_degree_below_two_rejected(self) -> None:
+        from numerawis.models.errors import ModelValidationError
+        from numerawis.tools.intervals import interval_root
+
+        with pytest.raises(ModelValidationError):
+            interval_root(8, 1)
+
+
 class TestFindAllRoots:
     """Correctness tests for find_all_roots."""
 

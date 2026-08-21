@@ -8,8 +8,9 @@ from numerawis.engines.numpy import NumpyEngine
 from numerawis.engines.scipy import ScipyEngine
 from numerawis.engines.statistics import StatisticsEngine
 from numerawis.engines.sympy import SympyEngine
-from numerawis.engines.units import UnitsEngine
 from numerawis.engines.z3 import Z3Engine
+from numerawis.engines.interval import IntervalEngine
+from numerawis.engines.units import UnitsEngine
 
 __all__ = [
     "MatplotlibEngine",
@@ -18,6 +19,7 @@ __all__ = [
     "ScipyEngine",
     "StatisticsEngine",
     "SympyEngine",
-    "UnitsEngine",
     "Z3Engine",
+    "IntervalEngine",
+    "UnitsEngine",
 ]

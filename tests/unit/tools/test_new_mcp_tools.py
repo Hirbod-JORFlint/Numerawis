@@ -503,3 +503,22 @@ class TestMcpToolRegistration:
             assert tools[name]["description"], f"{name} missing description"
         assert "symbol_dimensions" in tools["verify_physical_equation"]["description"]
         assert "from_unit" in tools["convert_units"]["description"]
+
+    def test_all_interval_tools_registered(self) -> None:
+        from numerawis.server.app import get_server
+
+        server = get_server()
+        tools = {t["name"]: t for t in server.list_tools()}
+        expected = [
+            "interval_add",
+            "interval_multiply",
+            "interval_evaluate",
+            "interval_integrate",
+            "interval_solve",
+            "interval_root",
+        ]
+        for name in expected:
+            assert name in tools, f"{name} not registered"
+            assert tools[name]["description"], f"{name} missing description"
+        assert "certified" in tools["interval_evaluate"]["description"]
+        assert "panels" in tools["interval_integrate"]["description"]

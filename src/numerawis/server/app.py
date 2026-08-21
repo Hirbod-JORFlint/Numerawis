@@ -159,6 +159,12 @@ from numerawis.tools import (
     is_tautology,
     is_tree,
     integer_programming,
+    interval_add,
+    interval_evaluate,
+    interval_integrate,
+    interval_multiply,
+    interval_root,
+    interval_solve,
     jacobi_symbol,
     jacobian_at_equilibrium,
     kronecker_product,
@@ -1510,6 +1516,101 @@ class NumerawisServer:
                     "Returns per-side dimensions, dimensionally_consistent, "
                     "symbolically_consistent (None when not evaluable), and "
                     "limitations."
+                ),
+            ),
+            # ------------------------------------------------------------------
+            # Interval Arithmetic and Certified Bounds
+            # ------------------------------------------------------------------
+            (
+                "interval_add",
+                interval_add,
+                (
+                    "Compute the interval sum of two intervals with certified "
+                    "bounds: the true sum is guaranteed to lie within the "
+                    "reported enclosure. "
+                    "Parameters: first (list[float]) – number or [lower, "
+                    "upper] pair; second (list[float]) – number or [lower, "
+                    "upper] pair. "
+                    "Returns lower, upper, and width of the enclosure."
+                ),
+            ),
+            (
+                "interval_multiply",
+                interval_multiply,
+                (
+                    "Compute the interval product of two intervals with "
+                    "certified bounds: the true product is guaranteed to lie "
+                    "within the reported enclosure. "
+                    "Parameters: first (list[float]) – number or [lower, "
+                    "upper] pair; second (list[float]) – number or [lower, "
+                    "upper] pair. "
+                    "Returns lower, upper, and width of the enclosure."
+                ),
+            ),
+            (
+                "interval_evaluate",
+                interval_evaluate,
+                (
+                    "Evaluate an expression over an interval using interval "
+                    "arithmetic, producing a certified enclosure of the true "
+                    "range over every point of the input interval. Supported "
+                    "functions: sin, cos, tan, exp, log, sqrt, abs. "
+                    "Parameters: expression (str) – expression of one "
+                    "variable, e.g. 'sin(x) + x**2'; variable (str) – variable "
+                    "name; lower (float) – lower end of the input interval; "
+                    "upper (float) – upper end. "
+                    "Returns the enclosure {lower, upper}, its width, and "
+                    "whether it is finite (unbounded ranges indicate a "
+                    "singularity)."
+                ),
+            ),
+            (
+                "interval_integrate",
+                interval_integrate,
+                (
+                    "Bound a definite integral with rigorous interval bounds: "
+                    "the true integral is guaranteed to lie between "
+                    "lower_bound and upper_bound. The interval is partitioned "
+                    "into panels; increase panels to tighten the bounds. "
+                    "Parameters: expression (str) – integrand in one variable; "
+                    "variable (str) – variable name; lower (float) – lower "
+                    "integration limit; upper (float) – upper limit; panels "
+                    "(int, optional, default 64) – number of subintervals. "
+                    "Returns rigorous bounds, a midpoint point estimate, and "
+                    "the bound width."
+                ),
+            ),
+            (
+                "interval_solve",
+                interval_solve,
+                (
+                    "Find certified enclosures of roots of f(x)=0 within an "
+                    "interval. Combines rigorous interval screening (excluding "
+                    "panels that cannot contain zero) with bisection "
+                    "refinement inside confirmed sign changes. Regions where "
+                    "zero cannot be excluded are reported as indeterminate "
+                    "rather than silently ignored. "
+                    "Parameters: expression (str) – function whose zeros are "
+                    "sought, e.g. 'x**2 - 2'; variable (str) – variable name; "
+                    "lower (float) – lower end of the search bracket; upper "
+                    "(float) – upper end; tolerance (float, optional, default "
+                    "1e-9) – maximum enclosure width; max_panels (int, "
+                    "optional, default 256) – screening resolution. "
+                    "Returns root enclosures with residual bounds, "
+                    "indeterminate regions, and limitations."
+                ),
+            ),
+            (
+                "interval_root",
+                interval_root,
+                (
+                    "Compute a certified enclosure of the degree-th root of a "
+                    "number using interval arithmetic. "
+                    "Parameters: value (float) – radicand; degree (int) – root "
+                    "degree of at least 2; even degrees require a non-negative "
+                    "radicand. "
+                    "Returns the guaranteed enclosure {lower, upper} of "
+                    "value ** (1 / degree)."
                 ),
             ),
             # ------------------------------------------------------------------

@@ -310,6 +310,15 @@ from numerawis.tools.units import (
     simplify_units,
     verify_physical_equation,
 )
+from numerawis.tools.intervals import (
+    get_interval_tool,
+    interval_add,
+    interval_evaluate,
+    interval_integrate,
+    interval_multiply,
+    interval_root,
+    interval_solve,
+)
 from numerawis.tools.complex_analysis import (
     analyticity_check,
     classify_singularity,
@@ -622,6 +631,15 @@ __all__ = [
     "multiply_quantities",
     "simplify_units",
     "verify_physical_equation",
+    # Interval Arithmetic
+    "IntervalTool",
+    "get_interval_tool",
+    "interval_add",
+    "interval_evaluate",
+    "interval_integrate",
+    "interval_multiply",
+    "interval_root",
+    "interval_solve",
     # Simulation
     "bootstrap_mean",
     "branching_process",
