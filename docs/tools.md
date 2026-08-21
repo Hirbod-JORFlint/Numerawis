@@ -97,6 +97,8 @@ tools/
 ├── statistics.py
 ├── optimization.py
 ├── differential_equations.py
+├── dynamical_systems.py
+├── pde.py
 ├── number_theory.py
 ├── combinatorics.py
 ├── geometry.py
@@ -109,10 +111,14 @@ tools/
 ├── domain.py
 ├── reasoning.py
 ├── graph_theory.py
-├── sequences.py
+├── sequences_series.py
 ├── complex_analysis.py
-├── tensors.py
-└── algebraic_numbers.py
+├── tensor.py
+├── algebraic.py
+├── units.py
+├── intervals.py
+├── transforms.py
+└── autodiff.py
 
 Each module groups operations according to mathematical purpose rather than
 backend library.
@@ -712,8 +718,22 @@ compare_optimizers
     etc.) on the same objective. Reports agreement as evidence.
 
 compare_derivatives
-    Compare symbolic, numerical, and high-precision derivatives of the
-    same expression at a given point. Reports agreement as evidence.
+    Compare symbolic, numerical, automatic-differentiation, and
+    high-precision derivatives of the same expression at a given point.
+    Reports agreement as evidence. Automatic differentiation is exact up
+    to floating-point rounding and serves as an independent check on both
+    symbolic and finite-difference results; it is reported as skipped,
+    with a reason, for derivative orders above one.
+
+compare_numerical_methods
+    Dispatch harness that compares independent numerical methods on the
+    same problem and reports agreement as verification evidence.
+    problem_type selects the specialized workflow: 'derivative'
+    (symbolic vs finite differences vs AD vs high precision),
+    'integration' (trapezoidal refinement vs adaptive quadrature),
+    'root_finding' (Newton, secant, Brent, bisection), or 'ode'
+    (explicit Euler vs RK4). Returns per-method results with discrepancy
+    analysis.
 
 compare_ode_methods
     Compare multiple ODE numerical methods on the same initial-value
@@ -816,7 +836,117 @@ algebraic number simplification and radical reduction.
 These tools preserve exact arithmetic when available and report
 approximation error when floating-point conversion is necessary.
 
-## 29. Structured Results
+## 29. Units and Dimensional Analysis
+
+units.py provides quantity arithmetic and dimensional consistency
+checking on top of SymPy's unit system.
+
+Typical responsibilities include:
+
+unit conversion between compatible units;
+dimensional consistency checking of expressions;
+simplification of compound units;
+addition and multiplication of physical quantities;
+verification of physical equations combining symbolic and
+dimensional evidence.
+
+Dimensional consistency is necessary but not sufficient for an
+equation to be physically correct; results distinguish these levels
+of evidence.
+
+## 30. Interval Arithmetic
+
+intervals.py provides certified bounds using interval arithmetic via
+mpmath's interval context.
+
+Typical responsibilities include:
+
+rigorous evaluation enclosures over an input interval;
+interval addition and multiplication with guaranteed enclosures;
+certified integral bounds via interval partitioning;
+certified root search combining interval screening with bisection;
+certified enclosures of n-th roots.
+
+Interval results are rigorous enclosures: the true value is contained
+in the reported bounds. This is distinct from a point estimate or an
+asymptotic error estimate, and unbounded ranges are reported
+explicitly rather than silently truncated.
+
+## 31. Partial Differential Equations
+
+pde.py provides finite-difference solvers for standard PDEs on
+structured grids.
+
+Typical responsibilities include:
+
+heat equation (explicit FTCS and Crank-Nicolson schemes) with CFL
+stability diagnostics;
+wave equation with CFL condition reporting;
+Laplace equation solved by Jacobi, Gauss-Seidel, or SOR relaxation;
+Poisson equation with configurable source terms;
+explicit boundary-condition support (Dirichlet and Neumann);
+convergence histories and residuals.
+
+Solvers report stability numbers (CFL/Fourier) so that unreliable
+configurations are visible instead of silently producing inaccurate
+results.
+
+## 32. Dynamical Systems
+
+dynamical_systems.py builds on the ODE subsystem to analyze autonomous
+systems.
+
+Typical responsibilities include:
+
+equilibrium finding for autonomous ODE systems;
+symbolic Jacobian computation and evaluation at equilibria;
+local stability classification from eigenvalues;
+phase-portrait construction;
+nullcline computation;
+Lyapunov exponent estimation;
+bifurcation analysis over a parameter range.
+
+Local linearization provides local evidence only; global stability is
+not implied and results state this limitation explicitly.
+
+## 33. Integral Transforms
+
+transforms.py provides symbolic integral transforms where the
+symbolic backend supports closed forms.
+
+Typical responsibilities include:
+
+Fourier transform and inverse Fourier transform;
+Laplace transform and inverse Laplace transform;
+Z-transform and inverse Z-transform.
+
+Exact symbolic forms are preserved when available; expressions
+without closed-form transforms are reported as such rather than
+returning misleading numerical approximations.
+
+## 34. Automatic Differentiation
+
+autodiff.py exposes exact derivative computation via forward-mode
+automatic differentiation. The backend is a dependency-free engine
+that propagates truncated Taylor arithmetic through expression trees,
+honoring the project's dependency discipline (no JAX requirement).
+
+Typical responsibilities include:
+
+exact gradients at evaluation points;
+value, gradient, and symmetric Hessian via second-order carriers;
+Jacobian matrices of vector-valued outputs;
+Jacobian-vector products (J @ v) via directional seeding;
+vector-Jacobian products (v^T @ J) via weighted-output gradients.
+
+Results are exact up to floating-point rounding: unlike finite
+differences there is no truncation error, which makes AD an
+independent evidence source in verification workflows such as
+compare_derivatives. Domain violations raise typed errors, functions
+without known derivatives are rejected explicitly, and non-finite
+results are never returned silently.
+
+## 35. Structured Results
 
 Numerawis tools should return structured results rather than exposing raw
 backend return values whenever the operation crosses the MCP/tool boundary.
@@ -853,7 +983,7 @@ assumptions;
 warnings;
 verification evidence when applicable.
 
-## 23. Exact vs Approximate Results
+## 36. Exact vs Approximate Results
 
 Tools should distinguish exact mathematical results from numerical
 approximations.
@@ -881,7 +1011,7 @@ numerical:
 The result metadata should preserve this distinction whenever the operation
 supports it.
 
-## 24. Numerical Uncertainty
+## 37. Numerical Uncertainty
 
 Numerical operations may produce errors arising from:
 
@@ -911,7 +1041,7 @@ The exact representation depends on the operation.
 The tool should not manufacture a false error estimate merely to fill a
 schema field.
 
-## 25. Assumptions
+## 38. Assumptions
 
 Symbolic operations may depend on assumptions.
 
@@ -934,7 +1064,7 @@ Conceptually:
 The purpose is to prevent the LLM from interpreting a conditional symbolic
 result as an unconditional mathematical statement.
 
-## 26. Warnings
+## 39. Warnings
 
 Warnings should communicate meaningful computational limitations.
 
@@ -952,7 +1082,7 @@ Warnings should not be used as a substitute for exceptions.
 An operation that cannot produce a valid result should return an appropriate
 failure rather than hiding the problem in a warning.
 
-## 27. Tool Independence
+## 40. Tool Independence
 
 Tools should remain as independent as practical.
 
@@ -978,7 +1108,7 @@ must also be used.
 Different mathematical tasks may use different engines or combine multiple
 engines.
 
-## 28. Multi-Engine Operations
+## 41. Multi-Engine Operations
 
 Some operations benefit from multiple computational approaches.
 
@@ -1015,7 +1145,7 @@ claim
           ▼
        verdict
 
-## 29. Tool Registration
+## 42. Tool Registration
 
 The MCP server is responsible for exposing the appropriate high-level
 operations.
@@ -1041,7 +1171,7 @@ directly.
 
 This keeps the MCP interface aligned with mathematical intent.
 
-## 30. Input Validation
+## 43. Input Validation
 
 Tool inputs should be validated before reaching a backend.
 
@@ -1061,7 +1191,7 @@ unhandled backend exception.
 Parsing and model validation should be reused where appropriate rather than
 duplicated independently in every tool.
 
-## 31. Error Boundaries
+## 44. Error Boundaries
 
 Backend exceptions should not normally leak directly through the MCP
 interface.
@@ -1085,7 +1215,7 @@ MCP response
 This allows the caller to receive consistent errors even when different
 mathematical engines use different exception hierarchies.
 
-## 32. Reproducibility
+## 45. Reproducibility
 
 Tools involving randomness should support reproducible execution when
 appropriate.
@@ -1116,7 +1246,7 @@ result
 A stochastic result without its relevant experimental configuration can be
 difficult to reproduce or audit.
 
-## 33. Verification Should Challenge Results
+## 46. Verification Should Challenge Results
 
 The verification tool should not merely call the same calculation pathway
 again.
@@ -1140,7 +1270,7 @@ counterexample search.
 The purpose is to provide independent evidence rather than superficial
 repetition.
 
-## 34. Tool Development Workflow
+## 47. Tool Development Workflow
 
 When adding a new mathematical capability, use the following sequence:
 
@@ -1179,7 +1309,7 @@ When adding a new mathematical capability, use the following sequence:
 This workflow preserves the separation between mathematical intent,
 implementation, and verification.
 
-## 35. Testing Tools
+## 48. Testing Tools
 
 Each tool should have tests at the appropriate level.
 
@@ -1226,7 +1356,7 @@ inconclusive
 Examples should remain executable documentation and should expose a clear
 entry point.
 
-## 36. Performance Considerations
+## 49. Performance Considerations
 
 The tool layer should avoid unnecessary conversions between representations.
 
@@ -1258,7 +1388,7 @@ matrices.
 For expensive operations, the tool should expose useful diagnostics such as
 iteration count, convergence status, or timing where appropriate.
 
-## 37. Safety Considerations
+## 50. Safety Considerations
 
 Mathematical tools are not automatically safe merely because they perform
 mathematics.
@@ -1279,7 +1409,7 @@ execution boundaries.
 A tool should not silently accept parameters that can cause unbounded
 resource consumption.
 
-## 38. Tool Layer Contract
+## 51. Tool Layer Contract
 
 The high-level tool layer should satisfy these general properties:
 
@@ -1310,7 +1440,7 @@ The tool is therefore more than a thin alias around a library function.
 It is the boundary at which mathematical intent becomes a controlled,
 structured computational operation.
 
-## 39. Relationship to the Verification Layer
+## 52. Relationship to the Verification Layer
 
 The tools layer performs mathematical operations.
 
@@ -1341,7 +1471,7 @@ verification
 
 This separation should remain intact as the project grows.
 
-## 40. Module-Level Tool API
+## 53. Module-Level Tool API
 
 Each tool module exposes a small, predictable public surface in addition to
 its tool class:
@@ -1485,7 +1615,7 @@ from numerawis.tools import (
 )
 ```
 
-## 41. MCP Wrappers
+## 54. MCP Wrappers
 
 The `mcp_wrappers.py` module provides MCP-compatible wrapper functions for
 tools whose underlying implementations accept `Callable` parameters.
@@ -1554,7 +1684,7 @@ compare_methods           ODE right-hand side as expression string
 find_counterexample       predicate as expression string
 ```
 
-## 42. MCP Tool Registration
+## 55. MCP Tool Registration
 
 The server layer registers all mathematical tools as MCP tools with
 descriptive parameter documentation.
@@ -1687,7 +1817,7 @@ Visualization:         plot_function, plot_scatter, plot_histogram,
                        plot_error, plot_convergence
 ```
 
-## 43. Summary
+## 56. Summary
 
 The Numerawis tool layer provides the mathematical interface through which an
 LLM interacts with the computational environment.

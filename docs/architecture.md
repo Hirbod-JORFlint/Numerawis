@@ -195,7 +195,15 @@ engines/
 ├── mpmath.py
 ├── z3.py
 ├── statistics.py
-└── matplotlib.py
+├── matplotlib.py
+├── units.py
+├── interval.py
+└── autodiff.py
+
+The units engine wraps SymPy's unit system, the interval engine provides
+certified bounds via mpmath's interval context, and the autodiff engine
+implements forward-mode automatic differentiation with no external
+dependency.
 
 The engine layer is deliberately lower-level than the tool layer.
 
@@ -624,6 +632,11 @@ finite numerical testing
 high-precision evaluation
     │
     └── stronger numerical evidence
+
+
+automatic differentiation
+    │
+    └── exact derivative evidence (rounding only, no truncation error)
 
 
 formal constraint solving
